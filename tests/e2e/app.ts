@@ -1,0 +1,152 @@
+/** Helpers shared by the end-to-end tests. */
+import { expect, type Locator, type Page } from '@playwright/test';
+import { octaveOf, pianoKeyName } from '../../src/music/notes';
+import type { Question } from '../../src/games/quiz';
+
+/**
+ * Waits until the data is loaded: only then do the file actions work. The pages (menu, round,
+ * lessons) are only shown once it is; each has a button.
+ */
+export async function waitForApp(page: Page) {
+	await expect(page.locator('main').getByRole('button').first()).toBeVisible();
+}
+
+/** Opens the settings */
+export async function openSettings(page: Page) {
+	await page.getByRole('button', { name: 'Settings', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: 'Settings' });
+	await expect(dialog).toBeVisible();
+	return dialog;
+}
+
+/** Closes the settings with Done */
+export async function closeSettings(page: Page) {
+	const dialog = page.getByRole('dialog', { name: 'Settings' });
+	await dialog.getByRole('button', { name: 'Done', exact: true }).click();
+	await expect(dialog).toBeHidden();
+}
+
+/** Clicks one of the file actions, which are in the settings (the dialog closes) */
+export async function fileAction(page: Page, name: 'Import' | 'Export' | 'Undo import') {
+	const dialog = await openSettings(page);
+	await dialog.getByRole('button', { name, exact: true }).click();
+}
+
+// ------------------------------------------------------------------------------------ the topics
+
+export type TopicName = 'The keyboard' | 'Reading notes' | 'Rhythm' | 'Scales' | 'Keys' | 'Intervals' | 'Chords' | 'Harmony' | 'Modes and more' | 'Ear training';
+
+/** A topic's card in the menu (folded to its name until opened: see `openCard`) */
+export const card = (page: Page, topic: TopicName | 'Mixed practice') => page.getByRole('region', { name: topic, exact: true });
+
+/** Opens a menu card (it stays open, also across reloads, until another is opened) */
+export async function openCard(page: Page, topic: TopicName | 'Mixed practice') {
+	const fold = card(page, topic).locator('button.fold');
+	if ((await fold.getAttribute('aria-expanded')) !== 'true') await fold.click();
+	await expect(fold).toHaveAttribute('aria-expanded', 'true');
+}
+
+/** The card's "Continue · <n> points" button (there while a round is unfinished) */
+export const continueButton = (page: Page, topic: TopicName) => card(page, topic).getByRole('button', { name: /^Continue · / });
+
+/** A level wheel (in a menu card: a topic's, or mixed practice's) */
+export const wheel = (region: Locator) => region.getByRole('group', { name: /practice level|Points for mixed practice/ });
+
+const points = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`;
+
+/** Turns a level wheel to `n` points by tapping that value */
+export async function chooseLevel(region: Locator, n: number) {
+	await wheel(region).getByRole('button', { name: points(n), exact: true }).click();
+}
+
+/** The current question's prompt (on a round or lesson page) */
+export const prompt = (page: Page) => page.locator('.prompt');
+
+/** Starts a new practice round from the menu (its wheel at `n` points, by default 1) and waits for its first question */
+export async function startRound(page: Page, topic: TopicName, n = 1, tap = false) {
+	await openCard(page, topic);
+	await chooseLevel(card(page, topic), n);
+	const button = page.getByRole('button', { name: `Practise ${topic}, ${points(n)}` });
+	await (tap ? button.tap() : button.click());
+	await expect(prompt(page)).toBeVisible();
+}
+
+/** The round shown (#/play/<id>): its questions and progress, from the app's data (dev hook) */
+export async function shownRound(page: Page): Promise<{ questions: Question[]; progress: string }> {
+	return page.evaluate(() => {
+		const id = location.hash.split('/')[2];
+		const w = window as unknown as { __clavileTest: { workspace: { data: { games: { id: string; puzzle: string; progress: string }[] } } } };
+		const game = w.__clavileTest.workspace.data.games.find((g) => g.id === id)!;
+		return { questions: (JSON.parse(game.puzzle) as { questions: Question[] }).questions, progress: game.progress };
+	});
+}
+
+/** A piano key by its MIDI number, as the piano labels it ("C4", "C♯/D♭4") */
+export const pianoKey = (page: Page, key: number) => page.getByRole('group', { name: 'Piano' }).getByRole('button', { name: `${pianoKeyName(key)}${octaveOf(key)}`, exact: true });
+
+/**
+ * How buttons are pressed: tapped/clicked, or with the keyboard (Enter on the focused button: also
+ * works where a floating notice covers the bottom of the screen, e.g. an error that stays)
+ */
+export type Via = 'click' | 'keyboard';
+
+const press = (button: Locator, via: Via) => (via === 'click' ? button.click() : button.press('Enter'));
+
+/** Answers a question rightly in the UI (keys on the piano, a chord and Check, or the option) */
+export async function answer(page: Page, question: Question, via: Via = 'click') {
+	const a = question.answer;
+	switch (a.type) {
+		case 'key':
+			await press(pianoKey(page, a.key), via);
+			break;
+		case 'keys':
+			for (const k of a.keys) await press(pianoKey(page, k), via);
+			break;
+		case 'chord':
+			for (const k of a.keys) await press(pianoKey(page, k), via);
+			await press(page.getByRole('button', { name: 'Check', exact: true }), via);
+			break;
+		case 'choice':
+			await press(page.locator('.options').getByRole('button', { name: a.options[a.correct]!, exact: true }), via);
+			break;
+	}
+}
+
+/** A key that is wrong for a one-key question (on the piano shown) */
+export function wrongKey(question: Question): number {
+	const a = question.answer;
+	if (a.type !== 'key') throw new Error('not a one-key question');
+	return a.key % 12 === 0 ? a.key + 2 : a.key - 1;
+}
+
+/** Answers the round's current question rightly and goes on (Next, or Finish on the last) */
+export async function answerCurrent(page: Page, via: Via = 'click') {
+	const before = await shownRound(page);
+	const question = before.questions[before.progress.length]!;
+	await expect(prompt(page)).toHaveText(question.prompt);
+	await answer(page, question, via);
+	// (saved before going on: Next then shows the next question)
+	await expect.poll(async () => (await shownRound(page)).progress.length).toBe(before.progress.length + 1);
+	await press(page.getByRole('button', { name: /^(Next|Finish)$/ }), via);
+}
+
+/** Opens a topic's own settings with its gear button (on its menu card) */
+export async function openTopicSettings(page: Page, topic: TopicName) {
+	await openCard(page, topic);
+	await page.getByRole('button', { name: `${topic} settings`, exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: `${topic} settings` });
+	await expect(dialog).toBeVisible();
+	return dialog;
+}
+
+/** Closes a dialog with its Done button */
+export async function done(dialog: Locator) {
+	await dialog.getByRole('button', { name: 'Done', exact: true }).click();
+	await expect(dialog).toBeHidden();
+}
+
+/** Back from a round (or the lessons) to the menu */
+export async function backToMenu(page: Page) {
+	await page.getByRole('button', { name: 'Back to the menu' }).click();
+	await expect(card(page, 'The keyboard')).toBeVisible();
+}

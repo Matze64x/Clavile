@@ -1,0 +1,92 @@
+/**
+ * Every topic's drills and lessons: rounds parse back, have one right option, and every key the
+ * player must play is on the piano the question shows.
+ */
+import { describe, expect, it } from 'vitest';
+import { GAMES, gameInfo } from '../../src/games/catalog';
+import { COURSE, STAGES, nextInCourse } from '../../src/games/course';
+import { answerKeys, isQuestion, parseRound, pianoRange, sequenceState, isRightKey, isRightChord, type Question } from '../../src/games/quiz';
+
+function checkQuestion(q: Question, where: string): void {
+	expect(isQuestion(JSON.parse(JSON.stringify(q))), `${where}: valid`).toBe(true);
+	expect(q.prompt.length, `${where}: prompt`).toBeGreaterThan(0);
+	expect(q.explain.length, `${where}: explanation`).toBeGreaterThan(0);
+	expect(q.explain, `${where}: no undefined in text`).not.toMatch(/undefined|NaN|\[object/);
+	expect(q.prompt, `${where}: no undefined in text`).not.toMatch(/undefined|NaN|\[object/);
+	const a = q.answer;
+	if (a.type === 'choice') {
+		expect(new Set(a.options).size, `${where}: distinct options ${a.options.join(' | ')}`).toBe(a.options.length);
+		expect(a.options.length, `${where}: options`).toBeGreaterThanOrEqual(2);
+		return;
+	}
+	expect(q.noPiano, `${where}: a piano answer needs the piano`).not.toBe(true);
+	const [low, high] = pianoRange(q);
+	for (const k of answerKeys(a)) {
+		expect(k >= low && k <= high, `${where}: key ${k} on the piano ${low}–${high}`).toBe(true);
+	}
+	// the answer's own keys are accepted
+	if (a.type === 'key') expect(isRightKey(a, a.key)).toBe(true);
+	if (a.type === 'keys') expect(sequenceState(a, a.keys)).toBe('done');
+	if (a.type === 'chord') expect(isRightChord(a, a.keys), `${where}: its own keys play the chord`).toBe(true);
+}
+
+describe('drills', () => {
+	for (const info of GAMES) {
+		it(`${info.name}: every level makes valid rounds`, () => {
+			for (const level of info.levels) {
+				for (let seed = 1; seed <= 25; seed++) {
+					const { puzzle, progress } = info.generate(level, seed);
+					expect(info.isValidPuzzle(puzzle)).toBe(true);
+					expect(info.isValidProgress(progress, puzzle)).toBe(true);
+					const round = parseRound(puzzle)!;
+					round.questions.forEach((q, i) => checkQuestion(q, `${info.kind} ${level} #${seed}.${i}: ${q.prompt}`));
+				}
+			}
+		});
+	}
+
+	it('rounds are deterministic by seed', () => {
+		for (const info of GAMES) expect(info.generate(info.levels[0]!, 7).puzzle).toBe(info.generate(info.levels[0]!, 7).puzzle);
+	});
+
+	it('progress is a sign per answered question', () => {
+		const info = gameInfo('keyboard');
+		const { puzzle } = info.generate(1, 1);
+		expect(info.isValidProgress('+-+', puzzle)).toBe(true);
+		expect(info.isValidProgress('+x', puzzle)).toBe(false);
+		expect(info.isValidProgress('+'.repeat(11), puzzle)).toBe(false);
+	});
+});
+
+describe('lessons', () => {
+	for (const info of GAMES) {
+		it(`${info.name}: lessons are complete and their tasks valid`, () => {
+			expect(info.lessonDefs.length).toBeGreaterThan(0);
+			expect(new Set(info.lessons).size).toBe(info.lessons.length);
+			for (const lesson of info.lessonDefs) {
+				expect(lesson.pages.length, lesson.id).toBeGreaterThan(0);
+				expect(lesson.pages.some((p) => p.task), `${lesson.id} has a task`).toBe(true);
+				lesson.pages.forEach((page, i) => {
+					expect(page.text.join(' '), `${lesson.id} p${i}`).not.toMatch(/undefined|NaN/);
+					if (page.task) checkQuestion(page.task, `${info.kind}/${lesson.id} page ${i}`);
+				});
+			}
+		});
+	}
+});
+
+describe('course', () => {
+	it('holds every lesson exactly once', () => {
+		const keys = COURSE.map((l) => `${l.kind}/${l.lesson}`);
+		expect(new Set(keys).size).toBe(keys.length);
+		const all = GAMES.flatMap((g) => g.lessons.map((l) => `${g.kind}/${l}`));
+		expect([...keys].sort()).toEqual([...all].sort());
+		expect(STAGES).toHaveLength(4);
+	});
+
+	it('goes on across topics', () => {
+		expect(nextInCourse('keyboard', 'accidentals')).toEqual({ kind: 'reading', lesson: 'treble' });
+		const last = COURSE.at(-1)!;
+		expect(nextInCourse(last.kind, last.lesson)).toBeNull();
+	});
+});

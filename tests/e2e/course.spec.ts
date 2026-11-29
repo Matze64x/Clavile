@@ -1,0 +1,83 @@
+/** The course: lessons from the menu, the learning plan, practice rounds and topic settings. */
+import { expect, test } from '@playwright/test';
+import { answerCurrent, backToMenu, card, continueButton, done, openCard, openTopicSettings, pianoKey, prompt, shownRound, startRound, waitForApp, wrongKey } from './app';
+
+test('the course starts with the first lesson; a finished lesson is ticked on the plan', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	await expect(page.getByRole('region', { name: 'Course' })).toContainText(/0 \/ \d+ lessons/);
+	await page.getByRole('button', { name: /^Start: Black-key groups/ }).click();
+	await expect(page.locator('strong', { hasText: 'Black-key groups' })).toBeVisible();
+
+	// page 1: explanation only
+	await page.getByRole('button', { name: 'Next', exact: true }).click();
+	// page 2: a task; a wrong key says so, the right one goes on
+	await expect(prompt(page)).toHaveText('Play the lowest black key of a group of three.');
+	await expect(page.getByRole('button', { name: 'Next', exact: true })).toHaveCount(0);
+	await pianoKey(page, 60).click();
+	await expect(page.getByText('Not that one. Try again.')).toBeVisible();
+	await pianoKey(page, 66).click();
+	await expect(page.getByText('That’s it.')).toBeVisible();
+	await page.getByRole('button', { name: 'Next', exact: true }).click();
+	// page 3, the last
+	await pianoKey(page, 63).click();
+	await expect(page.getByText('Right!')).toBeVisible();
+	await page.getByRole('button', { name: 'Next lesson', exact: true }).click();
+	await expect(page.locator('strong', { hasText: 'White-key names' })).toBeVisible();
+
+	// the plan ticks it, and the menu counts it
+	await page.goto('/#/plan');
+	await expect(page.getByRole('button', { name: /^Black-key groups.*completed$/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^White-key names.*not completed yet$/ })).toBeVisible();
+	await page.getByRole('button', { name: 'Back to the menu' }).click();
+	await expect(page.getByRole('region', { name: 'Course' })).toContainText(/1 \/ \d+ lessons/);
+	await expect(page.getByRole('button', { name: /^Continue: White-key names/ })).toBeVisible();
+});
+
+test('a practice round answered to the end shows its points and first-try count', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	await startRound(page, 'The keyboard', 1);
+	// the first question: a mistake first
+	const { questions } = await shownRound(page);
+	await pianoKey(page, wrongKey(questions[0]!)).click();
+	await expect(page.getByText('Not that one. Try again.')).toBeVisible();
+	for (let i = 0; i < 10; i++) await answerCurrent(page);
+	await expect(page.getByRole('heading', { name: 'Done!' })).toBeVisible();
+	await expect(page.getByText('+1 point')).toBeVisible();
+	await expect(page.getByText('9 of 10 right at the first try')).toBeVisible();
+	await page.getByRole('button', { name: 'Menu', exact: true }).click();
+	await openCard(page, 'The keyboard');
+	await expect(card(page, 'The keyboard')).toContainText('1 round');
+	await expect(continueButton(page, 'The keyboard')).toHaveCount(0);
+});
+
+test('leaving a round and continuing resumes at the same question', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	await startRound(page, 'Scales', 1);
+	await answerCurrent(page);
+	await answerCurrent(page);
+	const { questions } = await shownRound(page);
+	await backToMenu(page);
+	await page.reload();
+	await openCard(page, 'Scales');
+	await continueButton(page, 'Scales').click();
+	await expect(prompt(page)).toHaveText(questions[2]!.prompt);
+	await expect(page.getByText('3 / 10')).toBeVisible();
+});
+
+test('a topic’s settings change the key names on the piano', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	await startRound(page, 'The keyboard', 1);
+	// the keyboard topic shows no names by default
+	await expect(pianoKey(page, 60)).toHaveText('');
+	await backToMenu(page);
+	const dialog = await openTopicSettings(page, 'The keyboard');
+	await dialog.getByRole('radiogroup', { name: 'Key names on the piano' }).getByText('All', { exact: true }).click();
+	await done(dialog);
+	await continueButton(page, 'The keyboard').click();
+	await expect(pianoKey(page, 60)).toHaveText('C4');
+	await expect(pianoKey(page, 62)).toHaveText('D');
+});

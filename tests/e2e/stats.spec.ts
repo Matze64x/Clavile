@@ -1,0 +1,50 @@
+/** Statistics: points from practice rounds on the menu and the statistics page; the day settings. */
+import { expect, test, type Page } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
+import { fileAction, openSettings, waitForApp } from './app';
+
+const FIXTURE = fileURLToPath(new URL('../fixtures/example.json', import.meta.url));
+
+async function importFixture(page: Page) {
+	await waitForApp(page);
+	const chooser = page.waitForEvent('filechooser');
+	await fileAction(page, 'Import');
+	await (await chooser).setFiles(FIXTURE);
+	await page.getByRole('dialog', { name: /^Import/ }).getByRole('button', { name: 'Import' }).click();
+}
+
+test('points from practice rounds show on the menu and in the statistics', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	const summary = page.getByRole('button', { name: /Statistics/ });
+	await expect(summary).toContainText('0 points today');
+	await importFixture(page);
+	// the fixture's finished 1-point keyboard round is from an earlier day: 1 point in total, none today
+	await summary.click();
+	await expect(page).toHaveURL(/#\/stats$/);
+	const tiles = page.getByRole('region', { name: 'Points', exact: true });
+	await expect(tiles).toContainText('0 today');
+	await expect(tiles).toContainText('1 in total');
+	const table = page.getByRole('region', { name: 'Per topic' });
+	await expect(table.getByRole('row', { name: /The keyboard 1 point 1 1/ })).toBeVisible();
+	// the chart: today is shown below it; tapping a day shows that one
+	const chart = page.getByRole('region', { name: 'Points per day' });
+	await expect(chart).toContainText('Today: 0 points, 0 rounds');
+	await chart.getByRole('button').first().click();
+	await expect(chart).not.toContainText('Today:');
+	await page.getByRole('button', { name: 'Back to the menu' }).click();
+	await expect(summary).toBeVisible();
+});
+
+test('the day and week start are set in Settings and come with the data', async ({ page }) => {
+	await page.goto('/');
+	await importFixture(page);
+	const settings = await openSettings(page);
+	// the fixture's preferences: a day starts at 04:00, weeks on Monday
+	await expect(settings.getByLabel('New day starts at')).toHaveValue('240');
+	await settings.getByLabel('Week starts on').selectOption('7');
+	await settings.getByRole('button', { name: 'Done' }).click();
+	await page.reload();
+	const again = await openSettings(page);
+	await expect(again.getByLabel('Week starts on')).toHaveValue('7');
+});

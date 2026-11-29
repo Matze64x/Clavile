@@ -1,0 +1,226 @@
+:root {
+	/* Clavile's colours: ink #14121a (the icon's tile) and a warm amber accent, like lamplight on
+	   piano keys. Light mode uses a darker amber, so white text on it and amber text on white stay
+	   readable (4.5:1). */
+	--bg: #f6f4ef;
+	--surface: #ffffff;
+	--text: #14121a;
+	--muted: #5a5660;
+	--border: #e4e0d8;
+	/* borders of controls need 3:1 contrast against the surface */
+	--control-border: #8a857c;
+	--accent: #9a5800;
+	--accent-text: #ffffff;
+	--accent-soft: rgb(154 88 0 / 0.12);
+	/* keyboard focus outlines */
+	--focus: #9a5800;
+	--positive: #15803d;
+	--negative: #c81e1e;
+	/* the smallest size of small controls (tabs, icon buttons, segment choices): larger on touch
+	   screens, where a finger needs about 44 px */
+	--tap: 2.25rem;
+
+	/* the piano (lib/piano/Piano.svelte): keys, and keys marked by a question, an answer or a hint */
+	--key-white: #fdfcf9;
+	--key-white-down: #ece6da;
+	--key-black: #1d1b22;
+	--key-black-down: #4a4552;
+	--key-edge: #b9b3a8;
+	--key-label: #7a746a;
+	--key-mark: #f0a92e;
+	--key-chosen: #6e8fdc;
+	--key-right: #2f9e55;
+	--key-wrong: #d9443c;
+	/* the staff (lib/staff/Staff.svelte) */
+	--staff-line: #8c8678;
+	--staff-ink: #14121a;
+
+	color-scheme: light dark;
+	font: 16px/1.45 system-ui, 'Segoe UI', Roboto, sans-serif;
+	color: var(--text);
+	background: var(--bg);
+	-webkit-text-size-adjust: 100%;
+}
+
+@media (pointer: coarse) {
+	:root {
+		--tap: 2.75rem;
+	}
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		/* the icon's ink as the surface, the accent itself (dark text on it reads at 8:1) */
+		--bg: #0b0a0e;
+		--surface: #14121a;
+		--text: #ffffff;
+		--muted: #aaa5b0;
+		--border: #2a2731;
+		--control-border: #65606d;
+		--accent: #f5b041;
+		--accent-text: #14121a;
+		--accent-soft: rgb(245 176 65 / 0.2);
+		--focus: #f5b041;
+		--positive: #6fdc8c;
+		--negative: #ff6b63;
+		--key-white: #e9e6df;
+		--key-white-down: #c9c3b6;
+		--key-black: #0a090c;
+		--key-black-down: #3a3640;
+		--key-edge: #2a2731;
+		--key-label: #6a645a;
+		--staff-line: #8f8a98;
+		--staff-ink: #f2f0f5;
+	}
+}
+
+* {
+	box-sizing: border-box;
+	/* no scroll bars anywhere, like an app (user 2026-11-27); scrolling itself still works */
+	scrollbar-width: none;
+}
+/* (WebKitGTK, the desktop app's engine on Linux, and older WebKit: no scrollbar-width) */
+::-webkit-scrollbar {
+	display: none;
+}
+
+body {
+	margin: 0;
+	/* no pinch or double-tap zoom, like an app (see main.ts) */
+	touch-action: pan-x pan-y;
+	/* nothing may widen the page: the phone would shrink it
+	   all to fit. (clip, not hidden: the sticky header keeps working) */
+	overflow-x: clip;
+	min-height: 100dvh;
+}
+
+
+button {
+	font: inherit;
+	color: var(--text);
+	background: var(--surface);
+	border: 1px solid var(--control-border);
+	border-radius: 0.5rem;
+	padding: 0.45rem 0.9rem;
+	min-height: 2.5rem;
+	cursor: pointer;
+}
+
+/* (only where a pointer really hovers: a phone keeps a tapped button "hovered", lit up, until the
+   next tap elsewhere) */
+@media (hover: hover) {
+	button:hover:not(:disabled) {
+		border-color: var(--accent);
+	}
+}
+
+button.primary {
+	background: var(--accent);
+	border-color: var(--accent);
+	color: var(--accent-text);
+}
+
+button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+button:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}
+
+input,
+select,
+textarea {
+	font: inherit;
+	color: var(--text);
+	background: var(--surface);
+	border: 1px solid var(--control-border);
+	border-radius: 0.5rem;
+	padding: 0.4rem 0.6rem;
+	min-height: 2.5rem;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 1px;
+}
+
+
+/* an on/off switch: a checkbox with role="switch", drawn as a toggle */
+input[type='checkbox'][role='switch'] {
+	appearance: none;
+	flex: none;
+	position: relative;
+	width: 2.75rem;
+	height: 1.5rem;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: 1px solid var(--control-border);
+	border-radius: 999px;
+	background: var(--border);
+	cursor: pointer;
+	transition: background-color 0.15s, border-color 0.15s;
+}
+input[type='checkbox'][role='switch']::before {
+	content: '';
+	position: absolute;
+	top: 50%;
+	left: 0.15rem;
+	width: 1.1rem;
+	height: 1.1rem;
+	border-radius: 50%;
+	background: var(--muted);
+	transform: translateY(-50%);
+	transition: left 0.15s, background-color 0.15s;
+}
+input[type='checkbox'][role='switch']:checked {
+	background: var(--accent);
+	border-color: var(--accent);
+}
+input[type='checkbox'][role='switch']:checked::before {
+	left: calc(100% - 1.25rem);
+	background: var(--accent-text);
+}
+input[type='checkbox'][role='switch']:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+@media (prefers-reduced-motion: reduce) {
+	input[type='checkbox'][role='switch'],
+	input[type='checkbox'][role='switch']::before {
+		transition: none;
+	}
+}
+
+/* destructive actions (delete) */
+button.danger {
+	color: var(--negative);
+	border-color: var(--negative);
+}
+
+/* secondary text */
+.muted {
+	color: var(--muted);
+}
+
+/*
+ * An app, not a page (user 2026-11-28): no text selection, Look Up, magnifier or long-press menu
+ * anywhere; only fields to type in (and what's marked selectable, like the pairing code) allow it.
+ */
+:root {
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+input,
+textarea {
+	-webkit-user-select: text;
+	user-select: text;
+	-webkit-touch-callout: default;
+}
