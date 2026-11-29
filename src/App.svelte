@@ -243,7 +243,7 @@
 
 <header bind:offsetHeight={headerHeight}>
 	<div class="title">
-		<h1><a href="#/" onclick={(e) => (e.preventDefault(), router.home())}>Clavile</a></h1>
+		<h1><a href="#/" onclick={(e) => (e.preventDefault(), router.home())}><img class="logo" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />Clavile</a></h1>
 	</div>
 	<div class="tools">
 		<SyncSwitch {sync} />
@@ -369,9 +369,19 @@
 		margin: 0;
 		font-size: 1.25rem;
 	}
+	/* the app's icon beside its name (the favicon drawing: it reads at this size) */
+	.logo {
+		width: 1.75rem;
+		height: 1.75rem;
+		border-radius: 0.4rem;
+		flex: none;
+	}
 	h1 a {
 		color: inherit;
 		text-decoration: none;
+		display: flex;
+		align-items: center;
+		gap: 0.55rem;
 	}
 	.tools {
 		grid-area: tools;

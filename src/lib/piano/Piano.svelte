@@ -186,6 +186,6 @@
 	.chosen .label,
 	.right .label,
 	.wrong .label {
-		color: #14121a;
+		color: #121110;
 	}
 </style>
