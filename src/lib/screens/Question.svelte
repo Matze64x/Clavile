@@ -10,8 +10,8 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
 	import type { Midi } from '../../music/notes';
-	import { answerKeys, expectedKey, isRightChord, isRightKey, pianoRange, sequenceState, type Question } from '../../games/quiz';
-	import type { KeyLabels } from '../../games/topic';
+	import { answerKeys, expectedKey, isRightChord, isRightKey, pianoRange, sequenceState, type Question } from '../../course/quiz';
+	import type { KeyLabels } from '../../course/topic';
 	import { piano } from '../audio';
 	import { formatText } from './text';
 	import Illustration from './Illustration.svelte';

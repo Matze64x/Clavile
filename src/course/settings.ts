@@ -1,7 +1,7 @@
 /**
- * Settings a game declares for itself (shown on its own screen, stored per game kind in the data):
+ * Settings a topic declares (shown on its card and screens, stored per topic in the data):
  * each is a choice between a few options. The data keeps every value as text and checks it against
- * the declaration, so a new game brings its own settings without changing the data model.
+ * the declaration, so a topic can bring its own settings without changing the data model.
  */
 export interface SettingOption {
 	readonly value: string;

@@ -5,9 +5,9 @@
 -->
 <script lang="ts">
 	import { completeLesson, isLessonDone, settingsOf } from '../../core';
-	import { gameInfo, LABELS_SETTING, lessonDef, MISTAKES_SETTING, type GameKind } from '../../games/catalog';
-	import { pianoRange } from '../../games/quiz';
-	import type { KeyLabels } from '../../games/topic';
+	import { topicInfo, LABELS_SETTING, lessonDef, MISTAKES_SETTING, type TopicKind } from '../../course/catalog';
+	import { pianoRange } from '../../course/quiz';
+	import type { KeyLabels } from '../../course/topic';
 	import { attempt } from '../attempt';
 	import { notices } from '../notices.svelte';
 	import Piano from '../piano/Piano.svelte';
@@ -26,7 +26,7 @@
 		onnext,
 	}: {
 		workspace: Workspace;
-		kind: GameKind;
+		kind: TopicKind;
 		lesson: string;
 		onexit: () => void;
 		/** The course's next lesson (null: this was the last) */
@@ -34,7 +34,7 @@
 	} = $props();
 
 	const def = $derived(lessonDef(kind, lesson)!);
-	const info = $derived(gameInfo(kind));
+	const info = $derived(topicInfo(kind));
 	const values = $derived(settingsOf(workspace.data, kind));
 	const labels = $derived(values[LABELS_SETTING] as KeyLabels);
 	const mistakes = $derived(values[MISTAKES_SETTING] === 'show' ? 'show' : 'retry');

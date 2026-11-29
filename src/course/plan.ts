@@ -1,13 +1,13 @@
 /**
  * The learning plan (LEARNING-PLAN.md) as the app follows it: four stages, each a list of lessons
  * from several topics in the order they're taught. Ear training runs alongside from stage 2.
- * `tests/games/course.test.ts` checks that every lesson appears exactly once.
+ * `tests/course/course.test.ts` checks that every lesson appears exactly once.
  */
-import { gameInfo, lessonDef, type GameKind } from './catalog';
+import { topicInfo, lessonDef, type TopicKind } from './catalog';
 import type { LessonDef } from './topic';
 
 export interface CourseLesson {
-	readonly kind: GameKind;
+	readonly kind: TopicKind;
 	readonly lesson: string;
 }
 
@@ -18,7 +18,7 @@ export interface Stage {
 }
 
 /** All lessons of a topic, or some by id */
-const of = (kind: GameKind, ids?: readonly string[]): CourseLesson[] => (ids ?? gameInfo(kind).lessons).map((lesson) => ({ kind, lesson }));
+const of = (kind: TopicKind, ids?: readonly string[]): CourseLesson[] => (ids ?? topicInfo(kind).lessons).map((lesson) => ({ kind, lesson }));
 
 export const STAGES: readonly Stage[] = [
 	{
@@ -52,7 +52,7 @@ export function courseLessonDef(l: CourseLesson): LessonDef {
 }
 
 /** The lesson after this one in the course (null: the last) */
-export function nextInCourse(kind: GameKind, lesson: string): CourseLesson | null {
+export function nextInCourse(kind: TopicKind, lesson: string): CourseLesson | null {
 	const i = COURSE.findIndex((l) => l.kind === kind && l.lesson === lesson);
 	return i >= 0 ? (COURSE[i + 1] ?? null) : null;
 }

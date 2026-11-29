@@ -4,5 +4,5 @@
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.test.tsbuildinfo",
     "types": ["node", "svelte"]
   },
-  "include": ["src/core/**/*.ts", "src/music/**/*.ts", "src/games/**/*.ts", "tests/**/*.ts"]
+  "include": ["src/core/**/*.ts", "src/music/**/*.ts", "src/course/**/*.ts", "tests/**/*.ts"]
 }

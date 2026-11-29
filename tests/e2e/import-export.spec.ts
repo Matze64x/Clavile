@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { answerCurrent, backToMenu, card, continueButton, done, fileAction, openCard, openSettings, openTopicSettings, prompt, shownRound, startRound, type TopicName, waitForApp } from './app';
+import { answerCurrent, backToMenu, card, continueButton, done, fileAction, openCard, openSettings, openTopicSettings, prompt, shownRound, type TopicName, waitForApp } from './app';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -159,7 +159,7 @@ test('a broken file is refused with the reason', async ({ page }, testInfo) => {
 	await importFile(page, broken);
 	const dialog = page.getByRole('dialog');
 	await expect(dialog).toContainText("can't be imported");
-	await expect(dialog).toContainText('games[1].hints');
+	await expect(dialog).toContainText('rounds[1].hints');
 	await dialog.getByRole('button', { name: 'Close' }).click();
 	await expectEmpty(page);
 });
@@ -190,10 +190,10 @@ async function store(page: Page, values: Record<string, unknown>) {
 
 /**
  * Stores a working copy directly, as if an earlier (or later) version of the app had saved it
- * (whole, with a stray game under its own key, which clearing must remove too)
+ * (whole, with a stray round under its own key, which clearing must remove too)
  */
 async function storeWorking(page: Page, working: string) {
-	await store(page, { 'clavile-workspace-v2': { withoutGames: working, fileName: null, revision: 5 }, 'clavile-game-v2:999': '{"id": "999"}' });
+	await store(page, { 'clavile-workspace-v1': { withoutRounds: working, fileName: null, revision: 5 }, 'clavile-round-v1:999': '{"id": "999"}' });
 }
 
 test('clear data: asks first, deletes everything here, with no undo; not while syncing', async ({ page }) => {
@@ -260,28 +260,4 @@ test('stored data the app can no longer read (an old format) can be cleared to s
 	await importFile(page, FIXTURE);
 	await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
 	await expectImported(page);
-});
-
-test('data stored by the app before rounds had their own keys is taken over, and stored the new way', async ({ page }) => {
-	await page.goto('/');
-	await waitForApp(page);
-	await store(page, { 'clavile-workspace-v1': { current: { working: fixtureText(), fileName: 'old.json' }, beforeImport: null, revision: 7 } });
-	await page.reload();
-	await expectImported(page);
-	// the first change stores everything the new way (and drops the old value)
-	await startRound(page, 'The keyboard');
-	await backToMenu(page);
-	await page.reload();
-	await openCard(page, 'The keyboard');
-	await expect(continueButton(page, 'The keyboard')).toBeVisible();
-	await openCard(page, 'Scales');
-	await expect(continueButton(page, 'Scales')).toBeVisible();
-	const keys = await page.evaluate(async () => {
-		const db = await new Promise<IDBDatabase>((resolve) => (indexedDB.open('keyval-store').onsuccess = (e) => resolve((e.target as IDBOpenDBRequest).result)));
-		const request = db.transaction('keyval').objectStore('keyval').getAllKeys();
-		return new Promise<string[]>((resolve) => (request.onsuccess = () => resolve((request.result as string[]).filter((k) => k.startsWith('clavile-') && !k.includes('stock')))));
-	});
-	expect(keys.filter((k) => k.startsWith('clavile-game-v2:')).length).toBe(3);
-	expect(keys).toContain('clavile-workspace-v2');
-	expect(keys).not.toContain('clavile-workspace-v1');
 });

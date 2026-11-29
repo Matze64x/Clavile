@@ -1,14 +1,16 @@
 <script lang="ts">
-	import { Random } from './games/random';
+	import { Random } from './course/random';
 	import { untrack } from 'svelte';
-	import { addGame, deleteGame, type Id, type SyncReport } from './core';
-	import { gameInfo, type GameKind, type Level } from './games/catalog';
-	import { nextInCourse } from './games/course';
-	import Plan from './lib/course/Plan.svelte';
+	import { addRound, deleteRound, type Id, type SyncReport } from './core';
+	import { topicInfo, type TopicKind, type Level } from './course/catalog';
+	import { nextInCourse } from './course/plan';
+	import Plan from './lib/screens/Plan.svelte';
 	import { errorMessage } from './lib/errors';
 	import Stats from './lib/stats/Stats.svelte';
 	import { router } from './lib/router.svelte';
-	import { VIEWS } from './lib/views';
+	import LessonView from './lib/screens/LessonView.svelte';
+	import RoundView from './lib/screens/RoundView.svelte';
+	import TopicPage from './lib/screens/TopicPage.svelte';
 	import { clock } from './lib/clock.svelte';
 	import Home from './lib/Home.svelte';
 	import ImportDialog from './lib/ImportDialog.svelte';
@@ -34,12 +36,12 @@
 	 * topic). Opened directly (a reload, a link), its topic's page.
 	 */
 	let lessonFrom = $state<string | null>(null);
-	function openLesson(kind: GameKind, lesson: string, from: string) {
+	function openLesson(kind: TopicKind, lesson: string, from: string) {
 		lessonFrom = from;
 		go(`#/learn/${kind}/${lesson}`);
 	}
 	/** On to the course's next lesson (opened from a topic's page: back leads to the new topic's) */
-	function nextLesson(next: { kind: GameKind; lesson: string }) {
+	function nextLesson(next: { kind: TopicKind; lesson: string }) {
 		if (lessonFrom?.startsWith('#/learn/')) lessonFrom = `#/learn/${next.kind}`;
 		router.replace(`#/learn/${next.kind}/${next.lesson}`);
 	}
@@ -53,7 +55,7 @@
 
 	/** What a sync brought in, e.g. "Synced with Desktop. Practice rounds: 1 added, 2 changed." */
 	function reportSync(report: SyncReport) {
-		const c = report.changes.games;
+		const c = report.changes.rounds;
 		const counts = [c.added && `${c.added} added`, c.changed && `${c.changed} changed`, c.deleted && `${c.deleted} removed`].filter(Boolean);
 		const lines = counts.length ? [`Practice rounds: ${counts.join(', ')}.`] : [];
 		if (report.changes.settings) lines.push('Settings changed.');
@@ -96,43 +98,43 @@
 	/** "New version available" was closed (until the next start) */
 	let updateDismissed = $state(false);
 
-	// ---------------------------------------------------------------- games
+	// ---------------------------------------------------------------- rounds
 
-	const playing = $derived(route.page === 'play' ? workspace.data.games.find((g) => g.id === (route as { id: Id }).id) : undefined);
-	// a game that isn't there (deleted, e.g. undone, or an old link): back to the menu
+	const shownRound = $derived(route.page === 'round' ? workspace.data.rounds.find((g) => g.id === (route as { id: Id }).id) : undefined);
+	// a round that isn't there (deleted, e.g. undone, or an old link): back to the menu
 	$effect(() => {
-		if (workspace.ready && route.page === 'play' && !playing) router.replace('');
+		if (workspace.ready && route.page === 'round' && !shownRound) router.replace('');
 	});
 
 	let headerHeight = $state(0);
-	let starting = $state<{ kind: GameKind; level: Level } | null>(null);
+	let starting = $state<{ kind: TopicKind; level: Level } | null>(null);
 	/**
 	 * Starts a new practice round (with `again`'s questions: Play again, worth its points again);
 	 * unfinished ones of the same topic are replaced (undo brings them back). Shown when it's ready
 	 * if the player is still where they asked for it (the menu, or the finished round).
 	 */
-	function newGame(kind: GameKind, level: Level, again?: string) {
+	function newRound(kind: TopicKind, level: Level, again?: string) {
 		if (starting) return;
 		starting = { kind, level };
 		const from = route;
 		void run(async () => {
 			try {
-				const info = gameInfo(kind);
+				const info = topicInfo(kind);
 				const replay = again === undefined ? undefined : (info.again?.(again, Random.seed()) ?? again);
-				const puzzle = replay === undefined ? info.generate(level, Random.seed()) : { puzzle: replay, progress: info.startProgress(replay) };
+				const questions = replay === undefined ? info.generate(level, Random.seed()) : { questions: replay, progress: info.startProgress(replay) };
 				let id: Id | null = null;
 				let replaced = false;
-				await workspace.edit(`New ${gameInfo(kind).name}`, (d, now) => {
+				await workspace.edit(`New ${topicInfo(kind).name}`, (d, now) => {
 					// (all unfinished ones: a sync can bring an older one, which the menu wouldn't show)
-					const unfinished = d.games.filter((g) => g.kind === kind && g.finished === null);
+					const unfinished = d.rounds.filter((g) => g.kind === kind && g.finished === null);
 					replaced = unfinished.length > 0;
-					const added = addGame(unfinished.reduce((acc, g) => deleteGame(acc, g.id), d), { kind, level, puzzle: puzzle.puzzle, progress: puzzle.progress }, now);
+					const added = addRound(unfinished.reduce((acc, g) => deleteRound(acc, g.id), d), { kind, level, questions: questions.questions, progress: questions.progress }, now);
 					id = added.id;
 					return added.data;
 				});
 				if (route === from) {
-					if (from.page === 'play') router.replace(`#/play/${id}`);
-					else go(`#/play/${id}`);
+					if (from.page === 'round') router.replace(`#/round/${id}`);
+					else go(`#/round/${id}`);
 				}
 				if (replaced) notices.info('The unfinished round was discarded.', true);
 				return null;
@@ -251,15 +253,14 @@
 	</div>
 </header>
 
-<!-- (pages that fit the screen, like a game, size themselves by the header's height) -->
+<!-- (pages that fit the screen, like a round, size themselves by the header's height) -->
 <main style:--header-height={`${headerHeight}px`}>
 	{#if loadError}
 		<p class="notice error" role="alert">Your data can't be loaded: {loadError}{workspace.unreadable ? ' To start over, clear it in Settings.' : ''}</p>
 	{:else if workspace.ready}
-		{#if route.page === 'play' && playing}
-			{@const Play = VIEWS[playing.kind].play}
-			{#key playing.id}
-				<Play {workspace} game={playing} starting={starting !== null} onexit={() => router.back('')} onnew={() => newGame(playing.kind, playing.level)} onagain={() => newGame(playing.kind, playing.level, playing.puzzle)} />
+		{#if route.page === 'round' && shownRound}
+			{#key shownRound.id}
+				<RoundView {workspace} round={shownRound} starting={starting !== null} onexit={() => router.back('')} onnew={() => newRound(shownRound.kind, shownRound.level)} onagain={() => newRound(shownRound.kind, shownRound.level, shownRound.questions)} />
 			{/key}
 		{:else if route.page === 'stats'}
 			<Stats data={workspace.data} onexit={() => router.back('')} />
@@ -267,23 +268,21 @@
 			<Plan data={workspace.data} onexit={() => router.back('')} onlesson={(kind, lesson) => openLesson(kind, lesson, '#/plan')} />
 		{:else if route.page === 'learn'}
 			{@const kind = route.kind}
-			{@const Learn = VIEWS[kind].learn}
-			<Learn data={workspace.data} {kind} onexit={() => router.back('')} onlesson={(lesson) => openLesson(kind, lesson, `#/learn/${kind}`)} />
+			<TopicPage data={workspace.data} {kind} onexit={() => router.back('')} onlesson={(lesson) => openLesson(kind, lesson, `#/learn/${kind}`)} />
 		{:else if route.page === 'lesson'}
 			{@const { kind, lesson } = route}
 			{@const next = nextInCourse(kind, lesson)}
-			{@const Lesson = VIEWS[kind].lesson}
 			{#key `${kind}/${lesson}`}
-				<Lesson {workspace} {kind} {lesson} onexit={() => router.back(lessonFrom ?? `#/learn/${kind}`)} onnext={next ? () => nextLesson(next) : null} />
+				<LessonView {workspace} {kind} {lesson} onexit={() => router.back(lessonFrom ?? `#/learn/${kind}`)} onnext={next ? () => nextLesson(next) : null} />
 			{/key}
 		{:else}
-			<Home {workspace} {starting} onplay={(g) => go(`#/play/${g.id}`)} onnew={newGame} onlearn={(kind) => go(`#/learn/${kind}`)} onlesson={(kind, lesson) => openLesson(kind, lesson, '')} onplan={() => go('#/plan')} onstats={() => go('#/stats')} />
+			<Home {workspace} {starting} onplay={(g) => go(`#/round/${g.id}`)} onnew={newRound} onlearn={(kind) => go(`#/learn/${kind}`)} onlesson={(kind, lesson) => openLesson(kind, lesson, '')} onplan={() => go('#/plan')} onstats={() => go('#/stats')} />
 		{/if}
 	{/if}
 </main>
 
 <!-- floating, so a message coming or going never shifts the page -->
-<div class="notices" class:top={route.page === 'play' || route.page === 'lesson'} style:--header-height={`${headerHeight}px`}>
+<div class="notices" class:top={route.page === 'round' || route.page === 'lesson'}>
 	{#if workspace.backupError}
 		<p class="notice error" role="alert">
 			<span>The backup file couldn't be written: {workspace.backupError} It's tried again with the next change.</span>
@@ -443,10 +442,11 @@
 		/* only the messages take clicks, not the space between them */
 		pointer-events: none;
 	}
-	/* (over a practice round or lesson: at the top, so they never cover the piano) */
+	/* (over a practice round or lesson: over the app's header, so they cover neither the piano nor
+	   the page's ‹ back button below the header) */
 	.notices.top {
 		bottom: auto;
-		top: calc(var(--header-height) + 0.5rem);
+		top: max(0.25rem, env(safe-area-inset-top));
 	}
 	.notices .notice {
 		pointer-events: auto;

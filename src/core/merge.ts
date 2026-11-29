@@ -2,10 +2,10 @@
  * Three-way merge of two versions of the data that were changed independently (e.g. on the phone
  * and on a PC), relative to the last version both had in common.
  *
- * Games are matched by id. For every game:
+ * Rounds are matched by id. For every round:
  * - same on both sides            -> keep it
  * - changed on one side only      -> take that change (including adding or deleting it)
- * - changed differently on both   -> the later `edited` wins (a game is played on one device at a
+ * - changed differently on both   -> the later `edited` wins (a round is played on one device at a
  *                                    time, so its parts belong together); reported as a conflict
  * - deleted on one side, changed  -> keep the changed version; reported as a conflict
  *   on the other
@@ -15,7 +15,7 @@
  * The preferences merge field by field like the settings (changed on one side -> that change; on
  * both -> the side edited later; without a base, a field that differs comes from the side edited
  * later); their `edited` is the later of both sides'.
- * A game kind's settings merge value by value: changed on one side only -> that change; changed
+ * A topic's settings merge value by value: changed on one side only -> that change; changed
  * differently on both -> the side edited later. Their `edited` is the later of both sides'.
  * Completed lessons are only ever added: both sides' are combined (the earlier completion stays).
  *
@@ -23,7 +23,7 @@
  * Inputs must be valid on their own (as produced by `parseClavile` or `edit.ts`).
  */
 import { canonicalString, deepEqual } from './equal';
-import { compareGames, compareLessons, compareSettings, EMPTY_DATA, lessonKey, type ClavileData, type Game, type GameSettings, type Lesson, type Preferences } from './model';
+import { compareRounds, compareLessons, compareSettings, EMPTY_DATA, lessonKey, type ClavileData, type Round, type TopicSettings, type CompletedLesson, type Preferences } from './model';
 
 export type ConflictReason = 'changed-on-both-sides' | 'deleted-and-changed';
 
@@ -40,7 +40,7 @@ export interface Conflict<T> {
 
 export interface MergeResult {
 	readonly data: ClavileData;
-	readonly conflicts: { readonly games: readonly Conflict<Game>[] };
+	readonly conflicts: { readonly rounds: readonly Conflict<Round>[] };
 }
 
 /** Positive if `a` wins: the later edit, else a fixed order of the contents */
@@ -49,25 +49,25 @@ function compareVersions(byTime: number, a: unknown, b: unknown): number {
 	return canonicalString(a) > canonicalString(b) ? 1 : -1;
 }
 
-function newerGame(a: Game, b: Game): Game {
+function newerGame(a: Round, b: Round): Round {
 	return compareVersions(a.edited - b.edited, a, b) > 0 ? a : b;
 }
 
-/** Games by id */
-export function byId(games: readonly Game[]): Map<string, Game> {
-	return new Map(games.map((g) => [g.id, g]));
+/** Rounds by id */
+export function byId(rounds: readonly Round[]): Map<string, Round> {
+	return new Map(rounds.map((g) => [g.id, g]));
 }
 
-function mergeGames(base: readonly Game[], ours: readonly Game[], theirs: readonly Game[]): { merged: Game[]; conflicts: Conflict<Game>[] } {
+function mergeGames(base: readonly Round[], ours: readonly Round[], theirs: readonly Round[]): { merged: Round[]; conflicts: Conflict<Round>[] } {
 	// if one side didn't change anything, the other side is the result, exactly
 	if (deepEqual(base, theirs)) return { merged: [...ours], conflicts: [] };
 	if (deepEqual(base, ours)) return { merged: [...theirs], conflicts: [] };
 	const [b, o, t] = [byId(base), byId(ours), byId(theirs)];
-	const merged: Game[] = [];
-	const conflicts: Conflict<Game>[] = [];
+	const merged: Round[] = [];
+	const conflicts: Conflict<Round>[] = [];
 	for (const key of new Set([...o.keys(), ...t.keys()])) {
 		const [bv, ov, tv] = [b.get(key), o.get(key), t.get(key)];
-		let kept: Game | undefined;
+		let kept: Round | undefined;
 		let reason: ConflictReason | undefined;
 		if (deepEqual(ov, tv) || deepEqual(bv, tv)) kept = ov;
 		else if (deepEqual(bv, ov)) kept = tv;
@@ -80,7 +80,7 @@ function mergeGames(base: readonly Game[], ours: readonly Game[], theirs: readon
 }
 
 /** One kind's settings merged value by value (see the header); either side may have none (the defaults) */
-function mergeSettingsOf(base: GameSettings | undefined, ours: GameSettings | undefined, theirs: GameSettings | undefined): GameSettings | undefined {
+function mergeSettingsOf(base: TopicSettings | undefined, ours: TopicSettings | undefined, theirs: TopicSettings | undefined): TopicSettings | undefined {
 	if (!ours || !theirs) return ours ?? theirs;
 	if (deepEqual(ours, theirs)) return ours;
 	const byTime = ours.edited - theirs.edited;
@@ -93,11 +93,11 @@ function mergeSettingsOf(base: GameSettings | undefined, ours: GameSettings | un
 			return [key, compareVersions(byTime, o, t) > 0 ? o : t];
 		}),
 	);
-	return { kind: ours.kind, values, edited: Math.max(ours.edited, theirs.edited) as GameSettings['edited'] };
+	return { kind: ours.kind, values, edited: Math.max(ours.edited, theirs.edited) as TopicSettings['edited'] };
 }
 
-function mergeSettings(base: readonly GameSettings[], ours: readonly GameSettings[], theirs: readonly GameSettings[]): GameSettings[] {
-	const find = (list: readonly GameSettings[], kind: string) => list.find((s) => s.kind === kind);
+function mergeSettings(base: readonly TopicSettings[], ours: readonly TopicSettings[], theirs: readonly TopicSettings[]): TopicSettings[] {
+	const find = (list: readonly TopicSettings[], kind: string) => list.find((s) => s.kind === kind);
 	const kinds = new Set([...ours, ...theirs].map((s) => s.kind));
 	return [...kinds].map((k) => mergeSettingsOf(find(base, k), find(ours, k), find(theirs, k))!).sort(compareSettings);
 }
@@ -115,8 +115,8 @@ function mergePreferences(base: Preferences | null, ours: Preferences, theirs: P
 	return { dayStart: field(ours.dayStart, theirs.dayStart, base?.dayStart), weekStart: field(ours.weekStart, theirs.weekStart, base?.weekStart), edited };
 }
 
-function mergeLessons(ours: readonly Lesson[], theirs: readonly Lesson[]): Lesson[] {
-	const result = new Map<string, Lesson>();
+function mergeLessons(ours: readonly CompletedLesson[], theirs: readonly CompletedLesson[]): CompletedLesson[] {
+	const result = new Map<string, CompletedLesson>();
 	for (const l of [...ours, ...theirs]) {
 		const known = result.get(lessonKey(l));
 		if (!known || l.completed < known.completed) result.set(lessonKey(l), l);
@@ -126,14 +126,14 @@ function mergeLessons(ours: readonly Lesson[], theirs: readonly Lesson[]): Lesso
 
 /** Merges `ours` and `theirs`, which both derive from `base` (null if there is no common version yet). */
 export function merge(base: ClavileData | null, ours: ClavileData, theirs: ClavileData): MergeResult {
-	const games = mergeGames((base ?? EMPTY_DATA).games, ours.games, theirs.games);
+	const rounds = mergeGames((base ?? EMPTY_DATA).rounds, ours.rounds, theirs.rounds);
 	return {
 		data: {
 			preferences: mergePreferences(base?.preferences ?? null, ours.preferences, theirs.preferences),
 			settings: mergeSettings((base ?? EMPTY_DATA).settings, ours.settings, theirs.settings),
-			games: games.merged.sort(compareGames),
+			rounds: rounds.merged.sort(compareRounds),
 			lessons: mergeLessons(ours.lessons, theirs.lessons),
 		},
-		conflicts: { games: games.conflicts },
+		conflicts: { rounds: rounds.conflicts },
 	};
 }

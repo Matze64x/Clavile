@@ -13,15 +13,15 @@
  */
 import {
 	EMPTY_DATA,
-	gameToJson,
+	roundToJson,
 	hashText,
 	nowUtcSeconds,
 	FORMAT_VERSION,
 	parseClavile,
 	planImport,
 	serializeClavile,
-	serializeWithoutGames,
-	withGames,
+	serializeWithoutRounds,
+	withRounds,
 	type ClavileData,
 	type ImportPlan,
 	type Issue,
@@ -154,14 +154,14 @@ export class Workspace implements SyncStore {
 	#listeners = new Set<ChangeListener>();
 	/** The stored revision this tab loaded or saved last (see `saveWorkspace`) */
 	#savedRevision = 0;
-	/** The working copy as stored (a save writes only the games that differ); null: not known */
+	/** The working copy as stored (a save writes only the rounds that differ); null: not known */
 	#storedWorking: ClavileData | null = null;
 	/** The undo-import snapshot as stored; undefined: not known */
 	#storedBeforeImport: Snapshot | null | undefined = undefined;
 
 	/** Loads the stored data. Throws if storage is unavailable or the data is damaged. */
 	async load(): Promise<void> {
-		const stored = await loadWorkspace(withGames);
+		const stored = await loadWorkspace(withRounds);
 		this.#savedRevision = stored?.revision ?? 0;
 		this.#storedWorking = null;
 		this.#storedBeforeImport = undefined;
@@ -181,9 +181,9 @@ export class Workspace implements SyncStore {
 				this.#beforeImport = null;
 				damaged = true;
 			}
-			// (data of an older format is written anew in full: its game lines alone would read differently now)
+			// (data of an older format is written anew in full: its round lines alone would read differently now)
 			const current = stored.current.working.startsWith(`{\n\t"version": ${FORMAT_VERSION},`);
-			if (!stored.old && current) {
+			if (current) {
 				this.#storedWorking = this.#current.working;
 				if (!damaged) this.#storedBeforeImport = this.#beforeImport;
 			}
@@ -288,7 +288,7 @@ export class Workspace implements SyncStore {
 			if (!this.isDesktop || !path) return;
 			const data = this.#current.working;
 			// (no data, e.g. just cleared: the backup keeps the last data instead, as a way back)
-			const empty = data.games.length + data.settings.length + data.lessons.length === 0 && data.preferences.edited === null;
+			const empty = data.rounds.length + data.settings.length + data.lessons.length === 0 && data.preferences.edited === null;
 			if (data === this.#backedUp || empty) return;
 			try {
 				await desktop.writeFile(path, fileText(data));
@@ -487,19 +487,19 @@ export class Workspace implements SyncStore {
 	 * Saves and then shows a new state. `beforeImport` is what "Undo import" restores; any change
 	 * other than an import or export (e.g. editing) must pass null, so undo can't discard it.
 	 */
-	/** What a save of `next` has to write: the games that differ from the stored ones, and the rest */
+	/** What a save of `next` has to write: the rounds that differ from the stored ones, and the rest */
 	#changes(next: Snapshot, beforeImport: Snapshot | null): WorkspaceChanges {
 		const stored = this.#storedWorking;
-		const left = new Map((stored?.games ?? []).map((g) => [g.id, g]));
-		const games = new Map<string, string>();
-		for (const g of next.working.games) {
-			if (left.get(g.id) !== g) games.set(g.id, gameToJson(g));
+		const left = new Map((stored?.rounds ?? []).map((g) => [g.id, g]));
+		const rounds = new Map<string, string>();
+		for (const g of next.working.rounds) {
+			if (left.get(g.id) !== g) rounds.set(g.id, roundToJson(g));
 			left.delete(g.id);
 		}
 		return {
-			withoutGames: serializeWithoutGames(next.working),
+			withoutRounds: serializeWithoutRounds(next.working),
 			fileName: next.fileName,
-			games,
+			rounds,
 			deleted: [...left.keys()],
 			replaceAll: stored === null,
 			beforeImport: beforeImport === this.#storedBeforeImport ? undefined : beforeImport && toStored(beforeImport),

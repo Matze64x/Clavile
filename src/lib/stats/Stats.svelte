@@ -1,11 +1,11 @@
 <!--
-	Statistics: how much one has trained. Points (by difficulty, `GameInfo.points`) today, this week
+	Statistics: how much one has trained. Points (by difficulty, `TopicInfo.points`) today, this week
 	and in total, the streak of days with points, points per day for the last four weeks, and the
 	rounds practised per topic and level.
 -->
 <script lang="ts">
 	import { dateParts, statistics, weekday, type CivilDate, type ClavileData } from '../../core';
-	import { gameInfo } from '../../games/catalog';
+	import { topicInfo } from '../../course/catalog';
 	import { clock } from '../clock.svelte';
 	import { levelText, plural } from '../display';
 	import PageBar from '../ui/PageBar.svelte';
@@ -46,7 +46,7 @@
 		</div>
 	</section>
 	<p class="muted intro">
-		Points for each practice round: the harder, the more. {plural(stats.puzzles, 'round')} so far{stats.bestStreak > 1 ? `; longest streak ${stats.bestStreak} days` : ''}.
+		Points for each practice round: the harder, the more. {plural(stats.rounds, 'round')} so far{stats.bestStreak > 1 ? `; longest streak ${stats.bestStreak} days` : ''}.
 	</p>
 
 	<section class="card" aria-label="Points per day">
@@ -62,7 +62,7 @@
 			{/each}
 		</div>
 		<p class="caption" aria-live="polite">
-			<b>{shown.day === clock.today ? 'Today' : dayLabel(shown.day)}</b>: {plural(shown.points, 'point')}, {plural(shown.puzzles, 'round')}
+			<b>{shown.day === clock.today ? 'Today' : dayLabel(shown.day)}</b>: {plural(shown.points, 'point')}, {plural(shown.rounds, 'round')}
 		</p>
 	</section>
 
@@ -73,7 +73,7 @@
 				<thead><tr><th>Topic</th><th>Worth</th><th class="num">Rounds</th><th class="num">Points</th></tr></thead>
 				<tbody>
 					{#each stats.levels as l (`${l.kind}/${l.level}`)}
-						<tr><td>{gameInfo(l.kind).name}</td><td>{levelText(l.level)}</td><td class="num">{l.puzzles}</td><td class="num">{l.points}</td></tr>
+						<tr><td>{topicInfo(l.kind).name}</td><td>{levelText(l.level)}</td><td class="num">{l.rounds}</td><td class="num">{l.points}</td></tr>
 					{/each}
 				</tbody>
 			</table>

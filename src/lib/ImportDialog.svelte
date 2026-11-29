@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { ChangeCounts, ConflictReason, MergeResult } from '../core';
-	import { gameInfo } from '../games/catalog';
+	import { topicInfo } from '../course/catalog';
 	import { formatDay, levelText, plural } from './display';
 	import Modal from './ui/Modal.svelte';
 	import type { ImportCandidate } from './workspace.svelte';
@@ -18,13 +18,13 @@
 	}
 
 	function conflictLines(conflicts: MergeResult['conflicts']) {
-		return conflicts.games.map((c) => `${gameInfo(c.kept.kind).name} (${levelText(c.kept.level)}, started ${formatDay(c.kept.started)}) ${REASONS[c.reason]}`);
+		return conflicts.rounds.map((c) => `${topicInfo(c.kept.kind).name} (${levelText(c.kept.level)}, started ${formatDay(c.kept.started)}) ${REASONS[c.reason]}`);
 	}
 
 	const changes = $derived.by(() => {
 		if (!candidate.ok) return [];
 		const c = candidate.plan.changes;
-		return [describe(c.games, 'Practice rounds'), c.settings ? `Settings: ${c.settings} ${c.settings === 1 ? 'topic' : 'topics'} changed` : null, c.lessons ? `Lessons: ${c.lessons} completed` : null, c.preferences ? 'Day and week start: changed' : null].filter((x) => x !== null);
+		return [describe(c.rounds, 'Practice rounds'), c.settings ? `Settings: ${c.settings} ${c.settings === 1 ? 'topic' : 'topics'} changed` : null, c.lessons ? `Lessons: ${c.lessons} completed` : null, c.preferences ? 'Day and week start: changed' : null].filter((x) => x !== null);
 	});
 	const conflicts = $derived(candidate.ok ? conflictLines(candidate.plan.merge.conflicts) : []);
 </script>

@@ -3,12 +3,12 @@
 	reading. Lines in the text colour, the telling detail in the accent; sized by the surrounding CSS.
 -->
 <script lang="ts">
-	import type { GameKind } from '../../games/catalog';
+	import type { TopicKind } from '../../course/catalog';
 
-	let { kind }: { kind: GameKind | 'random' } = $props();
+	let { kind }: { kind: TopicKind | 'random' } = $props();
 </script>
 
-<svg class="game-icon" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+<svg class="topic-icon" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 	{#if kind === 'keyboard'}
 		<!-- three white keys, two black ones (one lit) -->
 		<rect x="3" y="5" width="26" height="22" rx="2.5" stroke-width="2" />
@@ -72,7 +72,7 @@
 </svg>
 
 <style>
-	.game-icon {
+	.topic-icon {
 		display: block;
 		flex: none;
 		color: var(--text);

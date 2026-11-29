@@ -1,8 +1,8 @@
 /** The data: edits, the file format, merging and importing. */
 import { describe, expect, it } from 'vitest';
 import {
-	addGame,
-	deleteGame,
+	addRound,
+	deleteRound,
 	EMPTY_DATA,
 	merge,
 	parseClavile,
@@ -12,7 +12,7 @@ import {
 	setPreferences,
 	setSetting,
 	settingsOf,
-	updateGame,
+	updateRound,
 	type ClavileData,
 	type UtcSeconds,
 } from '../../src/core';
@@ -20,36 +20,36 @@ import { addNamed, findNamed, ROUND_B, nameOf, randomData, randomEdit, rename, S
 
 const T = 1_800_000_000 as UtcSeconds;
 const at = (s: number) => (T + s) as UtcSeconds;
-const names = (d: ClavileData) => d.games.map(nameOf).sort();
+const names = (d: ClavileData) => d.rounds.map(nameOf).sort();
 
 describe('edits', () => {
-	it('adds, updates and deletes games, stamping changes', () => {
-		const { data, id } = addGame(EMPTY_DATA, { kind: 'scales', level: 12, puzzle: ROUND_B, progress: START }, T);
-		expect(data.games).toHaveLength(1);
-		expect(data.games[0]).toMatchObject({ id, kind: 'scales', level: 12, hints: 0, started: T, finished: null, edited: T });
-		const played = updateGame(data, id, { hints: 1 }, at(5));
-		expect(played.games[0]).toMatchObject({ hints: 1, edited: at(5) });
-		expect(updateGame(played, id, { hints: 1 }, at(9))).toBe(played);
+	it('adds, updates and deletes rounds, stamping changes', () => {
+		const { data, id } = addRound(EMPTY_DATA, { kind: 'scales', level: 12, questions: ROUND_B, progress: START }, T);
+		expect(data.rounds).toHaveLength(1);
+		expect(data.rounds[0]).toMatchObject({ id, kind: 'scales', level: 12, hints: 0, started: T, finished: null, edited: T });
+		const played = updateRound(data, id, { hints: 1 }, at(5));
+		expect(played.rounds[0]).toMatchObject({ hints: 1, edited: at(5) });
+		expect(updateRound(played, id, { hints: 1 }, at(9))).toBe(played);
 		// a clock that is behind still stamps a change as later
-		expect(updateGame(played, id, { hints: 2 }, T).games[0]!.edited).toBe(at(6));
-		expect(deleteGame(played, id).games).toEqual([]);
+		expect(updateRound(played, id, { hints: 2 }, T).rounds[0]!.edited).toBe(at(6));
+		expect(deleteRound(played, id).rounds).toEqual([]);
 	});
 
 	it('keeps only the record’s own fields, and refuses an invalid finishing time', () => {
-		const extra = { kind: 'keyboard', level: 4, puzzle: ROUND_A, progress: START, junk: 1 } as Parameters<typeof addGame>[1];
-		const { data, id } = addGame(EMPTY_DATA, extra, T);
-		expect(Object.keys(data.games[0]!).sort()).toEqual(['edited', 'finished', 'hints', 'id', 'kind', 'level', 'progress', 'puzzle', 'started']);
-		expect(() => updateGame(data, id, { finished: 1.5 as UtcSeconds }, T)).toThrow();
+		const extra = { kind: 'keyboard', level: 4, questions: ROUND_A, progress: START, junk: 1 } as Parameters<typeof addRound>[1];
+		const { data, id } = addRound(EMPTY_DATA, extra, T);
+		expect(Object.keys(data.rounds[0]!).sort()).toEqual(['edited', 'finished', 'hints', 'id', 'kind', 'level', 'progress', 'questions', 'started']);
+		expect(() => updateRound(data, id, { finished: 1.5 as UtcSeconds }, T)).toThrow();
 	});
 
-	it('refuses invalid games and progress', () => {
-		expect(() => addGame(EMPTY_DATA, { kind: 'keyboard', level: 4, puzzle: '{"questions": []}', progress: START }, T)).toThrow();
-		expect(() => addGame(EMPTY_DATA, { kind: 'keyboard', level: 4, puzzle: ROUND_A, progress: 'nonsense' }, T)).toThrow();
-		const { data, id } = addGame(EMPTY_DATA, { kind: 'keyboard', level: 4, puzzle: ROUND_A, progress: START }, T);
-		expect(() => updateGame(data, id, { hints: -1 }, T)).toThrow();
+	it('refuses invalid rounds and progress', () => {
+		expect(() => addRound(EMPTY_DATA, { kind: 'keyboard', level: 4, questions: '{"questions": []}', progress: START }, T)).toThrow();
+		expect(() => addRound(EMPTY_DATA, { kind: 'keyboard', level: 4, questions: ROUND_A, progress: 'nonsense' }, T)).toThrow();
+		const { data, id } = addRound(EMPTY_DATA, { kind: 'keyboard', level: 4, questions: ROUND_A, progress: START }, T);
+		expect(() => updateRound(data, id, { hints: -1 }, T)).toThrow();
 	});
 
-	it('changes one game kind’s settings', () => {
+	it('changes one topic’s settings', () => {
 		const changed = setSetting(EMPTY_DATA, 'scales', 'labels', 'all', T);
 		expect(settingsOf(changed, 'scales')).toEqual({ mistakes: 'retry', labels: 'all' });
 		expect(settingsOf(changed, 'keyboard')).toEqual({ mistakes: 'retry', labels: 'none' });
@@ -101,15 +101,15 @@ describe('file format', () => {
 			const result = parseClavile(text.replace(from, to));
 			return result.ok ? [] : result.errors.map((e) => e.path);
 		};
-		expect(broken('"kind": "keyboard"', '"kind": "chess"')).toEqual(['games[0].kind']);
-		expect(broken('"level": 4', '"level": "insane"')).toEqual(['games[0].level']);
-		expect(broken('"level": 4', '"level": 61')).toEqual(['games[0].level']);
-		// (points the game doesn't offer (any more) are kept: the table may change between versions)
+		expect(broken('"kind": "keyboard"', '"kind": "chess"')).toEqual(['rounds[0].kind']);
+		expect(broken('"level": 4', '"level": "insane"')).toEqual(['rounds[0].level']);
+		expect(broken('"level": 4', '"level": 61')).toEqual(['rounds[0].level']);
+		// (points the round doesn't offer (any more) are kept: the table may change between versions)
 		expect(parseClavile(text.replace('"level": 4', '"level": 9')).ok).toBe(true);
-		expect(broken('"level": 4', '"level": 4.5')).toEqual(['games[0].level']);
-		expect(broken('"puzzle": "{', '"puzzle": "[{')).toEqual(['games[0].puzzle']);
-		expect(broken('"progress": ""', '"progress": "x"')).toEqual(['games[0].progress']);
-		expect(broken('"hints": 1', '"hints": 0.5')).toEqual(['games[0].hints']);
+		expect(broken('"level": 4', '"level": 4.5')).toEqual(['rounds[0].level']);
+		expect(broken('"questions": "[', '"questions": "{')).toEqual(['rounds[0].questions']);
+		expect(broken('"progress": ""', '"progress": "x"')).toEqual(['rounds[0].progress']);
+		expect(broken('"hints": 1', '"hints": 0.5')).toEqual(['rounds[0].hints']);
 		expect(broken('"version": 1', '"version": 2')).toEqual(['version']);
 		expect(broken('"version": 1', '"version": 0')).toEqual(['version']);
 		expect(broken('"dayStart": 0', '"dayStart": 45')).toEqual(['preferences.dayStart']);
@@ -121,22 +121,22 @@ describe('merge', () => {
 	it('carries over changes and deletions from both sides', () => {
 		let base = EMPTY_DATA;
 		for (const n of ['a', 'b', 'c']) base = addNamed(base, n, T);
-		const ours = rename(deleteGame(base, findNamed(base, 'a').id), findNamed(base, 'b').id, 'b ours', at(10));
+		const ours = rename(deleteRound(base, findNamed(base, 'a').id), findNamed(base, 'b').id, 'b ours', at(10));
 		const theirs = addNamed(rename(base, findNamed(base, 'c').id, 'c theirs', at(10)), 'd', at(11));
 		const result = merge(base, ours, theirs);
 		expect(names(result.data)).toEqual(['b ours', 'c theirs', 'd']);
-		expect(result.conflicts.games).toEqual([]);
+		expect(result.conflicts.rounds).toEqual([]);
 	});
 
-	it('takes the later version of a game changed on both sides, and keeps one deleted on one side but played on the other', () => {
+	it('takes the later version of a round changed on both sides, and keeps one deleted on one side but played on the other', () => {
 		let base = EMPTY_DATA;
 		for (const n of ['a', 'b']) base = addNamed(base, n, T);
 		const [a, b] = [findNamed(base, 'a').id, findNamed(base, 'b').id];
-		const ours = deleteGame(rename(base, a, 'a ours', at(20)), b);
+		const ours = deleteRound(rename(base, a, 'a ours', at(20)), b);
 		const theirs = rename(rename(base, a, 'a theirs', at(10)), b, 'b theirs', at(10));
 		const result = merge(base, ours, theirs);
 		expect(names(result.data)).toEqual(['a ours', 'b theirs']);
-		expect(result.conflicts.games.map((c) => c.reason).sort()).toEqual(['changed-on-both-sides', 'deleted-and-changed']);
+		expect(result.conflicts.rounds.map((c) => c.reason).sort()).toEqual(['changed-on-both-sides', 'deleted-and-changed']);
 		// the same result whichever side merges
 		expect(merge(base, theirs, ours).data).toEqual(result.data);
 	});
@@ -198,11 +198,11 @@ describe('import', () => {
 		expect(planImport(EMPTY_DATA, setSetting(EMPTY_DATA, 'keyboard', 'labels', 'all', T)).changes.settings).toBe(1);
 	});
 
-	it('adds and updates games, never deletes', () => {
+	it('adds and updates rounds, never deletes', () => {
 		const mine = addNamed(addNamed(EMPTY_DATA, 'mine', T), 'shared', T);
-		const file = rename(deleteGame(mine, findNamed(mine, 'mine').id), findNamed(mine, 'shared').id, 'shared, played on', at(30));
+		const file = rename(deleteRound(mine, findNamed(mine, 'mine').id), findNamed(mine, 'shared').id, 'shared, played on', at(30));
 		const plan = planImport(addNamed(mine, 'new here', at(1)), addNamed(file, 'from the file', at(2)));
 		expect(names(plan.next)).toEqual(['from the file', 'mine', 'new here', 'shared, played on']);
-		expect(plan.changes.games).toEqual({ added: 1, changed: 1, deleted: 0 });
+		expect(plan.changes.rounds).toEqual({ added: 1, changed: 1, deleted: 0 });
 	});
 });

@@ -1,6 +1,6 @@
 /**
  * A topic of the course (e.g. scales): its lessons and its practice drill. The catalog turns each
- * into a game kind. Lessons are pages of explanation, some with a task to play or answer; the drill
+ * into a topic. Lessons are pages of explanation, some with a task to play or answer; the drill
  * makes a round of questions at a difficulty rank (1 = easiest).
  */
 import type { Random } from './random';

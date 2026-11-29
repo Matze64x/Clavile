@@ -1,15 +1,15 @@
 /** Points and statistics: per day (following the day start), week, total and streaks. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { addDays, addGame, civilDate, dayOf, EMPTY_DATA, setPreferences, startOfWeek, statistics, today, updateGame, weekday, type CivilDate, type ClavileData, type UtcSeconds } from '../../src/core';
-import type { Level } from '../../src/games/catalog';
+import { addDays, addRound, civilDate, dayOf, EMPTY_DATA, setPreferences, startOfWeek, statistics, today, updateRound, weekday, type CivilDate, type ClavileData, type UtcSeconds } from '../../src/core';
+import type { Level } from '../../src/course/catalog';
 import { ROUND_B, START, ROUND_A } from './random-data';
 
 /** Local time as UTC seconds */
 const local = (y: number, m: number, d: number, h = 12, min = 0) => (new Date(y, m - 1, d, h, min).getTime() / 1000) as UtcSeconds;
 
 function solved(data: ClavileData, level: Level, at: UtcSeconds): ClavileData {
-	const added = addGame(data, { kind: 'keyboard', level, puzzle: ROUND_A, progress: START }, at);
-	return updateGame(added.data, added.id, { finished: at }, at);
+	const added = addRound(data, { kind: 'keyboard', level, questions: ROUND_A, progress: START }, at);
+	return updateRound(added.data, added.id, { finished: at }, at);
 }
 
 describe('days', () => {
@@ -42,20 +42,20 @@ describe('statistics', () => {
 		data = solved(data, 20, local(2026, 11, 25)); // Wed
 		data = solved(data, 6, local(2026, 11, 26)); // Thu
 		data = solved(data, 6, local(2026, 11, 26, 18));
-		// unfinished games bring nothing
-		data = addGame(data, { kind: 'scales', level: 50, puzzle: ROUND_B, progress: START }, local(2026, 11, 26)).data;
+		// unfinished rounds bring nothing
+		data = addRound(data, { kind: 'scales', level: 50, questions: ROUND_B, progress: START }, local(2026, 11, 26)).data;
 		const s = statistics(data, '2026-11-27' as CivilDate);
 		expect(s.today).toBe(0);
 		expect(s.week).toBe(10 + 20 + 12); // the week starts on Monday the 23rd
 		expect(s.total).toBe(4 + 10 + 20 + 12);
-		expect(s.puzzles).toBe(5);
+		expect(s.rounds).toBe(5);
 		// nothing yet today: the streak still counts up to yesterday
 		expect(s.streak).toBe(3);
 		expect(s.bestStreak).toBe(3);
 		expect(s.recent).toHaveLength(28);
-		expect(s.recent.at(-1)).toEqual({ day: '2026-11-27', points: 0, puzzles: 0 });
-		expect(s.recent.at(-2)).toEqual({ day: '2026-11-26', points: 12, puzzles: 2 });
-		expect(s.levels.map((l) => [l.level, l.puzzles, l.points])).toEqual([
+		expect(s.recent.at(-1)).toEqual({ day: '2026-11-27', points: 0, rounds: 0 });
+		expect(s.recent.at(-2)).toEqual({ day: '2026-11-26', points: 12, rounds: 2 });
+		expect(s.levels.map((l) => [l.level, l.rounds, l.points])).toEqual([
 			[4, 1, 4],
 			[6, 2, 12],
 			[10, 1, 10],
@@ -66,7 +66,7 @@ describe('statistics', () => {
 		expect(statistics(data, '2026-11-29' as CivilDate).streak).toBe(0);
 	});
 
-	it('moves a late-night puzzle to the day before when the day starts later', () => {
+	it('moves a late-night questions to the day before when the day starts later', () => {
 		const data = solved(EMPTY_DATA, 4, local(2026, 11, 27, 2, 0));
 		expect(statistics(data, '2026-11-27' as CivilDate).today).toBe(4);
 		const late = setPreferences(data, { dayStart: 240 }, local(2026, 11, 27));
@@ -76,7 +76,7 @@ describe('statistics', () => {
 });
 
 describe('statistics with a clock running ahead', () => {
-	it('counts a puzzle finished "tomorrow" (another device’s clock) in the total only', () => {
+	it('counts a questions finished "tomorrow" (another device’s clock) in the total only', () => {
 		const data = solved(EMPTY_DATA, 20, local(2026, 11, 28));
 		const s = statistics(data, '2026-11-27' as CivilDate);
 		expect([s.today, s.week, s.streak, s.total]).toEqual([0, 0, 0, 20]);

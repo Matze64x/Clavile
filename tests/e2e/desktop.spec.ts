@@ -120,8 +120,8 @@ const fakeState = (page: Page) => page.evaluate(() => JSON.parse(JSON.stringify(
 const answersIn = async (page: Page, path: string) => {
 	const text = (await fakeState(page)).disk[path];
 	if (text === undefined) return null;
-	const game = (JSON.parse(text) as { games: { id: string; progress: string }[] }).games.find((g) => g.id === '1002')!;
-	return game.progress.length;
+	const round = (JSON.parse(text) as { rounds: { id: string; progress: string }[] }).rounds.find((g) => g.id === '1002')!;
+	return round.progress.length;
 };
 
 async function importFile(page: Page) {
@@ -334,6 +334,6 @@ test('clearing the data leaves the backup file as it was', async ({ page }) => {
 	expect(await answersIn(page, BACKUP)).toBe(2);
 	// the next change is backed up as usual: a new round, the only one there
 	await startRound(page, 'The keyboard');
-	const games = async () => (JSON.parse((await fakeState(page)).disk[BACKUP]!) as { games: unknown[] }).games.length;
-	await expect.poll(games, { timeout: 8000 }).toBe(1);
+	const rounds = async () => (JSON.parse((await fakeState(page)).disk[BACKUP]!) as { rounds: unknown[] }).rounds.length;
+	await expect.poll(rounds, { timeout: 8000 }).toBe(1);
 });

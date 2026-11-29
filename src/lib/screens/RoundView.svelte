@@ -6,29 +6,29 @@
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { pointsOf, settingsOf, updateGame, type Game, type GameChanges } from '../../core';
-	import { gameInfo, LABELS_SETTING, MISTAKES_SETTING } from '../../games/catalog';
-	import { isComplete, parseRound, rightFirstTime } from '../../games/quiz';
-	import type { KeyLabels } from '../../games/topic';
+	import { pointsOf, settingsOf, updateRound, type Round, type RoundChanges } from '../../core';
+	import { topicInfo, LABELS_SETTING, MISTAKES_SETTING } from '../../course/catalog';
+	import { isComplete, parseQuestions, rightFirstTime } from '../../course/quiz';
+	import type { KeyLabels } from '../../course/topic';
 	import { attempt } from '../attempt';
 	import { levelText } from '../display';
 	import { notices } from '../notices.svelte';
 	import PageBar from '../ui/PageBar.svelte';
-	import SolvedPanel from '../ui/SolvedPanel.svelte';
+	import RoundDonePanel from '../ui/RoundDonePanel.svelte';
 	import type { Workspace } from '../workspace.svelte';
 	import Question from './Question.svelte';
 	import Screen from './Screen.svelte';
 
 	let {
 		workspace,
-		game,
+		round,
 		starting,
 		onexit,
 		onnew,
 		onagain,
 	}: {
 		workspace: Workspace;
-		game: Game;
+		round: Round;
 		starting: boolean;
 		onexit: () => void;
 		onnew: () => void;
@@ -36,9 +36,9 @@
 	} = $props();
 
 	// a round's questions never change; the view is recreated for another round (keyed in App)
-	const initial = untrack(() => game);
-	const round = parseRound(initial.puzzle)!;
-	const info = gameInfo(initial.kind);
+	const initial = untrack(() => round);
+	const questions = parseQuestions(initial.questions)!;
+	const info = topicInfo(initial.kind);
 	const values = $derived(settingsOf(workspace.data, initial.kind));
 	const labels = $derived(values[LABELS_SETTING] as KeyLabels);
 	const mistakes = $derived(values[MISTAKES_SETTING] === 'show' ? 'show' : 'retry');
@@ -48,12 +48,12 @@
 	let shown = $state(initial.progress.length);
 	let hints = $state(initial.hints);
 	let saving = $state(0);
-	const complete = $derived(isComplete(progress, round) && shown >= round.questions.length);
+	const complete = $derived(isComplete(progress, questions) && shown >= questions.length);
 
 	// progress from elsewhere (a sync, another tab): taken over when none of this view's saves is pending
 	$effect(() => {
-		const stored = game.progress;
-		const storedHints = game.hints;
+		const stored = round.progress;
+		const storedHints = round.hints;
 		untrack(() => {
 			hints = Math.max(hints, storedHints);
 			if (saving > 0 || stored.length <= progress.length) return;
@@ -62,19 +62,19 @@
 		});
 	});
 
-	function save(changes: Omit<GameChanges, 'finished'>, finish = false) {
-		const id = game.id;
+	function save(changes: Omit<RoundChanges, 'finished'>, finish = false) {
+		const id = round.id;
 		saving++;
 		void attempt(
 			(text) => notices.error(text),
-			() => workspace.edit('Practice', (d, t) => (d.games.some((g) => g.id === id) ? updateGame(d, id, finish ? { ...changes, finished: t } : changes, t) : d), { undoable: false }),
+			() => workspace.edit('Practice', (d, t) => (d.rounds.some((g) => g.id === id) ? updateRound(d, id, finish ? { ...changes, finished: t } : changes, t) : d), { undoable: false }),
 		).finally(() => saving--);
 	}
 
 	function answered(firstTry: boolean) {
 		if (progress.length !== shown) return;
 		progress += firstTry ? '+' : '-';
-		save({ progress }, isComplete(progress, round));
+		save({ progress }, isComplete(progress, questions));
 	}
 
 	function hint() {
@@ -90,24 +90,24 @@
 <Screen>
 	{#snippet top()}
 		<PageBar backLabel="Back to the menu" onback={onexit}>
-			{#snippet title()}<strong>{info.name}</strong> <span class="muted">{levelText(game.level)}</span>{/snippet}
-			{#if !complete}<span class="muted count">{Math.min(shown + 1, round.questions.length)} / {round.questions.length}</span>{/if}
+			{#snippet title()}<strong>{info.name}</strong> <span class="muted">{levelText(round.level)}</span>{/snippet}
+			{#if !complete}<span class="muted count">{Math.min(shown + 1, questions.length)} / {questions.length}</span>{/if}
 		</PageBar>
 		<div class="dots" aria-hidden="true">
-			{#each round.questions as _, i (i)}
+			{#each questions as _, i (i)}
 				<span class="dot" class:right={progress[i] === '+'} class:missed={progress[i] === '-'} class:current={i === shown && !complete}></span>
 			{/each}
 		</div>
 	{/snippet}
 	{#if complete}
 		<div class="solved">
-			<SolvedPanel points={pointsOf(game)} detail={`${rightFirstTime(progress)} of ${round.questions.length} right at the first try`} {starting} {onagain} {onexit} {onnew} />
+			<RoundDonePanel points={pointsOf(round)} detail={`${rightFirstTime(progress)} of ${questions.length} right at the first try`} {starting} {onagain} {onexit} {onnew} />
 		</div>
 	{:else}
 		{#key shown}
-			<Question question={round.questions[shown]!} {labels} {mistakes} onanswered={answered} onhint={hint}>
+			<Question question={questions[shown]!} {labels} {mistakes} onanswered={answered} onhint={hint}>
 				{#snippet next()}
-					<button class="primary" onclick={nextQuestion}>{shown + 1 < round.questions.length ? 'Next' : 'Finish'}</button>
+					<button class="primary" onclick={nextQuestion}>{shown + 1 < questions.length ? 'Next' : 'Finish'}</button>
 				{/snippet}
 			</Question>
 		{/key}

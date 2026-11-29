@@ -9,7 +9,7 @@
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import type { Level } from '../../games/catalog';
+	import type { Level } from '../../course/catalog';
 
 	let { levels, value, label, onchange }: { levels: readonly Level[]; value: Level; label: string; onchange: (level: Level) => void } = $props();
 

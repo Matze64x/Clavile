@@ -6,16 +6,16 @@
 	waiting to be continued.
 -->
 <script lang="ts">
-	import { currentGame, isLessonDone, statistics, type Game } from '../core';
+	import { currentRound, isLessonDone, statistics, type Round } from '../core';
 	import { clock } from './clock.svelte';
-	import { ALL_LEVELS, GAMES, randomChoice, type GameKind, type Level } from '../games/catalog';
-	import { COURSE, courseLessonDef, nextUndone } from '../games/course';
+	import { ALL_LEVELS, TOPICS, randomChoice, type TopicKind, type Level } from '../course/catalog';
+	import { COURSE, courseLessonDef, nextUndone } from '../course/plan';
 	import { levelText } from './display';
-	import GameSettingsDialog from './GameSettingsDialog.svelte';
-	import GameIcon from './ui/GameIcon.svelte';
+	import TopicSettingsDialog from './TopicSettingsDialog.svelte';
+	import TopicIcon from './ui/TopicIcon.svelte';
 	import GearIcon from './ui/GearIcon.svelte';
 	import LevelWheel from './ui/LevelWheel.svelte';
-	import ToolIcon from './ui/ToolIcon.svelte';
+	import PlayIcon from './ui/PlayIcon.svelte';
 	import type { Workspace } from './workspace.svelte';
 
 	let {
@@ -30,11 +30,11 @@
 	}: {
 		workspace: Workspace;
 		/** The round being prepared, if any */
-		starting: { kind: GameKind; level: Level } | null;
-		onplay: (game: Game) => void;
-		onnew: (kind: GameKind, level: Level) => void;
-		onlearn: (kind: GameKind) => void;
-		onlesson: (kind: GameKind, lesson: string) => void;
+		starting: { kind: TopicKind; level: Level } | null;
+		onplay: (round: Round) => void;
+		onnew: (kind: TopicKind, level: Level) => void;
+		onlearn: (kind: TopicKind) => void;
+		onlesson: (kind: TopicKind, lesson: string) => void;
 		onplan: () => void;
 		onstats: () => void;
 	} = $props();
@@ -44,14 +44,14 @@
 
 	const stats = $derived(statistics(workspace.data, clock.today, 1));
 
-	let settingsFor = $state<GameKind | null>(null);
+	let settingsFor = $state<TopicKind | null>(null);
 
 	/**
-	 * The level each wheel is at (per game, and 'random'), remembered on this device only: a
-	 * convenience. Turning a wheel never starts a game: only its button does.
+	 * The level each wheel is at (per round, and 'random'), remembered on this device only: a
+	 * convenience. Turning a wheel never starts a round: only its button does.
 	 */
 	const LEVELS_KEY = 'clavile-menu-levels';
-	type WheelKey = GameKind | 'random';
+	type WheelKey = TopicKind | 'random';
 	let chosen = $state.raw<Partial<Record<WheelKey, Level>>>(storedLevels());
 	/** The card shown open (one at a time; remembered on this device), null: all folded */
 	const OPEN_KEY = 'clavile-menu-open';
@@ -60,7 +60,7 @@
 	function storedOpen(): WheelKey | null {
 		try {
 			const stored = localStorage.getItem(OPEN_KEY);
-			if (stored === 'random' || GAMES.some((g) => g.kind === stored)) return stored as WheelKey;
+			if (stored === 'random' || TOPICS.some((g) => g.kind === stored)) return stored as WheelKey;
 		} catch {
 			// (no storage: all folded)
 		}
@@ -77,7 +77,7 @@
 		}
 	}
 
-	/** Whether the game being made was the random one (its button then says so) */
+	/** Whether the round being made was the random one (its button then says so) */
 	let rolled = $state(false);
 
 	function storedLevels(): Partial<Record<WheelKey, Level>> {
@@ -112,14 +112,14 @@
 		onnew(choice.kind, choice.level);
 	}
 
-	function playLevel(kind: GameKind, level: Level) {
+	function playLevel(kind: TopicKind, level: Level) {
 		rolled = false;
 		onnew(kind, level);
 	}
 
 	/** "12 rounds" practised (hints aren't counted against anyone: using them is the player's choice) */
-	function solvedText(kind: GameKind): string | null {
-		const solved = workspace.data.games.filter((g) => g.kind === kind && g.finished !== null).length;
+	function solvedText(kind: TopicKind): string | null {
+		const solved = workspace.data.rounds.filter((g) => g.kind === kind && g.finished !== null).length;
 		return solved ? `${solved} ${solved === 1 ? 'round' : 'rounds'}` : null;
 	}
 </script>
@@ -137,7 +137,7 @@
 			{@const def = courseLessonDef(upNext)}
 			<button class="primary continue-lesson" onclick={() => onlesson(upNext.kind, upNext.lesson)}>
 				<span>{courseDone ? 'Continue' : 'Start'}: <b>{def.title}</b></span>
-				<span class="sub">{GAMES.find((g) => g.kind === upNext.kind)!.name} · {def.summary}</span>
+				<span class="sub">{TOPICS.find((g) => g.kind === upNext.kind)!.name} · {def.summary}</span>
 			</button>
 		{:else}
 			<p>Every lesson done. Keep practising: the higher levels make it stick.</p>
@@ -152,7 +152,7 @@
 	<section class="card" class:open={open === 'random'} aria-label="Mixed practice">
 		<div class="head">
 			<button class="fold" aria-expanded={open === 'random'} aria-controls="card-random" onclick={() => toggle('random')}>
-				<h2><GameIcon kind="random" />Mixed practice</h2>
+				<h2><TopicIcon kind="random" />Mixed practice</h2>
 				<span class="chevron" aria-hidden="true">›</span>
 			</button>
 		</div>
@@ -161,18 +161,18 @@
 				<p class="muted">A round from any topic, at the points you pick: the more points, the harder.</p>
 				<div class="new">
 					<LevelWheel levels={ALL_LEVELS} value={levelOf('random', ALL_LEVELS)} label="Points for mixed practice" onchange={(l) => choose('random', l)} />
-					<button class="primary play" aria-label="Practise" title="Practise a random topic" disabled={starting !== null} onclick={playRandom}>{#if starting && rolled}…{:else}<ToolIcon name="play" />{/if}</button>
+					<button class="primary play" aria-label="Practise" title="Practise a random topic" disabled={starting !== null} onclick={playRandom}>{#if starting && rolled}…{:else}<PlayIcon />{/if}</button>
 				</div>
 			</div>
 		{/if}
 	</section>
-	{#each GAMES as info (info.kind)}
-		{@const current = currentGame(workspace.data, info.kind)}
+	{#each TOPICS as info (info.kind)}
+		{@const current = currentRound(workspace.data, info.kind)}
 		{@const shown = open === info.kind}
 		<section class="card" class:open={shown} aria-label={info.name}>
 			<div class="head">
 				<button class="fold" aria-expanded={shown} aria-controls={`card-${info.kind}`} onclick={() => toggle(info.kind)}>
-					<h2><GameIcon kind={info.kind} />{info.name}</h2>
+					<h2><TopicIcon kind={info.kind} />{info.name}</h2>
 					{#if current && !shown}<span class="waiting">Unfinished</span>{/if}
 					<span class="chevron" aria-hidden="true">›</span>
 				</button>
@@ -209,7 +209,7 @@
 </div>
 
 {#if settingsFor}
-	<GameSettingsDialog {workspace} kind={settingsFor} onclose={() => (settingsFor = null)} />
+	<TopicSettingsDialog {workspace} kind={settingsFor} onclose={() => (settingsFor = null)} />
 {/if}
 
 <style>
@@ -342,7 +342,7 @@
 		align-items: center;
 		gap: 0.6rem;
 	}
-	h2 :global(.game-icon) {
+	h2 :global(.topic-icon) {
 		width: 2.5rem;
 		height: 2.5rem;
 	}

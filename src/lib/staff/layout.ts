@@ -4,7 +4,7 @@
  */
 import { signatureLetters, signatureNotes } from '../../music/keys';
 import { parseNote, staffStep, type Accidental, type Note } from '../../music/notes';
-import type { StaffView } from '../../games/quiz';
+import type { StaffView } from '../../course/quiz';
 
 export type Clef = 'treble' | 'bass';
 

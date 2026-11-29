@@ -9,7 +9,7 @@
 import { Reassembler, splitFrames } from './framing';
 import type { PcAddress } from './pairing-code';
 
-/** Messages carry the whole data (a finished game is about 0.5 kB: years of play stay small) */
+/** Messages carry the whole data (a finished round is about 0.5 kB: years of play stay small) */
 const MESSAGE_LIMIT = 256 * 1024 * 1024;
 const CONNECT_TIMEOUT_MS = 15_000;
 /** A connection that stays "disconnected" this long counts as lost (the PC may have dropped it) */

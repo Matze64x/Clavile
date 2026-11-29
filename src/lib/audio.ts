@@ -8,7 +8,7 @@
  * note ends; a timer runs only while that wait is pending.
  */
 import { frequency, type Midi } from '../music/notes';
-import type { Sound } from '../games/quiz';
+import type { Sound } from '../course/quiz';
 import { settings } from './settings.svelte';
 
 const SUSPEND_AFTER_MS = 4000;

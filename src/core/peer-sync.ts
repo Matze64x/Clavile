@@ -130,7 +130,7 @@ function baseOf(data: ClavileData): StoredBase {
 
 function conflictCount(result: MergeResult): number {
 	const c = result.conflicts;
-	return c.games.length;
+	return c.rounds.length;
 }
 
 /** Same data (as the file would store it), regardless of object identity (by hash: a 64-bit collision is negligible) */

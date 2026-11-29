@@ -1,6 +1,6 @@
 /** Formatting for display only (never for the file format). */
 import type { UtcSeconds } from '../core';
-import type { Level } from '../games/catalog';
+import type { Level } from '../course/catalog';
 
 export function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
 	return `${count} ${count === 1 ? singular : pluralForm}`;

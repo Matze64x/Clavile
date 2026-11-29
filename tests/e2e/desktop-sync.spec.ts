@@ -8,14 +8,14 @@ import { expect, test, type Page } from '@playwright/test';
 import { answerCurrent, continueButton, fileAction, openCard, waitForApp } from './app';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { addGame, completeLesson, EMPTY_DATA, PeerSession, setSetting, type ClavileData, type DeviceInfo, type StoredBase, type SyncMessage, type UtcSeconds } from '../../src/core';
+import { addRound, completeLesson, EMPTY_DATA, PeerSession, setSetting, type ClavileData, type DeviceInfo, type StoredBase, type SyncMessage, type UtcSeconds } from '../../src/core';
 import { ROUND_A, START } from '../core/random-data';
 
 /** A keyboard round started on another device (core edit, as that device would) */
-const started = (now: number) => addGame(EMPTY_DATA, { kind: 'keyboard', level: 4, puzzle: ROUND_A, progress: START }, now as UtcSeconds).data;
+const started = (now: number) => addRound(EMPTY_DATA, { kind: 'keyboard', level: 4, questions: ROUND_A, progress: START }, now as UtcSeconds).data;
 
 /** How many questions of the fixture's Scales round (2 at first) are answered in another device's data */
-const scalesAnswers = (data: ClavileData) => data.games.find((g) => g.id === '1002')!.progress.length;
+const scalesAnswers = (data: ClavileData) => data.rounds.find((g) => g.id === '1002')!.progress.length;
 
 const FIXTURE_PATH = fileURLToPath(new URL('../fixtures/example.json', import.meta.url));
 const FIXTURE = readFileSync(FIXTURE_PATH, 'utf8');
@@ -217,7 +217,7 @@ test('a connected phone syncs with the PC both ways, in order, and the header sa
 
 	await openCard(page, 'The keyboard');
 	await expect(continueButton(page, 'The keyboard')).toBeVisible();
-	await expect.poll(() => phone.working.games.length).toBe(3);
+	await expect.poll(() => phone.working.rounds.length).toBe(3);
 	await expect(syncState(page)).toHaveText('1 connected');
 	await expect(page.getByRole('status')).toContainText('Synced with My iPhone. Practice rounds: 1 added. Settings changed. Lessons completed: 1.');
 	expect(received[0]!.type).toBe('hello');
@@ -301,7 +301,7 @@ test('another PC syncs with this one both ways (here as the client: the lower id
 
 	await openCard(page, 'The keyboard');
 	await expect(continueButton(page, 'The keyboard')).toBeVisible();
-	await expect.poll(() => laptop.working.games.length).toBe(3);
+	await expect.poll(() => laptop.working.rounds.length).toBe(3);
 	await expect(page.getByRole('status')).toContainText('Synced with Laptop. Practice rounds: 1 added.');
 
 	// an answer here reaches the laptop

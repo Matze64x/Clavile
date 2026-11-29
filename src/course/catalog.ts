@@ -1,12 +1,12 @@
 /**
- * The topics the app teaches, as "game kinds" (the name the data model shares with the sibling apps
- * Cogito and Discipline): each kind is a course topic with lessons and a practice drill. A `Game`
- * record is one practice round; its `puzzle` is the round's questions (`quiz.ts`, JSON text), its
- * `progress` one sign per answered question. Adding a topic: a file in `topics/`, an entry here,
- * and its lessons in the course stages (`course.ts`).
+ * The topics the app teaches (`TopicKind`: keyboard, reading, …), each with lessons and a practice
+ * drill, as `TopicInfo`: what the data model and the screens need to know about a topic. A practice
+ * round is stored as a `Round` (core/model.ts) whose `questions` are this catalog's text
+ * (`quiz.ts`, JSON) and whose `progress` has one sign per answered question. Adding a topic: a file
+ * in `topics/`, an entry here, and its lessons in the learning plan (`plan.ts`).
  */
 import type { Level } from './levels';
-import { isComplete, isValidProgress, parseRound, serializeRound, ROUND_LENGTH } from './quiz';
+import { isComplete, isValidProgress, parseQuestions, serializeQuestions, ROUND_LENGTH } from './quiz';
 import { Random } from './random';
 import type { SettingDef } from './settings';
 import type { DrillLevel, KeyLabels, LessonDef, TopicDef } from './topic';
@@ -21,10 +21,10 @@ import { HARMONY } from './topics/harmony';
 import { MODES_TOPIC } from './topics/modes';
 import { EAR } from './topics/ear';
 
-export type GameKind = 'keyboard' | 'reading' | 'rhythm' | 'scales' | 'keys' | 'intervals' | 'chords' | 'harmony' | 'modes' | 'ear';
+export type TopicKind = 'keyboard' | 'reading' | 'rhythm' | 'scales' | 'keys' | 'intervals' | 'chords' | 'harmony' | 'modes' | 'ear';
 
-export interface GameInfo {
-	readonly kind: GameKind;
+export interface TopicInfo {
+	readonly kind: TopicKind;
 	readonly name: string;
 	/** One line for the menu */
 	readonly tagline: string;
@@ -38,14 +38,14 @@ export interface GameInfo {
 	readonly lessons: readonly string[];
 	/** The lessons themselves */
 	readonly lessonDefs: readonly LessonDef[];
-	isValidPuzzle(text: string): boolean;
-	isValidProgress(text: string, puzzle: string): boolean;
+	isValidQuestions(text: string): boolean;
+	isValidProgress(text: string, questions: string): boolean;
 	/** A new round (its text) and its starting progress */
-	generate(level: Level, seed: number): { puzzle: string; progress: string };
+	generate(level: Level, seed: number): { questions: string; progress: string };
 	/** The starting progress of a (valid) round: to play it again */
-	startProgress(puzzle: string): string;
+	startProgress(questions: string): string;
 	/** The round Play again gives (default: the same) */
-	again?(puzzle: string, seed: number): string;
+	again?(questions: string, seed: number): string;
 }
 
 /** The key names shown on the piano (a setting of every topic) */
@@ -77,19 +77,19 @@ const MISTAKES: SettingDef = {
 	],
 };
 
-/** The difficulty rank (1, 2, …) of one of a game's levels */
+/** The difficulty rank (1, 2, …) of one of a topic's levels */
 export function rankOf(levels: readonly Level[], level: Level): number {
 	const rank = levels.indexOf(level) + 1;
 	if (!rank) throw new Error(`No such level: ${level}`);
 	return rank;
 }
 
-function topic(kind: GameKind, def: TopicDef): GameInfo {
+function topic(kind: TopicKind, def: TopicDef): TopicInfo {
 	const levels = def.levels.map((l: DrillLevel) => l.points);
 	levels.forEach((p, i) => {
 		if (i > 0 && p <= levels[i - 1]!) throw new Error(`${kind}: levels must rise`);
 	});
-	const valid = (text: string) => parseRound(text) !== null;
+	const valid = (text: string) => parseQuestions(text) !== null;
 	return {
 		kind,
 		name: def.name,
@@ -99,21 +99,21 @@ function topic(kind: GameKind, def: TopicDef): GameInfo {
 		settings: [labelsSetting(def.labels), MISTAKES],
 		lessons: def.lessons.map((l) => l.id),
 		lessonDefs: def.lessons,
-		isValidPuzzle: valid,
-		isValidProgress: (text, puzzle) => {
-			const round = parseRound(puzzle);
-			return round !== null && isValidProgress(text, round);
+		isValidQuestions: valid,
+		isValidProgress: (text, questions) => {
+			const parsed = parseQuestions(questions);
+			return parsed !== null && isValidProgress(text, parsed);
 		},
 		startProgress: () => '',
 		generate: (level, seed) => {
 			const questions = def.drill(rankOf(levels, level), new Random(seed));
 			if (questions.length !== ROUND_LENGTH) throw new Error(`${kind}: a round of ${questions.length}`);
-			return { puzzle: serializeRound({ questions }), progress: '' };
+			return { questions: serializeQuestions(questions), progress: '' };
 		},
 	};
 }
 
-export const GAMES: readonly GameInfo[] = [
+export const TOPICS: readonly TopicInfo[] = [
 	topic('keyboard', KEYBOARD),
 	topic('reading', READING),
 	topic('rhythm', RHYTHM),
@@ -126,23 +126,23 @@ export const GAMES: readonly GameInfo[] = [
 	topic('ear', EAR),
 ];
 
-export const GAME_KINDS: readonly GameKind[] = GAMES.map((g) => g.kind);
+export const TOPIC_KINDS: readonly TopicKind[] = TOPICS.map((g) => g.kind);
 
-export function gameInfo(kind: GameKind): GameInfo {
-	return GAMES.find((g) => g.kind === kind)!;
+export function topicInfo(kind: TopicKind): TopicInfo {
+	return TOPICS.find((g) => g.kind === kind)!;
 }
 
-export function lessonDef(kind: GameKind, lesson: string): LessonDef | undefined {
-	return gameInfo(kind).lessonDefs.find((l) => l.id === lesson);
+export function lessonDef(kind: TopicKind, lesson: string): LessonDef | undefined {
+	return topicInfo(kind).lessonDefs.find((l) => l.id === lesson);
 }
 
 export interface Choice {
-	readonly kind: GameKind;
+	readonly kind: TopicKind;
 	readonly level: Level;
 }
 
 /** Every topic and level on offer */
-export const CHOICES: readonly Choice[] = GAMES.flatMap((g) => g.levels.map((level) => ({ kind: g.kind, level })));
+export const CHOICES: readonly Choice[] = TOPICS.flatMap((g) => g.levels.map((level) => ({ kind: g.kind, level })));
 
 /** The levels some topic offers, ascending (what mixed practice can be asked to be worth) */
 export const ALL_LEVELS: readonly Level[] = [...new Set(CHOICES.map((c) => c.level))].sort((a, b) => a - b);
@@ -153,14 +153,14 @@ export function randomChoice(level: Level, random: () => number = Math.random): 
 	return fitting.length ? fitting[Math.floor(random() * fitting.length)]! : null;
 }
 
-export function isGameKind(value: string): value is GameKind {
-	return (GAME_KINDS as readonly string[]).includes(value);
+export function isTopicKind(value: string): value is TopicKind {
+	return (TOPIC_KINDS as readonly string[]).includes(value);
 }
 
 /** Whether a round is finished (every question answered) */
-export function isRoundComplete(puzzle: string, progress: string): boolean {
-	const round = parseRound(puzzle);
-	return round !== null && isComplete(progress, round);
+export function isRoundComplete(questions: string, progress: string): boolean {
+	const parsed = parseQuestions(questions);
+	return parsed !== null && isComplete(progress, parsed);
 }
 
 export { type Level } from './levels';

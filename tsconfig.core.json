@@ -6,5 +6,5 @@
     "lib": ["ES2023"],
     "types": []
   },
-  "include": ["src/core/**/*.ts", "src/games/**/*.ts", "src/music/**/*.ts", "types/core-env.d.ts"]
+  "include": ["src/core/**/*.ts", "src/course/**/*.ts", "src/music/**/*.ts", "types/core-env.d.ts"]
 }

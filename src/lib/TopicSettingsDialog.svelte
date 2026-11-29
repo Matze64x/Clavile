@@ -1,14 +1,14 @@
-<!-- A topic's own settings, as the catalog declares them (`GameInfo.settings`); changes apply at once. -->
+<!-- A topic's own settings, as the catalog declares them (`TopicInfo.settings`); changes apply at once. -->
 <script lang="ts">
 	import { setSetting, settingsOf } from '../core';
-	import { gameInfo, type GameKind } from '../games/catalog';
+	import { topicInfo, type TopicKind } from '../course/catalog';
 	import { attempt } from './attempt';
 	import Modal from './ui/Modal.svelte';
 	import Segmented from './ui/Segmented.svelte';
 	import type { Workspace } from './workspace.svelte';
 
-	let { workspace, kind, onclose }: { workspace: Workspace; kind: GameKind; onclose: () => void } = $props();
-	const info = $derived(gameInfo(kind));
+	let { workspace, kind, onclose }: { workspace: Workspace; kind: TopicKind; onclose: () => void } = $props();
+	const info = $derived(topicInfo(kind));
 	const values = $derived(settingsOf(workspace.data, kind));
 	let failure = $state<string | null>(null);
 

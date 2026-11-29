@@ -1,5 +1,5 @@
 /**
- * Per-device settings (not part of the data file; the game preferences are, see `Preferences` in the
+ * Per-device settings (not part of the data file; the round preferences are, see `Preferences` in the
  * core). Kept in localStorage, which can be unavailable (private windows, blocked storage): then the
  * defaults apply and changes last until the page is closed. Other tabs pick up changes through the
  * `storage` event.

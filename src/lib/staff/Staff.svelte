@@ -4,7 +4,7 @@
 	reader needs are drawn. Scales to the width it's given, never taller than `maxHeight`.
 -->
 <script lang="ts">
-	import type { StaffView } from '../../games/quiz';
+	import type { StaffView } from '../../course/quiz';
 	import { accidentalPath, bassClef, trebleClef } from './glyphs';
 	import { LINE_GAP, layoutStaff } from './layout';
 

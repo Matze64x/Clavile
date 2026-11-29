@@ -3,9 +3,9 @@
  * player must play is on the piano the question shows.
  */
 import { describe, expect, it } from 'vitest';
-import { GAMES, gameInfo } from '../../src/games/catalog';
-import { COURSE, STAGES, nextInCourse } from '../../src/games/course';
-import { answerKeys, isQuestion, parseRound, pianoRange, sequenceState, isRightKey, isRightChord, type Question } from '../../src/games/quiz';
+import { TOPICS, topicInfo } from '../../src/course/catalog';
+import { COURSE, STAGES, nextInCourse } from '../../src/course/plan';
+import { answerKeys, isQuestion, parseQuestions, pianoRange, sequenceState, isRightKey, isRightChord, type Question } from '../../src/course/quiz';
 
 function checkQuestion(q: Question, where: string): void {
 	expect(isQuestion(JSON.parse(JSON.stringify(q))), `${where}: valid`).toBe(true);
@@ -31,35 +31,34 @@ function checkQuestion(q: Question, where: string): void {
 }
 
 describe('drills', () => {
-	for (const info of GAMES) {
+	for (const info of TOPICS) {
 		it(`${info.name}: every level makes valid rounds`, () => {
 			for (const level of info.levels) {
 				for (let seed = 1; seed <= 25; seed++) {
-					const { puzzle, progress } = info.generate(level, seed);
-					expect(info.isValidPuzzle(puzzle)).toBe(true);
-					expect(info.isValidProgress(progress, puzzle)).toBe(true);
-					const round = parseRound(puzzle)!;
-					round.questions.forEach((q, i) => checkQuestion(q, `${info.kind} ${level} #${seed}.${i}: ${q.prompt}`));
+					const { questions, progress } = info.generate(level, seed);
+					expect(info.isValidQuestions(questions)).toBe(true);
+					expect(info.isValidProgress(progress, questions)).toBe(true);
+					parseQuestions(questions)!.forEach((q, i) => checkQuestion(q, `${info.kind} ${level} #${seed}.${i}: ${q.prompt}`));
 				}
 			}
 		});
 	}
 
 	it('rounds are deterministic by seed', () => {
-		for (const info of GAMES) expect(info.generate(info.levels[0]!, 7).puzzle).toBe(info.generate(info.levels[0]!, 7).puzzle);
+		for (const info of TOPICS) expect(info.generate(info.levels[0]!, 7).questions).toBe(info.generate(info.levels[0]!, 7).questions);
 	});
 
 	it('progress is a sign per answered question', () => {
-		const info = gameInfo('keyboard');
-		const { puzzle } = info.generate(1, 1);
-		expect(info.isValidProgress('+-+', puzzle)).toBe(true);
-		expect(info.isValidProgress('+x', puzzle)).toBe(false);
-		expect(info.isValidProgress('+'.repeat(11), puzzle)).toBe(false);
+		const info = topicInfo('keyboard');
+		const { questions } = info.generate(1, 1);
+		expect(info.isValidProgress('+-+', questions)).toBe(true);
+		expect(info.isValidProgress('+x', questions)).toBe(false);
+		expect(info.isValidProgress('+'.repeat(11), questions)).toBe(false);
 	});
 });
 
 describe('lessons', () => {
-	for (const info of GAMES) {
+	for (const info of TOPICS) {
 		it(`${info.name}: lessons are complete and their tasks valid`, () => {
 			expect(info.lessonDefs.length).toBeGreaterThan(0);
 			expect(new Set(info.lessons).size).toBe(info.lessons.length);
@@ -79,7 +78,7 @@ describe('course', () => {
 	it('holds every lesson exactly once', () => {
 		const keys = COURSE.map((l) => `${l.kind}/${l.lesson}`);
 		expect(new Set(keys).size).toBe(keys.length);
-		const all = GAMES.flatMap((g) => g.lessons.map((l) => `${g.kind}/${l}`));
+		const all = TOPICS.flatMap((g) => g.lessons.map((l) => `${g.kind}/${l}`));
 		expect([...keys].sort()).toEqual([...all].sort());
 		expect(STAGES).toHaveLength(4);
 	});

@@ -4,11 +4,11 @@
 -->
 <script lang="ts">
 	import { isLessonDone, type ClavileData } from '../../core';
-	import { gameInfo, type GameKind } from '../../games/catalog';
-	import { courseLessonDef, STAGES } from '../../games/course';
+	import { topicInfo, type TopicKind } from '../../course/catalog';
+	import { courseLessonDef, STAGES } from '../../course/plan';
 	import LearnPath from '../ui/LearnPath.svelte';
 
-	let { data, onexit, onlesson }: { data: ClavileData; onexit: () => void; onlesson: (kind: GameKind, lesson: string) => void } = $props();
+	let { data, onexit, onlesson }: { data: ClavileData; onexit: () => void; onlesson: (kind: TopicKind, lesson: string) => void } = $props();
 
 	const groups = $derived(
 		STAGES.map((stage, i) => ({
@@ -16,13 +16,13 @@
 			note: stage.goal,
 			lessons: stage.lessons.map((l) => {
 				const def = courseLessonDef(l);
-				return { id: `${l.kind}/${l.lesson}`, name: def.title, summary: `${gameInfo(l.kind).name} · ${def.summary}` };
+				return { id: `${l.kind}/${l.lesson}`, name: def.title, summary: `${topicInfo(l.kind).name} · ${def.summary}` };
 			}),
 		})),
 	);
 
 	function isDone(id: string): boolean {
-		const [kind, lesson] = id.split('/') as [GameKind, string];
+		const [kind, lesson] = id.split('/') as [TopicKind, string];
 		return isLessonDone(data, kind, lesson);
 	}
 </script>
@@ -34,7 +34,7 @@
 	{isDone}
 	{onexit}
 	onlesson={(id) => {
-		const [kind, lesson] = id.split('/') as [GameKind, string];
+		const [kind, lesson] = id.split('/') as [TopicKind, string];
 		onlesson(kind, lesson);
 	}}
 />

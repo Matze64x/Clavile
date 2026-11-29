@@ -1,23 +1,20 @@
 /**
- * The data: the app's preferences, each topic's settings, the practice rounds played (in progress
- * and finished) and the lessons completed. Plain immutable objects; changes go through `edit.ts`,
- * which keeps the invariants.
- *
- * (Names are shared with the sibling apps Cogito and Discipline, so fixes port between them: a
- * "game kind" is a topic, a `Game` is one practice round, its `puzzle` the round's questions.)
+ * The data: the app's preferences, each topic's settings, the practice rounds (in progress and
+ * finished) and the lessons completed. Plain immutable objects; changes go through `edit.ts`, which
+ * keeps the invariants.
  */
-import { gameInfo, type GameKind, type Level } from '../games/catalog';
-import { defaultValues, type SettingValues } from '../games/settings';
+import { topicInfo, type TopicKind, type Level } from '../course/catalog';
+import { defaultValues, type SettingValues } from '../course/settings';
 import type { UtcSeconds, Weekday } from './dates';
 import { compareIds, type Id } from './ids';
 
-export interface Game {
+export interface Round {
 	readonly id: Id;
-	readonly kind: GameKind;
+	readonly kind: TopicKind;
 	readonly level: Level;
-	/** The round's questions (`games/quiz.ts`, JSON text); never changes */
-	readonly puzzle: string;
-	/** The player's progress in its game's text form */
+	/** The round's questions (`rounds/quiz.ts`, JSON text); never changes */
+	readonly questions: string;
+	/** The player's progress in its round's text form */
 	readonly progress: string;
 	/** Hints asked for */
 	readonly hints: number;
@@ -27,18 +24,18 @@ export interface Game {
 	readonly edited: UtcSeconds;
 }
 
-/** A game kind's settings, once changed from the defaults (the same on every synced device) */
-export interface GameSettings {
-	readonly kind: GameKind;
-	/** Every setting the game declares (`GameInfo.settings`), each an allowed option */
+/** A topic's settings, once changed from the defaults (the same on every synced device) */
+export interface TopicSettings {
+	readonly kind: TopicKind;
+	/** Every setting the round declares (`TopicInfo.settings`), each an allowed option */
 	readonly values: SettingValues;
 	readonly edited: UtcSeconds;
 }
 
 /** A tutorial lesson the player completed */
-export interface Lesson {
-	readonly kind: GameKind;
-	/** One of the game's `GameInfo.lessons` */
+export interface CompletedLesson {
+	readonly kind: TopicKind;
+	/** One of the round's `TopicInfo.lessons` */
 	readonly lesson: string;
 	readonly completed: UtcSeconds;
 }
@@ -71,14 +68,14 @@ export function isWeekStart(value: unknown): value is WeekStart {
 export interface ClavileData {
 	readonly preferences: Preferences;
 	/** At most one per kind, sorted by kind; a kind without one has the defaults */
-	readonly settings: readonly GameSettings[];
-	/** Sorted by `compareGames` */
-	readonly games: readonly Game[];
+	readonly settings: readonly TopicSettings[];
+	/** Sorted by `compareRounds` */
+	readonly rounds: readonly Round[];
 	/** At most one per kind and lesson, sorted by `compareLessons` */
-	readonly lessons: readonly Lesson[];
+	readonly lessons: readonly CompletedLesson[];
 }
 
-export const EMPTY_DATA: ClavileData = Object.freeze({ preferences: DEFAULT_PREFERENCES, settings: Object.freeze([]), games: Object.freeze([]), lessons: Object.freeze([]) });
+export const EMPTY_DATA: ClavileData = Object.freeze({ preferences: DEFAULT_PREFERENCES, settings: Object.freeze([]), rounds: Object.freeze([]), lessons: Object.freeze([]) });
 
 /** Hints are counted up to this */
 export const MAX_COUNT = 1_000_000_000;
@@ -88,33 +85,33 @@ export function isCount(value: number): boolean {
 }
 
 /** Oldest first, then by id */
-export function compareGames(a: Game, b: Game): number {
+export function compareRounds(a: Round, b: Round): number {
 	return a.started !== b.started ? a.started - b.started : compareIds(a.id, b.id);
 }
 
-export function compareSettings(a: GameSettings, b: GameSettings): number {
+export function compareSettings(a: TopicSettings, b: TopicSettings): number {
 	return a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0;
 }
 
-export function lessonKey(l: Pick<Lesson, 'kind' | 'lesson'>): string {
+export function lessonKey(l: Pick<CompletedLesson, 'kind' | 'lesson'>): string {
 	return `${l.kind}/${l.lesson}`;
 }
 
-export function compareLessons(a: Lesson, b: Lesson): number {
+export function compareLessons(a: CompletedLesson, b: CompletedLesson): number {
 	const [x, y] = [lessonKey(a), lessonKey(b)];
 	return x < y ? -1 : x > y ? 1 : 0;
 }
 
-/** The game being played of a kind (the latest unfinished one), if any */
-export function currentGame(data: ClavileData, kind: GameKind): Game | undefined {
-	return data.games.findLast((g) => g.kind === kind && g.finished === null);
+/** The round being played of a kind (the latest unfinished one), if any */
+export function currentRound(data: ClavileData, kind: TopicKind): Round | undefined {
+	return data.rounds.findLast((g) => g.kind === kind && g.finished === null);
 }
 
-/** A game kind's settings: the stored ones, else the defaults */
-export function settingsOf(data: ClavileData, kind: GameKind): SettingValues {
-	return data.settings.find((s) => s.kind === kind)?.values ?? defaultValues(gameInfo(kind).settings);
+/** A topic's settings: the stored ones, else the defaults */
+export function settingsOf(data: ClavileData, kind: TopicKind): SettingValues {
+	return data.settings.find((s) => s.kind === kind)?.values ?? defaultValues(topicInfo(kind).settings);
 }
 
-export function isLessonDone(data: ClavileData, kind: GameKind, lesson: string): boolean {
+export function isLessonDone(data: ClavileData, kind: TopicKind, lesson: string): boolean {
 	return data.lessons.some((l) => l.kind === kind && l.lesson === lesson);
 }

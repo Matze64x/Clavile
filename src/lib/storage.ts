@@ -1,6 +1,6 @@
 /**
- * Persists the workspace in the browser (IndexedDB), as file-format text in parts: each game under
- * its own key, everything else under one, so a move writes only its game (with years of games,
+ * Persists the workspace in the browser (IndexedDB), as file-format text in parts: each round under
+ * its own key, everything else under one, so a move writes only its round (with years of rounds,
  * rewriting everything on every tap took tens of milliseconds and battery).
  */
 import { createStore, del, get, promisifyRequest } from 'idb-keyval';
@@ -20,8 +20,6 @@ export interface StoredWorkspace {
 	readonly beforeImport: StoredSnapshot | null;
 	/** Counts the saves, so a tab can tell that another one saved since it loaded (missing: 0) */
 	readonly revision?: number;
-	/** Read from the old single value: the first save writes everything */
-	readonly old?: true;
 }
 
 /** Another tab saved the workspace since this one loaded it: reload and try again. */
@@ -31,38 +29,36 @@ export class StaleWorkspaceError extends Error {
 	}
 }
 
-/** Everything but the games, the file name and the revision (`Head`) */
-const KEY = 'clavile-workspace-v2';
-/** Each game's line in the file, by id */
-const GAME_PREFIX = 'clavile-game-v2:';
-const gameKey = (id: string) => `${GAME_PREFIX}${id}`;
+/** Everything but the rounds, the file name and the revision (`Head`) */
+const KEY = 'clavile-workspace-v1';
+/** Each round's line in the file, by id */
+const ROUND_PREFIX = 'clavile-round-v1:';
+const roundKey = (id: string) => `${ROUND_PREFIX}${id}`;
 /** The snapshot before the last import (whole file text; written only by an import or its undo) */
-const BEFORE_IMPORT_KEY = 'clavile-before-import-v2';
-/** (until 2026-11-28 everything was one value; read once, then replaced) */
-const OLD_KEY = 'clavile-workspace-v1';
+const BEFORE_IMPORT_KEY = 'clavile-before-import-v1';
 
 interface Head {
-	/** The file text without games (`serializeWithoutGames`) */
-	readonly withoutGames: string;
+	/** The file text without rounds (`serializeWithoutRounds`) */
+	readonly withoutRounds: string;
 	readonly fileName: string | null;
 	readonly revision: number;
 }
 
 /** What a save writes: the parts that changed since the last save */
 export interface WorkspaceChanges {
-	readonly withoutGames: string;
+	readonly withoutRounds: string;
 	readonly fileName: string | null;
-	/** Games to write (id → line) */
-	readonly games: ReadonlyMap<string, string>;
-	/** Games to delete */
+	/** Rounds to write (id → line) */
+	readonly rounds: ReadonlyMap<string, string>;
+	/** Rounds to delete */
 	readonly deleted: readonly string[];
-	/** Delete every stored game first (what's stored isn't known, e.g. it couldn't be read) */
+	/** Delete every stored round first (what's stored isn't known, e.g. it couldn't be read) */
 	readonly replaceAll?: boolean;
 	/** The snapshot before the last import: new text, null to delete it, undefined to keep it */
 	readonly beforeImport?: StoredSnapshot | null;
 }
 
-const gameRange = () => IDBKeyRange.bound(GAME_PREFIX, `${GAME_PREFIX}\uffff`);
+const roundRange = () => IDBKeyRange.bound(ROUND_PREFIX, `${ROUND_PREFIX}\uffff`);
 
 // One channel for sending and receiving: a channel doesn't receive its own messages, so a tab is
 // only told about saves of other tabs (a second channel object in the same tab would hear them).
@@ -79,21 +75,17 @@ export interface StoredBaseText {
 const BASE_PREFIX = 'clavile-base-v1:';
 const baseKey = (peer: string) => `${BASE_PREFIX}${peer}`;
 
-/** The stored workspace, its parts put together; `withGames` puts game lines into the text without games */
-export async function loadWorkspace(withGames: (withoutGames: string, lines: readonly string[]) => string): Promise<StoredWorkspace | undefined> {
+/** The stored workspace, its parts put together; `withRounds` puts round lines into the text without rounds */
+export async function loadWorkspace(withRounds: (withoutRounds: string, lines: readonly string[]) => string): Promise<StoredWorkspace | undefined> {
 	const [head, lines, beforeImport] = await store('readonly', (s) =>
 		Promise.all([
 			promisifyRequest(s.get(KEY)) as Promise<Head | undefined>,
-			promisifyRequest(s.getAll(gameRange())) as Promise<string[]>,
+			promisifyRequest(s.getAll(roundRange())) as Promise<string[]>,
 			promisifyRequest(s.get(BEFORE_IMPORT_KEY)) as Promise<StoredSnapshot | undefined>,
 		]),
 	);
-	if (!head) {
-		// (the old single value: its revision counted under the old key)
-		const old = await get<StoredWorkspace>(OLD_KEY, store);
-		return old && { ...old, revision: 0, old: true };
-	}
-	return { current: { working: withGames(head.withoutGames, lines), fileName: head.fileName }, beforeImport: beforeImport ?? null, revision: head.revision };
+	if (!head) return undefined;
+	return { current: { working: withRounds(head.withoutRounds, lines), fileName: head.fileName }, beforeImport: beforeImport ?? null, revision: head.revision };
 }
 
 export async function loadBase(peer: string): Promise<StoredBaseText | undefined> {
@@ -119,14 +111,11 @@ export async function saveWorkspace(
 		request.onsuccess = () => {
 			try {
 				if (((request.result as Head | undefined)?.revision ?? 0) !== revision) throw new StaleWorkspaceError();
-				s.put({ withoutGames: changes.withoutGames, fileName: changes.fileName, revision: revision + 1 } satisfies Head, KEY);
+				s.put({ withoutRounds: changes.withoutRounds, fileName: changes.fileName, revision: revision + 1 } satisfies Head, KEY);
 				// (requests in a transaction run in order: the deletions come before the writes)
-				if (changes.replaceAll) {
-					s.delete(gameRange());
-					s.delete(OLD_KEY);
-				}
-				for (const id of changes.deleted) s.delete(gameKey(id));
-				for (const [id, text] of changes.games) s.put(text, gameKey(id));
+				if (changes.replaceAll) s.delete(roundRange());
+				for (const id of changes.deleted) s.delete(roundKey(id));
+				for (const [id, text] of changes.rounds) s.put(text, roundKey(id));
 				if (changes.beforeImport === null) s.delete(BEFORE_IMPORT_KEY);
 				else if (changes.beforeImport) s.put(changes.beforeImport, BEFORE_IMPORT_KEY);
 				if (base === 'forget all') {

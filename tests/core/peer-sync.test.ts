@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-	deleteGame,
+	deleteRound,
 	EMPTY_DATA,
 	FORMAT_VERSION,
 	hashText,
@@ -70,7 +70,7 @@ class Device implements SyncStore {
 	}
 
 	descriptions() {
-		return this.working.games.map(nameOf).sort();
+		return this.working.rounds.map(nameOf).sort();
 	}
 }
 
@@ -195,8 +195,8 @@ describe('two devices', () => {
 		await run(link);
 		const id = (name: string) => findNamed(pc.working, name).id;
 
-		phone.edit((d) => deleteGame(d, id('a')));
-		pc.edit((d) => deleteGame(d, id('b')));
+		phone.edit((d) => deleteRound(d, id('a')));
+		pc.edit((d) => deleteRound(d, id('b')));
 		pc.edit((d) => rename(d, id('c'), 'c changed on the PC', now()));
 		phone.add('e');
 		await run(link);
@@ -241,7 +241,7 @@ describe('two devices', () => {
 		link.close();
 
 		// the PC deletes one; the phone forgets its base (e.g. storage cleared, data restored)
-		pc.edit((d) => deleteGame(d, findNamed(d, 'a').id));
+		pc.edit((d) => deleteRound(d, findNamed(d, 'a').id));
 		phone.bases.clear();
 		const again = new Link(pc, phone, true);
 		await run(again);
@@ -259,7 +259,7 @@ describe('two devices', () => {
 		const first = new Link(pc, phone, true);
 		await run(first);
 		first.close();
-		pc.edit((d) => deleteGame(d, findNamed(d, 'deleted on the PC').id));
+		pc.edit((d) => deleteRound(d, findNamed(d, 'deleted on the PC').id));
 		phone.add('new on the phone');
 
 		// the connection drops just before the result reaches the phone
@@ -297,7 +297,7 @@ describe('two devices', () => {
 		const first = new Link(pc, phone, true);
 		await run(first);
 		first.close();
-		pc.edit((d) => deleteGame(d, findNamed(d, 'deleted on the PC').id));
+		pc.edit((d) => deleteRound(d, findNamed(d, 'deleted on the PC').id));
 
 		const second = new Link(pc, phone, true);
 		await settle();
@@ -473,7 +473,7 @@ describe('several devices', () => {
 		phone1.add('from phone 1');
 		await run(...links);
 		expect(phone2.descriptions()).toEqual(['from phone 1']);
-		phone2.edit((d) => deleteGame(d, d.games[0]!.id));
+		phone2.edit((d) => deleteRound(d, d.rounds[0]!.id));
 		phone2.add('from phone 2');
 		await run(...links);
 		expect(phone1.descriptions()).toEqual(['from phone 2']);

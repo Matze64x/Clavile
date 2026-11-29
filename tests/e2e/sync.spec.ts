@@ -91,10 +91,10 @@ async function importFixture(page: Page) {
  * The device's rounds, as "kind/level/open|done", sorted (the data's order is by start second, then
  * by random id: two rounds started within the same second come in either order)
  */
-const games = async (page: Page) =>
+const rounds = async (page: Page) =>
 	(
 		await page.evaluate(() =>
-			(window as never as { __clavileTest: { workspace: { data: { games: { kind: string; level: string; finished: number | null }[] } } } }).__clavileTest.workspace.data.games.map(
+			(window as never as { __clavileTest: { workspace: { data: { rounds: { kind: string; level: string; finished: number | null }[] } } } }).__clavileTest.workspace.data.rounds.map(
 				(g) => `${g.kind}/${g.level}/${g.finished === null ? 'open' : 'done'}`,
 			),
 		)
@@ -112,8 +112,8 @@ test('two devices sync new rounds, answers, topic settings and replaced rounds b
 
 	// first sync: both sides combined
 	const combined = ['keyboard/1/done', 'scales/2/open', 'keyboard/1/open'].sort();
-	await expect.poll(() => games(pc.page)).toEqual(combined);
-	await expect.poll(() => games(phone.page)).toEqual(combined);
+	await expect.poll(() => rounds(pc.page)).toEqual(combined);
+	await expect.poll(() => rounds(phone.page)).toEqual(combined);
 	await expect(phone.page.getByRole('status')).toContainText('Synced with pc-1');
 
 	// an answer on the phone reaches the PC; then the PC watches while the phone practises
@@ -144,7 +144,7 @@ test('two devices sync new rounds, answers, topic settings and replaced rounds b
 	await backToMenu(pc.page);
 	await openCard(phone.page, 'Scales');
 	await expect(continueButton(phone.page, 'Scales')).toHaveText('Continue · 1 point');
-	await expect.poll(() => games(phone.page)).toEqual(['keyboard/1/done', 'keyboard/1/open', 'scales/1/open'].sort());
+	await expect.poll(() => rounds(phone.page)).toEqual(['keyboard/1/done', 'keyboard/1/open', 'scales/1/open'].sort());
 
 	// after a restart (offline meanwhile), a replaced round on the phone still carries over: the base
 	// was stored; and an answer on the PC meanwhile arrives
@@ -160,8 +160,8 @@ test('two devices sync new rounds, answers, topic settings and replaced rounds b
 	await backToMenu(pc.page);
 	await connect(pc, phone);
 	const after = ['keyboard/1/done', 'scales/1/open', 'keyboard/3/open'].sort();
-	await expect.poll(() => games(pc.page)).toEqual(after);
-	await expect.poll(() => games(phone.page)).toEqual(after);
+	await expect.poll(() => rounds(pc.page)).toEqual(after);
+	await expect.poll(() => rounds(phone.page)).toEqual(after);
 	await openCard(pc.page, 'The keyboard');
 	await expect(continueButton(pc.page, 'The keyboard')).toHaveText('Continue · 3 points');
 	await openCard(phone.page, 'Scales');
@@ -181,7 +181,7 @@ test('clearing the data on one device deletes nothing elsewhere: the next sync b
 	await connect(pc, phone);
 	await openCard(phone.page, 'Scales');
 	await expect(continueButton(phone.page, 'Scales')).toBeVisible();
-	const all = await games(pc.page);
+	const all = await rounds(pc.page);
 
 	// apart (restarted), the phone clears its data; its base for the PC goes with it
 	await phone.page.reload();
@@ -193,11 +193,11 @@ test('clearing the data on one device deletes nothing elsewhere: the next sync b
 	await phone.page.getByRole('dialog', { name: 'Clear data?' }).getByRole('button', { name: 'Clear data' }).click();
 	await openCard(phone.page, 'Scales');
 	await expect(continueButton(phone.page, 'Scales')).toHaveCount(0);
-	expect(await games(phone.page)).toEqual([]);
+	expect(await rounds(phone.page)).toEqual([]);
 
 	await connect(pc, phone);
-	await expect.poll(() => games(phone.page)).toEqual(all);
-	expect(await games(pc.page)).toEqual(all);
+	await expect.poll(() => rounds(phone.page)).toEqual(all);
+	expect(await rounds(pc.page)).toEqual(all);
 
 	await pcContext.close();
 	await phoneContext.close();

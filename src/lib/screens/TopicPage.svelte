@@ -4,13 +4,13 @@
 -->
 <script lang="ts">
 	import { isLessonDone, type ClavileData } from '../../core';
-	import { gameInfo, type GameKind } from '../../games/catalog';
+	import { topicInfo, type TopicKind } from '../../course/catalog';
 	import { levelText } from '../display';
 	import LearnPath from '../ui/LearnPath.svelte';
 
-	let { data, kind, onexit, onlesson }: { data: ClavileData; kind: GameKind; onexit: () => void; onlesson: (lesson: string) => void } = $props();
+	let { data, kind, onexit, onlesson }: { data: ClavileData; kind: TopicKind; onexit: () => void; onlesson: (lesson: string) => void } = $props();
 
-	const info = $derived(gameInfo(kind));
+	const info = $derived(topicInfo(kind));
 	const groups = $derived([{ heading: 'Lessons', lessons: info.lessonDefs.map((l) => ({ id: l.id, name: l.title, summary: l.summary })) }]);
 	const practice = $derived(info.levels.map((points, i) => ({ points, text: info.levelTexts[i]! })));
 </script>

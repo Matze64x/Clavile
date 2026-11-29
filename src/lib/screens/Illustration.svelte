@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import type { Display } from '../../games/quiz';
+	import type { Display } from '../../course/quiz';
 	import { piano } from '../audio';
 	import Rhythm from '../staff/Rhythm.svelte';
 	import Staff from '../staff/Staff.svelte';

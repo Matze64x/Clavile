@@ -1,6 +1,6 @@
 /**
  * Questions: what drills and lessons ask, and how an answer is checked. A practice round is a list
- * of questions, stored as JSON text (the `puzzle` of its `Game` record); its progress is one sign per
+ * of questions, stored as JSON text (the `questions` of its `Round` record); its progress is one sign per
  * answered question, `+` right at the first try and `-` otherwise (a mistake or a hint).
  *
  * Questions are answered on the piano (one key, keys in order, or a chord) or by choosing one of a
@@ -75,10 +75,6 @@ export interface Question extends Display {
 	readonly answer: Answer;
 	/** Why the answer is right: shown after answering, and by a hint */
 	readonly explain: string;
-}
-
-export interface Round {
-	readonly questions: readonly Question[];
 }
 
 export const ROUND_LENGTH = 10;
@@ -199,28 +195,28 @@ export function isQuestion(v: unknown): v is Question {
 	return isObject(v) && isString(v['prompt']) && isString(v['explain']) && isAnswer(v['answer']) && isDisplay(v);
 }
 
-export function parseRound(text: string): Round | null {
+/** A round's questions from their stored text (a JSON list); null if it isn't one */
+export function parseQuestions(text: string): readonly Question[] | null {
 	let value: unknown;
 	try {
 		value = JSON.parse(text);
 	} catch {
 		return null;
 	}
-	if (!isObject(value) || !isList(value['questions'], isQuestion, 1)) return null;
-	return value as unknown as Round;
+	return isList(value, isQuestion, 1) ? (value as Question[]) : null;
 }
 
-export function serializeRound(round: Round): string {
-	return JSON.stringify(round);
+export function serializeQuestions(questions: readonly Question[]): string {
+	return JSON.stringify(questions);
 }
 
 /** Progress: `+`/`-` per question answered so far */
-export function isValidProgress(progress: string, round: Round): boolean {
-	return /^[+-]*$/.test(progress) && progress.length <= round.questions.length;
+export function isValidProgress(progress: string, questions: readonly Question[]): boolean {
+	return /^[+-]*$/.test(progress) && progress.length <= questions.length;
 }
 
-export function isComplete(progress: string, round: Round): boolean {
-	return progress.length === round.questions.length;
+export function isComplete(progress: string, questions: readonly Question[]): boolean {
+	return progress.length === questions.length;
 }
 
 export function rightFirstTime(progress: string): number {

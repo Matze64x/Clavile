@@ -15,12 +15,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { parseClavile, PeerSession, updateGame, type ClavileData, type Id, type StoredBase, type SyncMessage, type UtcSeconds } from '../../src/core';
+import { parseClavile, PeerSession, updateRound, type ClavileData, type Id, type StoredBase, type SyncMessage, type UtcSeconds } from '../../src/core';
 
 /** An answer on the PC (core edit, as that device would): one more question of the fixture's Scales round */
 function pcMove(data: ClavileData, now: number): ClavileData {
-	const game = data.games.find((g) => g.id === '1002')!;
-	return updateGame(data, '1002' as Id, { progress: `${game.progress}+` }, now as UtcSeconds);
+	const round = data.rounds.find((g) => g.id === '1002')!;
+	return updateRound(data, '1002' as Id, { progress: `${round.progress}+` }, now as UtcSeconds);
 }
 
 const ENDPOINT = fileURLToPath(new URL('../../src-tauri/target/debug/examples/sync_endpoint', import.meta.url));
@@ -137,7 +137,7 @@ test('a phone pairs with a PC by its code, syncs both ways, and reconnects by it
 
 		// a new round on the phone reaches the PC
 		await startRound(page, 'The keyboard');
-		await expect.poll(() => pc.working.games.some((g) => g.kind === 'keyboard' && g.finished === null)).toBe(true);
+		await expect.poll(() => pc.working.rounds.some((g) => g.kind === 'keyboard' && g.finished === null)).toBe(true);
 		await backToMenu(page);
 
 		// an answer on the PC reaches the phone, also while it shows that round

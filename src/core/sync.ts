@@ -1,14 +1,14 @@
 /**
  * Importing a file (manual restore, e.g. from a backup), platform-independent.
  *
- * An import only adds: games the app doesn't have are added, games with the same id are merged
+ * An import only adds: rounds the app doesn't have are added, rounds with the same id are merged
  * (the later edit wins, as in `merge`), and deletions never carry over, since there is no common
- * base to tell a deletion from a game that was never there. Syncing between devices (which does
+ * base to tell a deletion from a round that was never there. Syncing between devices (which does
  * carry deletions) keeps a merge base per device instead.
  */
 import { deepEqual } from './equal';
 import { byId, merge, type MergeResult } from './merge';
-import { GAMES } from '../games/catalog';
+import { TOPICS } from '../course/catalog';
 import { EMPTY_DATA, lessonKey, settingsOf, type ClavileData } from './model';
 
 export interface ChangeCounts {
@@ -18,8 +18,8 @@ export interface ChangeCounts {
 }
 
 export interface ChangeSummary {
-	readonly games: ChangeCounts;
-	/** The game kinds whose settings changed */
+	readonly rounds: ChangeCounts;
+	/** The topics whose settings changed */
 	readonly settings: number;
 	/** Lessons newly completed */
 	readonly lessons: number;
@@ -30,22 +30,22 @@ export interface ChangeSummary {
 /** What changed from `before` to `after` */
 export function summarizeChanges(before: ClavileData | null, after: ClavileData): ChangeSummary {
 	const b0 = before ?? EMPTY_DATA;
-	const [b, a] = [byId(b0.games), byId(after.games)];
+	const [b, a] = [byId(b0.rounds), byId(after.rounds)];
 	const lessonKeys = new Set(b0.lessons.map(lessonKey));
 	return {
-		games: {
+		rounds: {
 			added: [...a.keys()].filter((k) => !b.has(k)).length,
 			changed: [...a].filter(([k, g]) => b.has(k) && !deepEqual(b.get(k), g)).length,
 			deleted: [...b.keys()].filter((k) => !a.has(k)).length,
 		},
-		settings: GAMES.filter((g) => !deepEqual(settingsOf(b0, g.kind), settingsOf(after, g.kind))).length,
+		settings: TOPICS.filter((g) => !deepEqual(settingsOf(b0, g.kind), settingsOf(after, g.kind))).length,
 		lessons: after.lessons.filter((l) => !lessonKeys.has(lessonKey(l))).length,
 		preferences: b0.preferences.dayStart !== after.preferences.dayStart || b0.preferences.weekStart !== after.preferences.weekStart,
 	};
 }
 
 export function totalChanges(summary: ChangeSummary): number {
-	const g = summary.games;
+	const g = summary.rounds;
 	return g.added + g.changed + g.deleted + summary.settings + summary.lessons + (summary.preferences ? 1 : 0);
 }
 

@@ -8,8 +8,8 @@
  * 	"settings": [
  * 		{"kind": "keyboard", "values": {"labels": "none"}, "edited": "2026-11-27T10:00:00Z"}
  * 	],
- * 	"games": [
- * 		{"id": "…", "kind": "scales", "level": 2, "puzzle": "{\"questions\": […]}", "progress": "…", "hints": 1, "started": "2026-11-27T10:00:00Z", "finished": null, "edited": "2026-11-27T10:05:12Z"}
+ * 	"rounds": [
+ * 		{"id": "…", "kind": "scales", "level": 2, "questions": "[{\"prompt\": …}, …]", "progress": "…", "hints": 1, "started": "2026-11-27T10:00:00Z", "finished": null, "edited": "2026-11-27T10:05:12Z"}
  * 	],
  * 	"lessons": [
  * 		{"kind": "scales", "lesson": "major", "completed": "2026-11-27T11:00:00Z"}
@@ -19,17 +19,17 @@
  * One record per line, sorted, so the same data always gives the same text (also used to compare
  * data by hash when syncing) and files diff well. The parser accepts exactly what the edit
  * operations can produce, so loading never changes data by itself, with one exception: what the
- * catalog (`games/catalog.ts`) declares may change between app versions, so a setting it no longer
+ * catalog (`rounds/catalog.ts`) declares may change between app versions, so a setting it no longer
  * declares (or an option it no longer offers) and a lesson it no longer has are dropped with a
  * warning, and a setting it newly declares gets its default. Stored data then still loads.
  * Older versions aren't read (while the app is being developed, the format changes freely).
  */
-import { gameInfo, isGameKind, type GameKind, type Level } from '../games/catalog';
-import { isLevel, MAX_LEVEL } from '../games/levels';
+import { topicInfo, isTopicKind, type TopicKind, type Level } from '../course/catalog';
+import { isLevel, MAX_LEVEL } from '../course/levels';
 import { formatTimestamp, MAX_YEAR, MIN_YEAR, parseTimestamp, type UtcSeconds } from './dates';
 import { parseId, type Id } from './ids';
 import {
-	compareGames,
+	compareRounds,
 	compareLessons,
 	compareSettings,
 	DAY_STARTS,
@@ -40,16 +40,16 @@ import {
 	lessonKey,
 	MAX_COUNT,
 	type ClavileData,
-	type Game,
-	type GameSettings,
-	type Lesson,
+	type Round,
+	type TopicSettings,
+	type CompletedLesson,
 	type Preferences,
 } from './model';
 
 export const FORMAT_VERSION = 1;
 
 export interface Issue {
-	/** Location in the file, e.g. `games[3].elapsed` */
+	/** Location in the file, e.g. `rounds[3].elapsed` */
 	readonly path: string;
 	readonly message: string;
 }
@@ -60,7 +60,7 @@ export type ParseResult =
 
 const PREFERENCES_KEYS = ['dayStart', 'weekStart', 'edited'];
 const SETTINGS_KEYS = ['kind', 'values', 'edited'];
-const GAME_KEYS = ['id', 'kind', 'level', 'puzzle', 'progress', 'hints', 'started', 'finished', 'edited'];
+const ROUND_KEYS = ['id', 'kind', 'level', 'questions', 'progress', 'hints', 'started', 'finished', 'edited'];
 const LESSON_KEYS = ['kind', 'lesson', 'completed'];
 const TIMESTAMP_FORMAT = `timestamp (expected YYYY-MM-DDTHH:MM:SSZ, years ${MIN_YEAR}–${MAX_YEAR})`;
 
@@ -129,13 +129,13 @@ class Parser {
 		return { dayStart, weekStart, edited };
 	}
 
-	kind(object: JsonObject, path: string): GameKind | null {
+	kind(object: JsonObject, path: string): TopicKind | null {
 		const text = this.string(object, 'kind', path);
 		if (text === null) return null;
-		return isGameKind(text) ? text : this.error(join(path, 'kind'), `Unknown game "${text}" (written by a newer version of Clavile?)`);
+		return isTopicKind(text) ? text : this.error(join(path, 'kind'), `Unknown topic "${text}" (written by a newer version of Clavile?)`);
 	}
 
-	settings(value: unknown, path: string, seen: Set<GameKind>): GameSettings | null {
+	settings(value: unknown, path: string, seen: Set<TopicKind>): TopicSettings | null {
 		const object = this.object(value, path, SETTINGS_KEYS);
 		if (!object) return null;
 		const kind = this.kind(object, path);
@@ -145,9 +145,9 @@ class Parser {
 		if (seen.has(kind)) return this.error(join(path, 'kind'), `Second settings for ${kind}`);
 		seen.add(kind);
 		if (!isObject(values)) return this.error(join(path, 'values'), 'Must be an object');
-		// what the game declares now decides (see the header)
+		// what the round declares now decides (see the header)
 		const result: Record<string, string> = {};
-		for (const def of gameInfo(kind).settings) {
+		for (const def of topicInfo(kind).settings) {
 			const v = values[def.key];
 			const known = typeof v === 'string' && def.options.some((o) => o.value === v);
 			if (v !== undefined && !known) this.warnings.push({ path: join(join(path, 'values'), def.key), message: `Unknown option ${JSON.stringify(v)}, the default is used` });
@@ -157,14 +157,14 @@ class Parser {
 		return { kind, values: result, edited };
 	}
 
-	lesson(value: unknown, path: string, seen: Set<string>): Lesson | null {
+	lesson(value: unknown, path: string, seen: Set<string>): CompletedLesson | null {
 		const object = this.object(value, path, LESSON_KEYS);
 		if (!object) return null;
 		const kind = this.kind(object, path);
 		const lesson = this.string(object, 'lesson', path);
 		const completed = this.timestamp(object, 'completed', path);
 		if (kind === null || lesson === null || completed === null) return null;
-		if (!gameInfo(kind).lessons.includes(lesson)) {
+		if (!topicInfo(kind).lessons.includes(lesson)) {
 			this.warnings.push({ path: join(path, 'lesson'), message: `Unknown lesson "${lesson}", it will be dropped on save` });
 			return null;
 		}
@@ -176,39 +176,39 @@ class Parser {
 
 	/** A level (the points a round is worth) */
 	level(value: unknown, path: string): Level | null {
-		// (any points value: a game keeps the points it was made with when the table changes, and a
+		// (any points value: a round keeps the points it was made with when the table changes, and a
 		// device with another app version may send values this one doesn't offer)
 		if (isLevel(value)) return value;
 		return this.error(path, `Must be a whole number of points from 1 to ${MAX_LEVEL}`);
 	}
 
-	game(value: unknown, path: string, seen: Set<Id>): Game | null {
-		const object = this.object(value, path, GAME_KEYS);
+	round(value: unknown, path: string, seen: Set<Id>): Round | null {
+		const object = this.object(value, path, ROUND_KEYS);
 		if (!object) return null;
 		const idText = this.string(object, 'id', path);
 		const id = idText === null ? null : (parseId(idText) ?? this.error(join(path, 'id'), `Invalid id: "${idText}"`));
 		const kind = this.kind(object, path);
 		const levelValue = object['level'];
-		const puzzle = this.string(object, 'puzzle', path);
+		const questions = this.string(object, 'questions', path);
 		const progress = this.string(object, 'progress', path);
 		const hints = this.count(object, 'hints', path);
 		const started = this.timestamp(object, 'started', path);
 		const finished = object['finished'] === null ? null : this.timestamp(object, 'finished', path);
 		const edited = this.timestamp(object, 'edited', path);
 		if (id !== null) {
-			if (seen.has(id)) return this.error(join(path, 'id'), `Duplicate game id ${id}`);
+			if (seen.has(id)) return this.error(join(path, 'id'), `Duplicate round id ${id}`);
 			seen.add(id);
 		}
 		if (kind === null) return null;
-		const info = gameInfo(kind);
+		const info = topicInfo(kind);
 		const level = this.level(levelValue, join(path, 'level'));
-		const validPuzzle = puzzle !== null && info.isValidPuzzle(puzzle);
-		if (puzzle !== null && !validPuzzle) this.error(join(path, 'puzzle'), `Not a valid ${info.name} puzzle`);
-		const validProgress = validPuzzle && progress !== null && info.isValidProgress(progress, puzzle);
-		if (validPuzzle && progress !== null && !validProgress) this.error(join(path, 'progress'), 'Not valid progress for this round');
+		const validQuestions = questions !== null && info.isValidQuestions(questions);
+		if (questions !== null && !validQuestions) this.error(join(path, 'questions'), `Not a valid ${info.name} questions`);
+		const validProgress = validQuestions && progress !== null && info.isValidProgress(progress, questions);
+		if (validQuestions && progress !== null && !validProgress) this.error(join(path, 'progress'), 'Not valid progress for this round');
 		if (id === null || level === null || !validProgress || hints === null || started === null || edited === null) return null;
 		if (finished === null && object['finished'] !== null) return null;
-		return { id, kind, level, puzzle: puzzle!, progress: progress!, hints, started, finished, edited };
+		return { id, kind, level, questions: questions!, progress: progress!, hints, started, finished, edited };
 	}
 }
 
@@ -237,19 +237,19 @@ export function parseClavile(content: string): ParseResult {
 		);
 		return failed();
 	}
-	p.object(root, '', ['version', 'preferences', 'settings', 'games', 'lessons']);
+	p.object(root, '', ['version', 'preferences', 'settings', 'rounds', 'lessons']);
 	const preferences = p.preferences(root['preferences'], 'preferences');
-	const kinds = new Set<GameKind>();
+	const kinds = new Set<TopicKind>();
 	const settings = (p.array(root, 'settings', '') ?? []).map((value, i) => p.settings(value, `settings[${i}]`, kinds));
 	const ids = new Set<Id>();
-	const games = (p.array(root, 'games', '') ?? []).map((value, i) => p.game(value, `games[${i}]`, ids));
+	const rounds = (p.array(root, 'rounds', '') ?? []).map((value, i) => p.round(value, `rounds[${i}]`, ids));
 	const keys = new Set<string>();
 	const lessons = (p.array(root, 'lessons', '') ?? []).map((value, i) => p.lesson(value, `lessons[${i}]`, keys));
 	if (p.errors.length > 0) return failed();
 	const valid = <T>(items: (T | null)[]): T[] => items.filter((item) => item !== null);
 	return {
 		ok: true,
-		data: { preferences: preferences!, settings: valid(settings).sort(compareSettings), games: valid(games).sort(compareGames), lessons: valid(lessons).sort(compareLessons) },
+		data: { preferences: preferences!, settings: valid(settings).sort(compareSettings), rounds: valid(rounds).sort(compareRounds), lessons: valid(lessons).sort(compareLessons) },
 		warnings: p.warnings,
 	};
 }
@@ -264,25 +264,25 @@ function line(value: unknown): string {
 }
 
 // A record's line, computed once per record object (records are never changed): after a move,
-// writing the data again only formats the game that changed
-const gameLines = new WeakMap<Game, string>();
+// writing the data again only formats the round that changed
+const roundLines = new WeakMap<Round, string>();
 
-/** A game's line in the file (cached per record): storage keeps each game under its own key in this form */
-export function gameToJson(g: Game): string {
-	let text = gameLines.get(g);
+/** A round's line in the file (cached per record): storage keeps each round under its own key in this form */
+export function roundToJson(g: Round): string {
+	let text = roundLines.get(g);
 	if (text === undefined) {
 		text = line({
 			id: g.id,
 			kind: g.kind,
 			level: g.level,
-			puzzle: g.puzzle,
+			questions: g.questions,
 			progress: g.progress,
 			hints: g.hints,
 			started: formatTimestamp(g.started),
 			finished: g.finished === null ? null : formatTimestamp(g.finished),
 			edited: formatTimestamp(g.edited),
 		});
-		gameLines.set(g, text);
+		roundLines.set(g, text);
 	}
 	return text;
 }
@@ -293,25 +293,25 @@ function list(lines: readonly string[]): string {
 
 /** Serializes the data (sorted, so equal data gives equal text), with a final newline. */
 export function serializeClavile(data: ClavileData): string {
-	return withGames(serializeWithoutGames(data), [...data.games].sort(compareGames).map(gameToJson));
+	return withRounds(serializeWithoutRounds(data), [...data.rounds].sort(compareRounds).map(roundToJson));
 }
 
-const NO_GAMES = '\n\t"games": [],\n';
+const NO_ROUNDS = '\n\t"rounds": [],\n';
 
-/** The file text without the games (`"games": []`): what storage keeps apart from the games' lines */
-export function serializeWithoutGames(data: ClavileData): string {
+/** The file text without the rounds (`"rounds": []`): what storage keeps apart from the rounds' lines */
+export function serializeWithoutRounds(data: ClavileData): string {
 	const pr = data.preferences;
 	const preferences = line({ dayStart: pr.dayStart, weekStart: pr.weekStart, edited: pr.edited === null ? null : formatTimestamp(pr.edited) });
 	const settings = [...data.settings].sort(compareSettings).map((x) => line({ kind: x.kind, values: Object.fromEntries(Object.entries(x.values).sort()), edited: formatTimestamp(x.edited) }));
 	const lessons = [...data.lessons].sort(compareLessons).map((l) => line({ kind: l.kind, lesson: l.lesson, completed: formatTimestamp(l.completed) }));
-	return `{\n\t"version": ${FORMAT_VERSION},\n\t"preferences": ${preferences},\n\t"settings": ${list(settings)},${NO_GAMES}\t"lessons": ${list(lessons)}\n}\n`;
+	return `{\n\t"version": ${FORMAT_VERSION},\n\t"preferences": ${preferences},\n\t"settings": ${list(settings)},${NO_ROUNDS}\t"lessons": ${list(lessons)}\n}\n`;
 }
 
 /**
- * Puts games' lines (`gameToJson`) into text from `serializeWithoutGames`. (Records are written on
- * one line, so the top-level empty games list is the only match.) Other text is returned as it is,
+ * Puts rounds' lines (`roundToJson`) into text from `serializeWithoutRounds`. (Records are written on
+ * one line, so the top-level empty rounds list is the only match.) Other text is returned as it is,
  * to be reported by the parser.
  */
-export function withGames(withoutGames: string, gameLines: readonly string[]): string {
-	return withoutGames.replace(NO_GAMES, `\n\t"games": ${list(gameLines)},\n`);
+export function withRounds(withoutRounds: string, roundLines: readonly string[]): string {
+	return withoutRounds.replace(NO_ROUNDS, `\n\t"rounds": ${list(roundLines)},\n`);
 }

@@ -1,7 +1,7 @@
 /** Helpers shared by the end-to-end tests. */
 import { expect, type Locator, type Page } from '@playwright/test';
 import { octaveOf, pianoKeyName } from '../../src/music/notes';
-import type { Question } from '../../src/games/quiz';
+import type { Question } from '../../src/course/quiz';
 
 /**
  * Waits until the data is loaded: only then do the file actions work. The pages (menu, round,
@@ -71,13 +71,13 @@ export async function startRound(page: Page, topic: TopicName, n = 1, tap = fals
 	await expect(prompt(page)).toBeVisible();
 }
 
-/** The round shown (#/play/<id>): its questions and progress, from the app's data (dev hook) */
+/** The round shown (#/round/<id>): its questions and progress, from the app's data (dev hook) */
 export async function shownRound(page: Page): Promise<{ questions: Question[]; progress: string }> {
 	return page.evaluate(() => {
 		const id = location.hash.split('/')[2];
-		const w = window as unknown as { __clavileTest: { workspace: { data: { games: { id: string; puzzle: string; progress: string }[] } } } };
-		const game = w.__clavileTest.workspace.data.games.find((g) => g.id === id)!;
-		return { questions: (JSON.parse(game.puzzle) as { questions: Question[] }).questions, progress: game.progress };
+		const w = window as unknown as { __clavileTest: { workspace: { data: { rounds: { id: string; questions: string; progress: string }[] } } } };
+		const round = w.__clavileTest.workspace.data.rounds.find((g) => g.id === id)!;
+		return { questions: JSON.parse(round.questions) as Question[], progress: round.progress };
 	});
 }
 
