@@ -17,7 +17,7 @@ tauri = { version = "2.12.7", features = [] }
 # (also for its permissions in capabilities/: tauri-build finds them only in direct dependencies)
 tauri-plugin-dialog = "2"
 # the desktop shell and sync's Rust side (pinned like package.json's keel: bump both together)
-keel = { git = "https://github.com/Matze64x/Keel", rev = "fde128ac6737b46a89081b40975da9341c4ae40a", features = ["sync"] }
+keel = { git = "https://github.com/Matze64x/Keel", rev = "17d56cb7f448157819449acc9ffbb04d35934430", features = ["sync"] }
 
 # small downloads: the Linux version doesn't bundle its browser engine, so the program is most of it
 [profile.release]
