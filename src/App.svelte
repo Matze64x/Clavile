@@ -5,7 +5,7 @@
 	import { topicInfo, type TopicKind, type Level } from './course/catalog';
 	import { nextInCourse } from './course/plan';
 	import Plan from './lib/screens/Plan.svelte';
-	import { errorMessage } from './lib/errors';
+	import { errorMessage, notices } from 'keel/ui';
 	import Stats from './lib/stats/Stats.svelte';
 	import { router } from './lib/router.svelte';
 	import LessonView from './lib/screens/LessonView.svelte';
@@ -14,7 +14,6 @@
 	import { clock } from './lib/clock.svelte';
 	import Home from './lib/Home.svelte';
 	import ImportDialog from './lib/ImportDialog.svelte';
-	import { notices } from './lib/notices.svelte';
 	import SettingsDialog from './lib/SettingsDialog.svelte';
 	import GearIcon from './lib/ui/GearIcon.svelte';
 	import { Workspace, type ImportCandidate } from './lib/workspace.svelte';

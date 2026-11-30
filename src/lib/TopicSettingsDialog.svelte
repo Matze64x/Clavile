@@ -2,9 +2,7 @@
 <script lang="ts">
 	import { setSetting, settingsOf } from '../core';
 	import { topicInfo, type TopicKind } from '../course/catalog';
-	import { attempt } from './attempt';
-	import Modal from './ui/Modal.svelte';
-	import Segmented from './ui/Segmented.svelte';
+	import { attempt, Modal, Segmented } from 'keel/ui';
 	import type { Workspace } from './workspace.svelte';
 
 	let { workspace, kind, onclose }: { workspace: Workspace; kind: TopicKind; onclose: () => void } = $props();

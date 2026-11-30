@@ -10,9 +10,8 @@
 	import { topicInfo, LABELS_SETTING, MISTAKES_SETTING } from '../../course/catalog';
 	import { isComplete, parseQuestions, rightFirstTime } from '../../course/quiz';
 	import type { KeyLabels } from '../../course/topic';
-	import { attempt } from '../attempt';
+	import { attempt, notices } from 'keel/ui';
 	import { levelText } from '../display';
-	import { notices } from '../notices.svelte';
 	import PageBar from '../ui/PageBar.svelte';
 	import RoundDonePanel from '../ui/RoundDonePanel.svelte';
 	import type { Workspace } from '../workspace.svelte';
