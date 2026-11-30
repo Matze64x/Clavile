@@ -1,5 +1,5 @@
 /**
- * The learning plan (LEARNING-PLAN.md) as the app follows it: four stages, each a list of lessons
+ * The learning plan as the app follows it: four stages, each a list of lessons
  * from several topics in the order they're taught. Ear training runs alongside from stage 2.
  * After a lesson come the practice levels it completes (`DrillLevel.after`): the course is a
  * sequence of steps, lessons and practice, so what was just learned is practiced right away.

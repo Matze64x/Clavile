@@ -1,7 +1,6 @@
 <!--
 	The learning plan: every step of the course in the order it's taken, by stage: each lesson, and
-	after it the practice of what it taught; ticked off as they're done. (The same plan as
-	LEARNING-PLAN.md.)
+	after it the practice of what it taught; ticked off as they're done.
 -->
 <script lang="ts">
 	import type { ClavileData } from '../../core';
