@@ -8,7 +8,7 @@
 	import { isBlackKey, LETTERS, octaveOf, pianoKeyName, type Midi } from '../../music/notes';
 	import type { KeyLabels } from '../../course/topic';
 	import { piano } from '../audio';
-	import { stopTouchDefaults } from '../ui/touch';
+	import { stopTouchDefaults } from 'keel/ui';
 
 	export type KeyMark = 'mark' | 'chosen' | 'right' | 'wrong';
 

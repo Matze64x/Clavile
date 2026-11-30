@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { answerCurrent, backToMenu, card, continueButton, done, fileAction, openCard, openSettings, openTopicSettings, prompt, shownRound, type TopicName, waitForApp } from './app';
+import { answerCurrent, backToMenu, card, closeSettings, continueButton, done, fileAction, openCard, openSettings, openTopicSettings, prompt, shownRound, type TopicName, waitForApp } from './app';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { EMPTY_DATA, hashText, serializeClavile, serializeWithoutRounds } from '../../src/core';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/example.json', import.meta.url));
 const fixtureText = () => readFileSync(FIXTURE, 'utf8');
@@ -264,4 +265,53 @@ test('stored data the app can no longer read (an old format) can be cleared to s
 	await importFile(page, FIXTURE);
 	await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
 	await expectImported(page);
+});
+
+/** The workspace's keys in IndexedDB (not phone sync's), with their values */
+async function stored(page: Page): Promise<Record<string, unknown>> {
+	return page.evaluate(async () => {
+		const db = await new Promise<IDBDatabase>((resolve) => (indexedDB.open('keyval-store').onsuccess = (e) => resolve((e.target as IDBOpenDBRequest).result)));
+		const s = db.transaction('keyval').objectStore('keyval');
+		const read = <T,>(r: IDBRequest<T>) => new Promise<T>((resolve) => (r.onsuccess = () => resolve(r.result)));
+		const [keys, values] = await Promise.all([read(s.getAllKeys()), read(s.getAll())]);
+		return Object.fromEntries(keys.map((k, i) => [String(k), values[i] as unknown] as const).filter(([k]) => k.startsWith('clavile-') && !k.startsWith('clavile-sync')));
+	});
+}
+
+// The keys are on the users' devices: a typo in the workspace's options would read as lost data.
+test('data stored under the literal keys (head, rounds, before import, a base) loads, and saves go back to them', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	const text = fixtureText();
+	const lines = text.split('\n').filter((l) => l.startsWith('\t\t{"id"')).map((l) => l.replace(/,$/, ''));
+	const withoutRounds = text.replace(/\n\t"rounds": \[\n[\s\S]*?\n\t\],\n/, '\n\t"rounds": [],\n');
+	const rounds = Object.fromEntries(lines.map((l) => [`clavile-round-v1:${JSON.parse(l).id}`, l]));
+	expect(Object.keys(rounds).length).toBe(2);
+	expect(withoutRounds).not.toContain('"id": "1001"');
+	await store(page, {
+		'clavile-workspace-v1': { withoutRounds, fileName: 'seeded.json', revision: 5 },
+		...rounds,
+		'clavile-before-import-v1': { working: serializeClavile(EMPTY_DATA), fileName: null },
+		'clavile-base-v1:peer-1': { text, hash: hashText(text), previous: null },
+	});
+	await page.reload();
+	await expectImported(page);
+	const settings = await openSettings(page);
+	await expect(settings).toContainText('Last file: seeded.json');
+	await expect(settings.getByRole('button', { name: 'Undo import' })).toBeVisible();
+	await closeSettings(page);
+	// the base is read (it's found, parses and its hash matches)
+	const baseHash = await page.evaluate(() =>
+		(window as never as { __clavileTest: { workspace: { transact(peer: string, change: (w: unknown, b: { hash: string } | null) => unknown): Promise<string | null> } } }).__clavileTest.workspace.transact('peer-1', (working, base) => ({ working, base, value: base?.hash ?? null })),
+	);
+	expect(baseHash).toBe(hashText(text));
+
+	// undoing the import brings back the snapshot before it: everything goes, under the same keys
+	await fileAction(page, 'Undo import');
+	await expectEmpty(page);
+	const after = await stored(page);
+	expect(Object.keys(after).sort()).toEqual(['clavile-base-v1:peer-1', 'clavile-workspace-v1']);
+	expect(after['clavile-workspace-v1']).toEqual({ withoutRounds: serializeWithoutRounds(EMPTY_DATA), fileName: null, revision: 6 });
+	await page.reload();
+	await expectEmpty(page);
 });
