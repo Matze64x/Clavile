@@ -238,9 +238,12 @@ add9.
     D♭/F in C) is a predominant. Augmented sixth chords (Italian, French, German) put ♭6 in the
     bass against ♯4, expanding outward by step to the octave on V.
 
-**Drill — Harmony** (1–5 points): play numbered triads in major keys → all diatonic triads in
-major and minor → name a chord's numeral in a key → seventh chords, inversion figures and cadences
-→ secondary dominants and borrowed chords.
+**Drill — Harmony** (1–9 points): play numbered triads in major keys → all diatonic triads in
+major and minor → name a chord's numeral in a key → seventh chords and cadences → secondary
+dominants and borrowed chords → tonic, predominant or dominant (6) → inversion figures: play I6,
+V6/4, V6/5 …, name V7's figures (7) → non-chord tones in a tune: passing, neighbor, appoggiatura,
+suspension (8) → play the Neapolitan (♭II6) and the Italian sixth in any key (9). (6–9 came later,
+so they sit above the others on the wheel; the course practices each right after its lesson.)
 
 ### Topic: Modes and more scales (`modes`)
 
