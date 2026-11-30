@@ -21,7 +21,8 @@ import { HARMONY } from './topics/harmony';
 import { MODES_TOPIC } from './topics/modes';
 import { EAR } from './topics/ear';
 
-export type TopicKind = 'keyboard' | 'reading' | 'rhythm' | 'scales' | 'keys' | 'intervals' | 'chords' | 'harmony' | 'modes' | 'ear';
+/** A topic, or 'review': rounds mixing what was learned in the others (`REVIEW`, `core/review.ts`) */
+export type TopicKind = 'keyboard' | 'reading' | 'rhythm' | 'scales' | 'keys' | 'intervals' | 'chords' | 'harmony' | 'modes' | 'ear' | 'review';
 
 export interface TopicInfo {
 	readonly kind: TopicKind;
@@ -130,10 +131,42 @@ export const TOPICS: readonly TopicInfo[] = [
 	topic('ear', EAR),
 ];
 
+/** The topics with lessons and a drill (the menu's cards), not the review */
 export const TOPIC_KINDS: readonly TopicKind[] = TOPICS.map((g) => g.kind);
 
+/**
+ * The review: not a topic of its own, but rounds of questions from the levels the player has
+ * learned in the other topics, made from the data (`core/review.ts`), not by `generate`. Each
+ * question names its `source` (topic and level) and carries its topic's key labels.
+ */
+export const REVIEW: TopicInfo = {
+	kind: 'review',
+	name: 'Review',
+	tagline: 'What you have learned, mixed: the levels most due first.',
+	levels: [1, 2, 3, 4, 5, 6],
+	levelTexts: Array(6).fill('Mixed review'),
+	levelAfter: Array(6).fill(''),
+	settings: [labelsSetting('none'), MISTAKES],
+	lessons: [],
+	lessonDefs: [],
+	isValidQuestions: (text) => parseQuestions(text) !== null,
+	isValidProgress: (text, questions) => {
+		const parsed = parseQuestions(questions);
+		return parsed !== null && isValidProgress(text, parsed);
+	},
+	startProgress: () => '',
+	generate: () => {
+		throw new Error('A review is made from the data (core/review.ts)');
+	},
+};
+
 export function topicInfo(kind: TopicKind): TopicInfo {
-	return TOPICS.find((g) => g.kind === kind)!;
+	return kind === 'review' ? REVIEW : TOPICS.find((g) => g.kind === kind)!;
+}
+
+/** One of the topics with lessons (not the review) */
+export function isTeachingTopic(value: string): value is TopicKind {
+	return (TOPIC_KINDS as readonly string[]).includes(value);
 }
 
 export function lessonDef(kind: TopicKind, lesson: string): LessonDef | undefined {
@@ -169,7 +202,7 @@ export function randomChoice(level: Level, random: () => number = Math.random, t
 }
 
 export function isTopicKind(value: string): value is TopicKind {
-	return (TOPIC_KINDS as readonly string[]).includes(value);
+	return value === 'review' || isTeachingTopic(value);
 }
 
 /** Whether a round is finished (every question answered) */

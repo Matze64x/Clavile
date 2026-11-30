@@ -7,7 +7,7 @@
  * has nothing to go back to (user 2026-11-28: it fired when drawing from a dot at the left edge in
  * Links; the ‹ buttons are the way back).
  */
-import { topicInfo, isTopicKind, type TopicKind } from '../course/catalog';
+import { topicInfo, isTeachingTopic, type TopicKind } from '../course/catalog';
 import type { Id } from '../core';
 
 export type Route = { page: 'home' } | { page: 'stats' } | { page: 'plan' } | { page: 'round'; id: Id } | { page: 'learn'; kind: TopicKind } | { page: 'lesson'; kind: TopicKind; lesson: string };
@@ -17,7 +17,7 @@ export function parseRoute(hash: string): Route {
 	if (page === 'stats') return { page: 'stats' };
 	if (page === 'plan') return { page: 'plan' };
 	if (page === 'round' && arg) return { page: 'round', id: arg as Id };
-	if (page === 'learn' && arg && isTopicKind(arg)) {
+	if (page === 'learn' && arg && isTeachingTopic(arg)) {
 		if (lesson && topicInfo(arg).lessons.includes(lesson)) return { page: 'lesson', kind: arg, lesson };
 		return { page: 'learn', kind: arg };
 	}

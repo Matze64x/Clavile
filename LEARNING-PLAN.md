@@ -286,6 +286,10 @@ qualities → seventh qualities → scales and modes.
 - **Learning plan** page: the stages, topics, lessons and practice steps, ticked off as you go.
 - **Lessons**: short pages of explanation with the piano (and staff) showing what is said; tasks
   must be played or answered to go on. A wrong answer explains itself; nothing is timed.
+- **Review** (on the Course card when due): 10 questions mixing the levels you've learned, the most
+  due first, two from each, in turn. A level is due when the time since you last practiced it
+  reaches its interval: longer the better it went lately, and doubling with each day you practiced
+  it (spaced repetition); review answers count for their levels too.
 - **Practice**: per topic, a round of 10 questions at a level you pick. Hints show the answer on
   the keys and explain it. Points are counted per day and week in the statistics.
 - **Settings per topic**: key names on the piano (none, C only, all).

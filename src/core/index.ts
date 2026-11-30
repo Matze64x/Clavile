@@ -10,3 +10,4 @@ export * from './sync';
 export * from './peer-sync';
 export * from './stats';
 export * from './progress';
+export * from './review';

@@ -75,6 +75,8 @@ export interface Question extends Display {
 	readonly answer: Answer;
 	/** Why the answer is right: shown after answering, and by a hint */
 	readonly explain: string;
+	/** In a review: the topic and level it comes from (unchecked: read it with care) */
+	readonly source?: { readonly kind: string; readonly level: number };
 }
 
 export const ROUND_LENGTH = 10;

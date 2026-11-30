@@ -3,7 +3,7 @@
  * `TopicInfo.points`), per day, week and in total, and the streak of days with points. Days follow
  * the data's preferences (when a day starts, which day a week starts on).
  */
-import { TOPICS, type TopicKind, type Level } from '../course/catalog';
+import { REVIEW, TOPICS, type TopicKind, type Level } from '../course/catalog';
 import { addDays, daysBetween, dayOf, startOfWeek, type CivilDate } from './dates';
 import type { ClavileData, Round } from './model';
 
@@ -74,7 +74,7 @@ export function statistics(data: ClavileData, today: CivilDate, days = 28): Stat
 		return byDay.get(day) ?? { day, points: 0, rounds: 0 };
 	});
 	// (by the levels actually played: a stored round keeps its points when the table changes)
-	const levels = TOPICS.flatMap((info) =>
+	const levels = [...TOPICS, REVIEW].flatMap((info) =>
 		[...new Set(data.rounds.filter((g) => g.kind === info.kind && g.finished !== null).map((g) => g.level))].sort((a, b) => a - b).map((level) => {
 			const solved = data.rounds.filter((g) => g.kind === info.kind && g.level === level && g.finished !== null);
 			return { kind: info.kind, level, rounds: solved.length, points: solved.reduce((s, g) => s + pointsOf(g), 0) };

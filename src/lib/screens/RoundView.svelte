@@ -7,7 +7,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { hasPassed, levelRecord, pointsOf, settingsOf, updateRound, type Round, type RoundChanges } from '../../core';
-	import { topicInfo, LABELS_SETTING, MISTAKES_SETTING } from '../../course/catalog';
+	import { isTeachingTopic, topicInfo, LABELS_SETTING, MISTAKES_SETTING } from '../../course/catalog';
 	import { PASS_MARK } from '../../course/plan';
 	import { isComplete, parseQuestions, rightFirstTime } from '../../course/quiz';
 	import type { KeyLabels } from '../../course/topic';
@@ -52,7 +52,7 @@
 	/** The next level up, once the last two rounds here passed (shown when this one is done) */
 	const readyFor = $derived.by(() => {
 		const higher = info.levels[info.levels.indexOf(initial.level) + 1];
-		return higher !== undefined && levelRecord(workspace.data, initial.kind, initial.level).ready ? higher : null;
+		return higher !== undefined && initial.kind !== 'review' && levelRecord(workspace.data, initial.kind, initial.level).ready ? higher : null;
 	});
 
 	let progress = $state(initial.progress);
@@ -94,6 +94,12 @@
 		save({ hints });
 	}
 
+	/** In a review: the topic the shown question comes from */
+	const sourceName = $derived.by(() => {
+		const source = questions[Math.min(shown, questions.length - 1)]?.source;
+		return initial.kind === 'review' && source && isTeachingTopic(source.kind) ? topicInfo(source.kind).name : null;
+	});
+
 	function nextQuestion() {
 		shown = progress.length;
 	}
@@ -102,7 +108,7 @@
 <Screen>
 	{#snippet top()}
 		<PageBar backLabel="Back to the menu" onback={onexit}>
-			{#snippet title()}<strong>{info.name}</strong> <span class="muted">{levelText(round.level)}</span>{/snippet}
+			{#snippet title()}<strong>{info.name}</strong> <span class="muted">{sourceName ?? levelText(round.level)}</span>{/snippet}
 			{#if !complete}<span class="muted count">{Math.min(shown + 1, questions.length)} / {questions.length}</span>{/if}
 		</PageBar>
 		<div class="dots" aria-hidden="true">

@@ -1,5 +1,5 @@
 /** The course: lessons from the menu, the learning plan, practice rounds and topic settings. */
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { answerCurrent, backToMenu, card, continueButton, done, openCard, openTopicSettings, pianoKey, prompt, shownRound, startRound, waitForApp, wrongKey } from './app';
 
 test('the course starts with the first lesson; a finished lesson is ticked on the plan', async ({ page }) => {
@@ -34,9 +34,8 @@ test('the course starts with the first lesson; a finished lesson is ticked on th
 	await expect(page.getByRole('button', { name: /^Continue: White-key names/ })).toBeVisible();
 });
 
-test('after a lesson the course practices what it taught; a passed round goes on with the course', async ({ page }) => {
-	await page.goto('/#/learn/keyboard/white-names');
-	await waitForApp(page);
+/** Plays through the lesson "White-key names" (open) up to its last answer */
+async function takeWhiteKeyNames(page: Page) {
 	const KEYS: Record<string, number> = { C: 60, D: 62, E: 64, F: 65, G: 67, A: 69, B: 71 };
 	await page.getByRole('button', { name: 'Next', exact: true }).click();
 	for (let i = 0; i < 7; i++) {
@@ -44,6 +43,12 @@ test('after a lesson the course practices what it taught; a passed round goes on
 		await pianoKey(page, KEYS[letter]!).click();
 		if (i < 6) await page.getByRole('button', { name: 'Next', exact: true }).click();
 	}
+}
+
+test('after a lesson the course practices what it taught; a passed round goes on with the course', async ({ page }) => {
+	await page.goto('/#/learn/keyboard/white-names');
+	await waitForApp(page);
+	await takeWhiteKeyNames(page);
 	// the lesson's last button leads to practicing it: a round at the keyboard's first level
 	await page.getByRole('button', { name: 'Practice it', exact: true }).click();
 	await expect(page.getByText('1 / 10')).toBeVisible();
@@ -151,4 +156,24 @@ test('a level not taught yet points to its lesson (and can still be practiced)',
 	await expect(keyboard.getByRole('button', { name: 'Practice The keyboard, 1 point' })).toBeEnabled();
 	await keyboard.getByRole('button', { name: 'Taught in the lesson “White-key names” ›' }).click();
 	await expect(page.locator('strong', { hasText: 'White-key names' })).toBeVisible();
+});
+
+test('a review asks what was learned when it’s due, and isn’t due again right after', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	const course = page.getByRole('region', { name: 'Course' });
+	await expect(course.getByRole('button', { name: /^Review/ })).toHaveCount(0);
+	await page.goto('/#/learn/keyboard/white-names');
+	await takeWhiteKeyNames(page);
+	await page.getByRole('button', { name: 'Back to The keyboard' }).click();
+	await page.goto('/');
+	await course.getByRole('button', { name: /^Review: 1 level due/ }).click();
+	await expect(page.getByText('Review The keyboard')).toBeVisible();
+	for (let i = 0; i < 10; i++) await answerCurrent(page);
+	await expect(page.getByText('10 of 10 right at the first try')).toBeVisible();
+	await page.getByRole('button', { name: 'Menu', exact: true }).click();
+	await expect(course.getByRole('button', { name: /^Review/ })).toHaveCount(0);
+	// (a review doesn't pass the course's practice step: that takes a round at the level)
+	await page.goto('/#/plan');
+	await expect(page.getByRole('button', { name: /^Practice: White keys by name.*not passed yet$/ })).toBeVisible();
 });

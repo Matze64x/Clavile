@@ -6,7 +6,7 @@
 	waiting to be continued.
 -->
 <script lang="ts">
-	import { currentRound, isLessonDone, isLevelTaught, levelRecord, nextCourseStep, statistics, stepsDone, type Round } from '../core';
+	import { currentRound, dueCount, isLessonDone, isLevelTaught, levelRecord, nextCourseStep, nowUtcSeconds, statistics, stepsDone, type Round } from '../core';
 	import { clock } from './clock.svelte';
 	import { ALL_LEVELS, TOPICS, lessonDef, lessonForLevel, randomChoice, type TopicKind, type Level } from '../course/catalog';
 	import { courseLessonDef, PASS_MARK, STEPS, type CourseStep } from '../course/plan';
@@ -43,6 +43,12 @@
 
 	const courseDone = $derived(stepsDone(workspace.data));
 	const upNext = $derived(nextCourseStep(workspace.data));
+	/** Levels due for review (counted again each day, and when the data changes) */
+	const due = $derived.by(() => {
+		void clock.today;
+		return dueCount(workspace.data, nowUtcSeconds());
+	});
+	const reviewRound = $derived(currentRound(workspace.data, 'review'));
 
 	const stats = $derived(statistics(workspace.data, clock.today, 1));
 
@@ -148,6 +154,17 @@
 			</button>
 		{:else}
 			<p>The whole course is done. Keep practicing: it's what makes it stick.</p>
+		{/if}
+		{#if reviewRound}
+			<button class="continue-lesson review" disabled={starting !== null} onclick={() => onplay(reviewRound)}>
+				<span>Continue: <b>Review</b></span>
+				<span class="sub">{reviewRound.progress.length} of 10 answered</span>
+			</button>
+		{:else if due > 0}
+			<button class="continue-lesson review" disabled={starting !== null} onclick={() => onnew('review', 1)}>
+				<span>{starting?.kind === 'review' ? 'Making…' : 'Review'}: <b>{due} {due === 1 ? 'level' : 'levels'} due</b></span>
+				<span class="sub">Ten questions mixing what you've learned, the most due first</span>
+			</button>
 		{/if}
 		<button class="link" onclick={onplan}>Learning plan ›</button>
 	</section>

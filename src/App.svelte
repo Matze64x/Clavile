@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Random } from './course/random';
 	import { untrack } from 'svelte';
-	import { addRound, courseStepAfter, currentRound, deleteRound, nextCourseStep, type Id, type SyncReport } from './core';
+	import { addRound, courseStepAfter, currentRound, deleteRound, makeReview, nextCourseStep, nowUtcSeconds, type Id, type SyncReport } from './core';
 	import { topicInfo, type TopicKind, type Level } from './course/catalog';
 	import type { CourseStep } from './course/plan';
 	import Plan from './lib/screens/Plan.svelte';
@@ -140,7 +140,11 @@
 			try {
 				const info = topicInfo(kind);
 				const replay = again === undefined ? undefined : (info.again?.(again, Random.seed()) ?? again);
-				const questions = replay === undefined ? info.generate(level, Random.seed()) : { questions: replay, progress: info.startProgress(replay) };
+				// (a review is made from the data: what's most due, worth its levels' average)
+				const review = replay === undefined && kind === 'review' ? makeReview(workspace.data, nowUtcSeconds(), new Random(Random.seed())) : null;
+				if (replay === undefined && kind === 'review' && !review) return 'A review asks what you have learned: take a lesson first.';
+				if (review) level = review.level;
+				const questions = replay !== undefined ? { questions: replay, progress: info.startProgress(replay) } : review ? { questions: review.questions, progress: '' } : info.generate(level, Random.seed());
 				let id: Id | null = null;
 				let replaced = false;
 				await workspace.edit(`New ${topicInfo(kind).name}`, (d, now) => {
