@@ -151,10 +151,21 @@ export const CHOICES: readonly Choice[] = TOPICS.flatMap((g) => g.levels.map((le
 /** The levels some topic offers, ascending (what mixed practice can be asked to be worth) */
 export const ALL_LEVELS: readonly Level[] = [...new Set(CHOICES.map((c) => c.level))].sort((a, b) => a - b);
 
-/** A topic at exactly `level` points, picked at random (every topic offers 1–4) */
-export function randomChoice(level: Level, random: () => number = Math.random): Choice | null {
+/** The lesson that teaches what a level asks (`DrillLevel.after`) */
+export function lessonForLevel(kind: TopicKind, level: Level): string {
+	const info = topicInfo(kind);
+	return info.levelAfter[info.levels.indexOf(level)]!;
+}
+
+/**
+ * A topic at exactly `level` points, picked at random (every topic offers 1–4); among the ones
+ * `taught` if there are any (what the player has learned), else among all.
+ */
+export function randomChoice(level: Level, random: () => number = Math.random, taught: (c: Choice) => boolean = () => true): Choice | null {
 	const fitting = CHOICES.filter((c) => c.level === level);
-	return fitting.length ? fitting[Math.floor(random() * fitting.length)]! : null;
+	const learned = fitting.filter(taught);
+	const from = learned.length ? learned : fitting;
+	return from.length ? from[Math.floor(random() * from.length)]! : null;
 }
 
 export function isTopicKind(value: string): value is TopicKind {

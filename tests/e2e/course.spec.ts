@@ -142,3 +142,13 @@ test('a level’s card shows the last rounds, and after two passed in a row sugg
 	await expect(keyboard.getByRole('button', { name: 'Practice The keyboard, 2 points' })).toBeVisible();
 	await expect(keyboard).not.toContainText('Last rounds');
 });
+
+test('a level not taught yet points to its lesson (and can still be practiced)', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	await openCard(page, 'The keyboard');
+	const keyboard = card(page, 'The keyboard');
+	await expect(keyboard.getByRole('button', { name: 'Practice The keyboard, 1 point' })).toBeEnabled();
+	await keyboard.getByRole('button', { name: 'Taught in the lesson “White-key names” ›' }).click();
+	await expect(page.locator('strong', { hasText: 'White-key names' })).toBeVisible();
+});

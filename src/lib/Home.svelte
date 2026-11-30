@@ -6,9 +6,9 @@
 	waiting to be continued.
 -->
 <script lang="ts">
-	import { currentRound, isLessonDone, levelRecord, nextCourseStep, statistics, stepsDone, type Round } from '../core';
+	import { currentRound, isLessonDone, isLevelTaught, levelRecord, nextCourseStep, statistics, stepsDone, type Round } from '../core';
 	import { clock } from './clock.svelte';
-	import { ALL_LEVELS, TOPICS, randomChoice, type TopicKind, type Level } from '../course/catalog';
+	import { ALL_LEVELS, TOPICS, lessonDef, lessonForLevel, randomChoice, type TopicKind, type Level } from '../course/catalog';
 	import { courseLessonDef, PASS_MARK, STEPS, type CourseStep } from '../course/plan';
 	import { practiceText } from './screens/steps';
 	import { levelText } from './display';
@@ -108,7 +108,7 @@
 	}
 
 	function playRandom() {
-		const choice = randomChoice(levelOf('random', ALL_LEVELS));
+		const choice = randomChoice(levelOf('random', ALL_LEVELS), Math.random, (c) => isLevelTaught(workspace.data, c.kind, c.level));
 		if (!choice) return;
 		rolled = true;
 		onnew(choice.kind, choice.level);
@@ -165,7 +165,7 @@
 		</div>
 		{#if open === 'random'}
 			<div class="body" id="card-random">
-				<p class="muted">A round from any topic, at the points you pick: the more points, the harder.</p>
+				<p class="muted">A round from a topic you've learned, at the points you pick: the more points, the harder.</p>
 				<div class="new">
 					<LevelWheel levels={ALL_LEVELS} value={levelOf('random', ALL_LEVELS)} label="Points for mixed practice" onchange={(l) => choose('random', l)} />
 					<button class="primary play" aria-label="Practice" title="Practice a random topic" disabled={starting !== null} onclick={playRandom}>{#if starting && rolled}…{:else}<PlayIcon />{/if}</button>
@@ -207,6 +207,10 @@
 							<span class="muted" title="Right at the first try, newest first">Last rounds: {record.recent.map((r) => `${r}/10`).join(' · ')}</span>
 							{#if record.passed}<span class="passed">✓ Passed</span>{/if}
 						</p>
+					{/if}
+					{#if !isLevelTaught(workspace.data, info.kind, level)}
+						{@const lesson = lessonForLevel(info.kind, level)}
+						<button class="link ready" onclick={() => onstep({ type: 'lesson', kind: info.kind, lesson })}>Taught in the lesson “{lessonDef(info.kind, lesson)!.title}” ›</button>
 					{/if}
 					{#if record.ready && higher !== undefined}
 						<button class="link ready" onclick={() => choose(info.kind, higher)}>Two passed in a row: try {levelText(higher)} ›</button>

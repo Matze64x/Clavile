@@ -3,10 +3,15 @@
  * completed; a practice step once a round at its level had `PASS_MARK` answers right at the first
  * try (hints and mistakes don't count as first tries).
  */
-import type { Level, TopicKind } from '../course/catalog';
+import { lessonForLevel, type Level, type TopicKind } from '../course/catalog';
 import { nextStep, nextStepAfter, PASS_MARK, STEPS, type CourseStep } from '../course/plan';
 import { rightFirstTime } from '../course/quiz';
 import { isLessonDone, type ClavileData, type Round } from './model';
+
+/** The lesson that teaches what the level asks is done (any level can be practiced anyway) */
+export function isLevelTaught(data: ClavileData, kind: TopicKind, level: Level): boolean {
+	return isLessonDone(data, kind, lessonForLevel(kind, level));
+}
 
 /** A finished round with enough right at the first try */
 export function isPassed(round: Round): boolean {

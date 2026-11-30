@@ -3,7 +3,7 @@
  * player must play is on the piano the question shows.
  */
 import { describe, expect, it } from 'vitest';
-import { TOPICS, topicInfo } from '../../src/course/catalog';
+import { TOPICS, randomChoice, topicInfo } from '../../src/course/catalog';
 import { COURSE, STAGES, STEPS, nextStep, nextStepAfter } from '../../src/course/plan';
 import { answerKeys, isQuestion, parseQuestions, pianoRange, sequenceState, isRightKey, isRightChord, type Question } from '../../src/course/quiz';
 
@@ -100,6 +100,11 @@ describe('course', () => {
 			{ type: 'lesson', kind: 'keyboard', lesson: 'white-names' },
 			{ type: 'practice', kind: 'keyboard', level: 1 },
 		]);
+	});
+
+	it('picks mixed practice among the taught levels if there are any', () => {
+		for (let i = 0; i < 20; i++) expect(randomChoice(1, Math.random, (c) => c.kind === 'reading')).toEqual({ kind: 'reading', level: 1 });
+		expect(randomChoice(1, () => 0, () => false)).not.toBeNull();
 	});
 
 	it('goes on with the first step not done, across topics', () => {
