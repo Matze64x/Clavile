@@ -170,11 +170,11 @@ export const KEYBOARD: TopicDef = {
 		},
 	],
 	levels: [
-		{ points: 1, text: 'White keys by name' },
-		{ points: 2, text: 'Sharps and flats too' },
-		{ points: 3, text: 'Name the marked key' },
-		{ points: 4, text: 'Exact octaves (E♭3, B♯3 …)' },
-		{ points: 5, text: 'Half and whole steps' },
+		{ points: 1, text: 'White keys by name', after: 'white-names' },
+		{ points: 2, text: 'Sharps and flats too', after: 'accidentals' },
+		{ points: 3, text: 'Name the marked key', after: 'accidentals' },
+		{ points: 4, text: 'Exact octaves (E♭3, B♯3 …)', after: 'accidentals' },
+		{ points: 5, text: 'Half and whole steps', after: 'steps' },
 	],
 	drill: (rank, random) => DRILLS[rank - 1]!(random),
 };

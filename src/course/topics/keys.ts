@@ -160,10 +160,10 @@ export const KEYS: TopicDef = {
 		},
 	],
 	levels: [
-		{ points: 1, text: 'Signatures of major keys' },
-		{ points: 2, text: 'Name the major key' },
-		{ points: 3, text: 'Minor keys too' },
-		{ points: 4, text: 'Relative, parallel, neighbors' },
+		{ points: 1, text: 'Signatures of major keys', after: 'signatures' },
+		{ points: 2, text: 'Name the major key', after: 'order' },
+		{ points: 3, text: 'Minor keys too', after: 'relative-parallel' },
+		{ points: 4, text: 'Relative, parallel, neighbors', after: 'relative-parallel' },
 	],
 	drill: (rank, random) => DRILLS[rank - 1]!(random),
 };

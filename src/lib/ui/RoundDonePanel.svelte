@@ -1,7 +1,7 @@
 <!--
 	The panel a finished round shows: the points, an optional line (how many were right at the
 	first try), and Play again (the same questions as a new round, worth its points again), Menu
-	and New round.
+	and New round; with `oncourse`, also Continue course (then the main button).
 -->
 <script lang="ts">
 	import { plural } from '../display';
@@ -13,6 +13,7 @@
 		onagain,
 		onexit,
 		onnew,
+		oncourse = null,
 	}: {
 		points: number;
 		detail?: string | null;
@@ -20,6 +21,8 @@
 		onagain: () => void;
 		onexit: () => void;
 		onnew: () => void;
+		/** On to the course's next step (null: not offered) */
+		oncourse?: (() => void) | null;
 	} = $props();
 </script>
 
@@ -31,7 +34,8 @@
 		<button disabled={starting} onclick={onagain}>Play again</button>
 		<span class="spacer"></span>
 		<button onclick={onexit}>Menu</button>
-		<button class="primary" disabled={starting} onclick={onnew}>{starting ? 'Making…' : 'New round'}</button>
+		<button class:primary={!oncourse} disabled={starting} onclick={onnew}>{starting ? 'Making…' : 'New round'}</button>
+		{#if oncourse}<button class="primary" disabled={starting} onclick={oncourse}>Continue course</button>{/if}
 	</div>
 </section>
 
@@ -55,6 +59,7 @@
 	}
 	.buttons {
 		display: flex;
+		flex-wrap: wrap;
 		gap: 0.5rem;
 		margin-top: 1rem;
 	}

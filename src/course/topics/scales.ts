@@ -211,12 +211,12 @@ export const SCALES_TOPIC: TopicDef = {
 		},
 	],
 	levels: [
-		{ points: 1, text: 'C, G and F major' },
-		{ points: 2, text: 'Majors up to 4 sharps or flats' },
-		{ points: 3, text: 'All 15 major keys, spelled' },
-		{ points: 4, text: 'Natural minor' },
-		{ points: 5, text: 'Harmonic and melodic minor' },
-		{ points: 6, text: 'Degrees in any key' },
+		{ points: 1, text: 'C, G and F major', after: 'major' },
+		{ points: 2, text: 'Majors up to 4 sharps or flats', after: 'flats' },
+		{ points: 3, text: 'All 15 major keys, spelled', after: 'spelling' },
+		{ points: 4, text: 'Natural minor', after: 'natural-minor' },
+		{ points: 5, text: 'Harmonic and melodic minor', after: 'harmonic-melodic' },
+		{ points: 6, text: 'Degrees in any key', after: 'spelling' },
 	],
 	drill: (rank, random) => DRILLS[rank - 1]!(random),
 };

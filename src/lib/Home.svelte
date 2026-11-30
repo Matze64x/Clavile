@@ -1,15 +1,16 @@
 <!--
-	The menu: the course (progress, Continue with the next lesson, the learning plan), then mixed
+	The menu: the course (progress, its next step: a lesson or practicing one, the learning plan), then mixed
 	practice at the points picked, then each topic with its round to continue, a new round at the
 	level picked on its wheel, its lessons and settings. The cards are folded to their icon and name
 	(as in Cogito: a clean menu); a tap opens one (and folds the others), a marker shows a round
 	waiting to be continued.
 -->
 <script lang="ts">
-	import { currentRound, isLessonDone, statistics, type Round } from '../core';
+	import { currentRound, isLessonDone, nextCourseStep, statistics, stepsDone, type Round } from '../core';
 	import { clock } from './clock.svelte';
 	import { ALL_LEVELS, TOPICS, randomChoice, type TopicKind, type Level } from '../course/catalog';
-	import { COURSE, courseLessonDef, nextUndone } from '../course/plan';
+	import { courseLessonDef, PASS_MARK, STEPS, type CourseStep } from '../course/plan';
+	import { practiceText } from './screens/steps';
 	import { levelText } from './display';
 	import TopicSettingsDialog from './TopicSettingsDialog.svelte';
 	import TopicIcon from './ui/TopicIcon.svelte';
@@ -24,7 +25,7 @@
 		onplay,
 		onnew,
 		onlearn,
-		onlesson,
+		onstep,
 		onplan,
 		onstats,
 	}: {
@@ -34,13 +35,14 @@
 		onplay: (round: Round) => void;
 		onnew: (kind: TopicKind, level: Level) => void;
 		onlearn: (kind: TopicKind) => void;
-		onlesson: (kind: TopicKind, lesson: string) => void;
+		/** Takes a step of the course */
+		onstep: (step: CourseStep) => void;
 		onplan: () => void;
 		onstats: () => void;
 	} = $props();
 
-	const courseDone = $derived(COURSE.filter((l) => isLessonDone(workspace.data, l.kind, l.lesson)).length);
-	const upNext = $derived(nextUndone((l) => isLessonDone(workspace.data, l.kind, l.lesson)));
+	const courseDone = $derived(stepsDone(workspace.data));
+	const upNext = $derived(nextCourseStep(workspace.data));
 
 	const stats = $derived(statistics(workspace.data, clock.today, 1));
 
@@ -128,19 +130,24 @@
 	<section class="course" aria-label="Course">
 		<div class="course-head">
 			<h2>Course</h2>
-			<span class="muted">{courseDone} / {COURSE.length} lessons</span>
+			<span class="muted">{courseDone} / {STEPS.length} steps</span>
 		</div>
-		<div class="bar" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax={COURSE.length} aria-valuenow={courseDone}>
-			<span style:width={`${(courseDone / COURSE.length) * 100}%`}></span>
+		<div class="bar" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax={STEPS.length} aria-valuenow={courseDone}>
+			<span style:width={`${(courseDone / STEPS.length) * 100}%`}></span>
 		</div>
-		{#if upNext}
+		{#if upNext?.type === 'lesson'}
 			{@const def = courseLessonDef(upNext)}
-			<button class="primary continue-lesson" onclick={() => onlesson(upNext.kind, upNext.lesson)}>
+			<button class="primary continue-lesson" onclick={() => onstep(upNext)}>
 				<span>{courseDone ? 'Continue' : 'Start'}: <b>{def.title}</b></span>
 				<span class="sub">{TOPICS.find((g) => g.kind === upNext.kind)!.name} · {def.summary}</span>
 			</button>
+		{:else if upNext}
+			<button class="primary continue-lesson" disabled={starting !== null} onclick={() => onstep(upNext)}>
+				<span>Practice: <b>{practiceText(upNext.kind, upNext.level)}</b></span>
+				<span class="sub">{TOPICS.find((g) => g.kind === upNext.kind)!.name} · {levelText(upNext.level)} · {PASS_MARK} of 10 right at the first try to pass</span>
+			</button>
 		{:else}
-			<p>Every lesson done. Keep practicing: the higher levels make it stick.</p>
+			<p>The whole course is done. Keep practicing: it's what makes it stick.</p>
 		{/if}
 		<button class="link" onclick={onplan}>Learning plan ›</button>
 	</section>

@@ -1,7 +1,8 @@
 <!--
 	A lesson: its pages one at a time, Back and Next between them. A page with a task must be
 	answered before going on (once answered, it stays answered while the lesson is open). The lesson
-	counts as completed when its last page is done; then Next leads to the course's next lesson.
+	counts as completed when its last page is done; then its button leads to the course's next step
+	not done yet (often practicing what the lesson taught).
 -->
 <script lang="ts">
 	import { completeLesson, isLessonDone, settingsOf } from '../../core';
@@ -28,8 +29,8 @@
 		kind: TopicKind;
 		lesson: string;
 		onexit: () => void;
-		/** The course's next lesson (null: this was the last) */
-		onnext: (() => void) | null;
+		/** The course's next step not done yet, and its button's label (null: none) */
+		onnext: { readonly label: string; readonly go: () => void } | null;
 	} = $props();
 
 	const def = $derived(lessonDef(kind, lesson)!);
@@ -56,7 +57,7 @@
 		if (!last) index++;
 		else {
 			complete();
-			if (onnext) onnext();
+			if (onnext) onnext.go();
 			else onexit();
 		}
 	}
@@ -92,7 +93,7 @@
 		{#snippet nav()}
 			<div class="nav">
 				<button onclick={() => index--} disabled={index === 0}>Back</button>
-				<button class="primary" onclick={forward} disabled={!canGoOn}>{last ? (onnext ? 'Next lesson' : 'Done') : 'Next'}</button>
+				<button class="primary" onclick={forward} disabled={!canGoOn}>{last ? (onnext?.label ?? 'Done') : 'Next'}</button>
 			</div>
 		{/snippet}
 		{#if page.task}

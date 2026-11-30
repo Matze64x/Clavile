@@ -187,12 +187,12 @@ export const CHORDS_TOPIC: TopicDef = {
 		},
 	],
 	levels: [
-		{ points: 1, text: 'Major and minor triads' },
-		{ points: 2, text: 'Diminished and augmented too' },
-		{ points: 3, text: 'Name the chord' },
-		{ points: 4, text: 'Inversions' },
-		{ points: 5, text: 'Seventh chords' },
-		{ points: 6, text: 'Inverted sevenths, sus and add9' },
+		{ points: 1, text: 'Major and minor triads', after: 'minor-triads' },
+		{ points: 2, text: 'Diminished and augmented too', after: 'dim-aug' },
+		{ points: 3, text: 'Name the chord', after: 'dim-aug' },
+		{ points: 4, text: 'Inversions', after: 'inversions' },
+		{ points: 5, text: 'Seventh chords', after: 'sevenths' },
+		{ points: 6, text: 'Inverted sevenths, sus and add9', after: 'sus-add' },
 	],
 	drill: (rank, random) => DRILLS[rank - 1]!(random),
 };

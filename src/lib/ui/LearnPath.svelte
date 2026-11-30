@@ -1,17 +1,22 @@
 <!--
-	A list of lessons in groups, in the order they're meant to be taken: completed lessons are
-	ticked, the next one to do is highlighted. A topic's page and the learning plan use it; whatever
-	the page adds (children) comes after the lessons.
+	A list of course steps in groups, in the order they're meant to be taken: lessons, and after
+	each the practice it leads to (indented). Done steps are ticked, the next one to do is
+	highlighted. A topic's page and the learning plan use it; whatever the page adds (children) comes
+	after the list.
 -->
-<script lang="ts">
-	import type { Snippet } from 'svelte';
-	import PageBar from './PageBar.svelte';
-
-	export interface LessonItem {
+<script lang="ts" module>
+	export interface PathItem {
 		readonly id: string;
 		readonly name: string;
 		readonly summary: string;
+		/** A practice step (else a lesson) */
+		readonly practice?: boolean;
 	}
+</script>
+
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import PageBar from './PageBar.svelte';
 
 	let {
 		title,
@@ -19,20 +24,20 @@
 		groups,
 		isDone,
 		onexit,
-		onlesson,
+		onitem,
 		children,
 	}: {
 		title: string;
 		/** A line under the title */
 		intro: string;
-		groups: readonly { heading: string; note?: string; lessons: readonly LessonItem[] }[];
+		groups: readonly { heading: string; note?: string; items: readonly PathItem[] }[];
 		isDone: (id: string) => boolean;
 		onexit: () => void;
-		onlesson: (lesson: string) => void;
+		onitem: (id: string) => void;
 		children?: Snippet;
 	} = $props();
 
-	const all = $derived(groups.flatMap((g) => g.lessons));
+	const all = $derived(groups.flatMap((g) => g.items));
 	const done = $derived(all.filter((l) => isDone(l.id)).length);
 	const next = $derived(all.find((l) => !isDone(l.id))?.id);
 </script>
@@ -46,16 +51,16 @@
 		<h3 class="level">{group.heading}</h3>
 		{#if group.note}<p class="note muted">{group.note}</p>{/if}
 		<ol class="lessons">
-			{#each group.lessons as lesson (lesson.id)}
-				{@const finished = isDone(lesson.id)}
-				<li>
-					<button class="lesson" class:next={lesson.id === next} onclick={() => onlesson(lesson.id)}>
-						<span class="mark" class:done={finished} aria-hidden="true">{finished ? '✓' : ''}</span>
+			{#each group.items as item (item.id)}
+				{@const finished = isDone(item.id)}
+				<li class:practice={item.practice}>
+					<button class="lesson" class:next={item.id === next} onclick={() => onitem(item.id)}>
+						<span class="mark" class:done={finished} aria-hidden="true">{finished ? '✓' : item.practice ? '♪' : ''}</span>
 						<span class="text">
-							<strong>{lesson.name}</strong>
-							<span class="muted">{lesson.summary}</span>
+							<strong>{item.name}</strong>
+							<span class="muted">{item.summary}</span>
 						</span>
-						<span class="sr">{finished ? 'completed' : 'not completed yet'}</span>
+						<span class="sr">{finished ? (item.practice ? 'passed' : 'completed') : item.practice ? 'not passed yet' : 'not completed yet'}</span>
 					</button>
 				</li>
 			{/each}
@@ -103,6 +108,22 @@
 	}
 	.lesson.next {
 		border-color: var(--accent);
+	}
+	/* practice after a lesson: indented under it, lighter */
+	.practice {
+		margin-left: 1.5rem;
+	}
+	.practice .lesson {
+		padding-block: 0.45rem;
+		background: none;
+		border-style: dashed;
+	}
+	.practice .lesson.next {
+		border-style: solid;
+	}
+	.practice .mark:not(.done) {
+		border-radius: 0.4rem;
+		color: var(--muted);
 	}
 	.mark {
 		flex: none;

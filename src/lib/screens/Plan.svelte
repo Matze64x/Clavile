@@ -1,40 +1,24 @@
 <!--
-	The learning plan: every lesson of the course in the order it's taught, by stage, ticked off as
-	they're completed. (The same plan as LEARNING-PLAN.md.)
+	The learning plan: every step of the course in the order it's taken, by stage: each lesson, and
+	after it the practice of what it taught; ticked off as they're done. (The same plan as
+	LEARNING-PLAN.md.)
 -->
 <script lang="ts">
-	import { isLessonDone, type ClavileData } from '../../core';
-	import { topicInfo, type TopicKind } from '../../course/catalog';
-	import { courseLessonDef, STAGES } from '../../course/plan';
+	import type { ClavileData } from '../../core';
+	import { STAGES, PASS_MARK, type CourseStep } from '../../course/plan';
 	import LearnPath from '../ui/LearnPath.svelte';
+	import { isDoneId, pathItem, stepOfId } from './steps';
 
-	let { data, onexit, onlesson }: { data: ClavileData; onexit: () => void; onlesson: (kind: TopicKind, lesson: string) => void } = $props();
+	let { data, onexit, onstep }: { data: ClavileData; onexit: () => void; onstep: (step: CourseStep) => void } = $props();
 
-	const groups = $derived(
-		STAGES.map((stage, i) => ({
-			heading: `${i + 1} · ${stage.name}`,
-			note: stage.goal,
-			lessons: stage.lessons.map((l) => {
-				const def = courseLessonDef(l);
-				return { id: `${l.kind}/${l.lesson}`, name: def.title, summary: `${topicInfo(l.kind).name} · ${def.summary}` };
-			}),
-		})),
-	);
-
-	function isDone(id: string): boolean {
-		const [kind, lesson] = id.split('/') as [TopicKind, string];
-		return isLessonDone(data, kind, lesson);
-	}
+	const groups = STAGES.map((stage, i) => ({ heading: `${i + 1} · ${stage.name}`, note: stage.goal, items: stage.steps.map((s) => pathItem(s, true)) }));
 </script>
 
 <LearnPath
 	title="Learning plan"
-	intro="From your first key to fluent harmony: four stages, each lesson a few minutes on the piano. Practice each topic on the menu along the way."
+	intro={`From your first key to fluent harmony: four stages, each lesson a few minutes on the piano, followed by practice of what it taught (${PASS_MARK} of 10 right at the first try passes).`}
 	{groups}
-	{isDone}
+	isDone={(id) => isDoneId(data, id)}
 	{onexit}
-	onlesson={(id) => {
-		const [kind, lesson] = id.split('/') as [TopicKind, string];
-		onlesson(kind, lesson);
-	}}
+	onitem={(id) => onstep(stepOfId(id))}
 />

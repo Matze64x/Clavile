@@ -164,11 +164,11 @@ export const INTERVALS: TopicDef = {
 		},
 	],
 	levels: [
-		{ points: 1, text: '2nds, 3rds and perfect intervals above' },
-		{ points: 2, text: 'Every interval within an octave' },
-		{ points: 3, text: 'Name intervals on the staff' },
-		{ points: 4, text: 'Augmented, diminished, below' },
-		{ points: 5, text: 'Inversions and compound intervals' },
+		{ points: 1, text: '2nds, 3rds and perfect intervals above', after: 'minor' },
+		{ points: 2, text: 'Every interval within an octave', after: 'minor' },
+		{ points: 3, text: 'Name intervals on the staff', after: 'augmented-diminished' },
+		{ points: 4, text: 'Augmented, diminished, below', after: 'inversions' },
+		{ points: 5, text: 'Inversions and compound intervals', after: 'compound' },
 	],
 	drill: (rank, random) => DRILLS[rank - 1]!(random),
 };

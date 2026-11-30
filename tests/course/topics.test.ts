@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { TOPICS, topicInfo } from '../../src/course/catalog';
-import { COURSE, STAGES, nextInCourse } from '../../src/course/plan';
+import { COURSE, STAGES, STEPS, nextStep, nextStepAfter } from '../../src/course/plan';
 import { answerKeys, isQuestion, parseQuestions, pianoRange, sequenceState, isRightKey, isRightChord, type Question } from '../../src/course/quiz';
 
 function checkQuestion(q: Question, where: string): void {
@@ -83,9 +83,32 @@ describe('course', () => {
 		expect(STAGES).toHaveLength(4);
 	});
 
-	it('goes on across topics', () => {
-		expect(nextInCourse('keyboard', 'accidentals')).toEqual({ kind: 'reading', lesson: 'treble' });
-		const last = COURSE.at(-1)!;
-		expect(nextInCourse(last.kind, last.lesson)).toBeNull();
+	it('practices each level once, right after the lesson that teaches it', () => {
+		const practice = STEPS.filter((s) => s.type === 'practice').map((s) => `${s.kind}/${s.level}`);
+		expect(new Set(practice).size).toBe(practice.length);
+		expect([...practice].sort()).toEqual(TOPICS.flatMap((g) => g.levels.map((l) => `${g.kind}/${l}`)).sort());
+		STEPS.forEach((step, i) => {
+			if (step.type !== 'practice') return;
+			const info = topicInfo(step.kind);
+			const after = info.levelAfter[info.levels.indexOf(step.level)];
+			// the lesson, then only practice of it up to here
+			const lesson = STEPS.slice(0, i).findLastIndex((s) => s.type === 'lesson');
+			expect(STEPS[lesson]).toEqual({ type: 'lesson', kind: step.kind, lesson: after });
+		});
+		expect(STEPS.slice(0, 3)).toEqual([
+			{ type: 'lesson', kind: 'keyboard', lesson: 'black-groups' },
+			{ type: 'lesson', kind: 'keyboard', lesson: 'white-names' },
+			{ type: 'practice', kind: 'keyboard', level: 1 },
+		]);
+	});
+
+	it('goes on with the first step not done, across topics', () => {
+		const none = () => false;
+		expect(nextStep(none)).toEqual(STEPS[0]);
+		expect(nextStepAfter({ type: 'lesson', kind: 'keyboard', lesson: 'accidentals' }, none)).toEqual({ type: 'practice', kind: 'keyboard', level: 2 });
+		// done steps are passed over
+		const isDone = (s: (typeof STEPS)[number]) => s.kind === 'keyboard' && s.type === 'practice';
+		expect(nextStepAfter({ type: 'lesson', kind: 'keyboard', lesson: 'accidentals' }, isDone)).toEqual({ type: 'lesson', kind: 'reading', lesson: 'treble' });
+		expect(nextStepAfter(STEPS.at(-1)!, none)).toBeNull();
 	});
 });

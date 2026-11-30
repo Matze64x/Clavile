@@ -32,6 +32,8 @@ export interface TopicInfo {
 	readonly levels: readonly Level[];
 	/** What each level asks, by rank */
 	readonly levelTexts: readonly string[];
+	/** The lesson after which each level is practiced in the course, by rank (`DrillLevel.after`) */
+	readonly levelAfter: readonly string[];
 	/** What the player can set for this topic */
 	readonly settings: readonly SettingDef[];
 	/** The topic's lessons, in order (ids) */
@@ -89,6 +91,7 @@ function topic(kind: TopicKind, def: TopicDef): TopicInfo {
 	levels.forEach((p, i) => {
 		if (i > 0 && p <= levels[i - 1]!) throw new Error(`${kind}: levels must rise`);
 	});
+	for (const l of def.levels) if (!def.lessons.some((x) => x.id === l.after)) throw new Error(`${kind}: level ${l.points} comes after no lesson "${l.after}"`);
 	const valid = (text: string) => parseQuestions(text) !== null;
 	return {
 		kind,
@@ -96,6 +99,7 @@ function topic(kind: TopicKind, def: TopicDef): TopicInfo {
 		tagline: def.tagline,
 		levels,
 		levelTexts: def.levels.map((l) => l.text),
+		levelAfter: def.levels.map((l) => l.after),
 		settings: [labelsSetting(def.labels), MISTAKES],
 		lessons: def.lessons.map((l) => l.id),
 		lessonDefs: def.lessons,

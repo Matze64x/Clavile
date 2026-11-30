@@ -186,11 +186,11 @@ export const MODES_TOPIC: TopicDef = {
 		},
 	],
 	levels: [
-		{ points: 1, text: 'Name the white-key modes' },
-		{ points: 2, text: 'Parent scales and colors' },
-		{ points: 3, text: 'Play a mode on any note' },
-		{ points: 4, text: 'Modes by their color note' },
-		{ points: 5, text: 'Pentatonic, blues, whole-tone' },
+		{ points: 1, text: 'Name the white-key modes', after: 'modes' },
+		{ points: 2, text: 'Parent scales and colors', after: 'colours' },
+		{ points: 3, text: 'Play a mode on any note', after: 'any-note' },
+		{ points: 4, text: 'Modes by their color note', after: 'any-note' },
+		{ points: 5, text: 'Pentatonic, blues, whole-tone', after: 'symmetric' },
 	],
 	drill: (rank, random) => DRILLS[rank - 1]!(random),
 };

@@ -1,47 +1,27 @@
 <!--
-	A topic's page: its lessons in order (ticked when completed, the next one highlighted) and what
-	each practice level asks.
+	A topic's page: its steps of the course in order (each lesson, then the practice of what it
+	taught), ticked when done, the next one highlighted. Every level can also be practiced any time
+	from the topic's card on the menu.
 -->
 <script lang="ts">
-	import { isLessonDone, type ClavileData } from '../../core';
+	import type { ClavileData } from '../../core';
 	import { topicInfo, type TopicKind } from '../../course/catalog';
-	import { levelText } from '../display';
+	import { PASS_MARK, STEPS, type CourseStep } from '../../course/plan';
 	import LearnPath from '../ui/LearnPath.svelte';
+	import { isDoneId, pathItem, stepOfId } from './steps';
 
-	let { data, kind, onexit, onlesson }: { data: ClavileData; kind: TopicKind; onexit: () => void; onlesson: (lesson: string) => void } = $props();
+	let { data, kind, onexit, onstep }: { data: ClavileData; kind: TopicKind; onexit: () => void; onstep: (step: CourseStep) => void } = $props();
 
 	const info = $derived(topicInfo(kind));
-	const groups = $derived([{ heading: 'Lessons', lessons: info.lessonDefs.map((l) => ({ id: l.id, name: l.title, summary: l.summary })) }]);
-	const practice = $derived(info.levels.map((points, i) => ({ points, text: info.levelTexts[i]! })));
+	const groups = $derived([{ heading: 'Lessons and practice', items: STEPS.filter((s) => s.kind === kind).map((s) => pathItem(s, false)) }]);
 </script>
 
-<LearnPath title={info.name} intro={info.tagline} {groups} isDone={(id) => isLessonDone(data, kind, id)} {onexit} {onlesson}>
-	<h3 class="level">Practice levels</h3>
-	<ul class="levels">
-		{#each practice as level (level.points)}
-			<li><span class="points">{levelText(level.points)}</span> {level.text}</li>
-		{/each}
-	</ul>
-	<p class="muted">Start a practice round from the topic's card on the menu.</p>
+<LearnPath title={info.name} intro={info.tagline} {groups} isDone={(id) => isDoneId(data, id)} {onexit} onitem={(id) => onstep(stepOfId(id))}>
+	<p class="muted more">A practice step is passed with {PASS_MARK} of 10 right at the first try. Any level can be practiced again any time from the topic's card on the menu.</p>
 </LearnPath>
 
 <style>
-	.level {
-		font-size: 1rem;
-		color: var(--muted);
-		margin: 1.5rem 0 0.5rem;
-	}
-	.levels {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		display: grid;
-		gap: 0.3rem;
-	}
-	.points {
-		display: inline-block;
-		min-width: 4.5rem;
-		color: var(--accent);
-		font-weight: 600;
+	.more {
+		margin-top: 1.25rem;
 	}
 </style>

@@ -279,8 +279,11 @@ qualities → seventh qualities → scales and modes.
 
 ## How the app teaches it
 
-- **Course** on the menu: progress through all lessons in the order above, with *Continue*.
-- **Learning plan** page: the stages, topics and lessons, ticked off as you go.
+- **Course** on the menu: progress through all steps in the order above, with *Continue*. A step
+  is a lesson, or practicing what a lesson just taught: right after a lesson come the drill levels
+  it completes (each level once, after the lesson that teaches the last of what it asks). A
+  practice step is passed with 8 of 10 right at the first try (hints and mistakes don't count).
+- **Learning plan** page: the stages, topics, lessons and practice steps, ticked off as you go.
 - **Lessons**: short pages of explanation with the piano (and staff) showing what is said; tasks
   must be played or answered to go on. A wrong answer explains itself; nothing is timed.
 - **Practice**: per topic, a round of 10 questions at a level you pick. Hints show the answer on

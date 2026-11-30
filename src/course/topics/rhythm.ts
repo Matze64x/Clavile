@@ -181,11 +181,11 @@ export const RHYTHM: TopicDef = {
 		},
 	],
 	levels: [
-		{ points: 1, text: 'Note values in beats' },
-		{ points: 2, text: 'Dots and rests' },
-		{ points: 3, text: 'Complete the measure' },
-		{ points: 4, text: 'Simple and compound meters' },
-		{ points: 5, text: 'Mixed, with triplets and pickups' },
+		{ points: 1, text: 'Note values in beats', after: 'values' },
+		{ points: 2, text: 'Dots and rests', after: 'dots-rests' },
+		{ points: 3, text: 'Complete the measure', after: 'time-signatures' },
+		{ points: 4, text: 'Simple and compound meters', after: 'compound' },
+		{ points: 5, text: 'Mixed, with triplets and pickups', after: 'triplets' },
 	],
 	drill: (rank, random) => DRILLS[rank - 1]!(random),
 };

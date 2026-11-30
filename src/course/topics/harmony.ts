@@ -303,11 +303,11 @@ export const HARMONY: TopicDef = {
 		},
 	],
 	levels: [
-		{ points: 1, text: 'Triads by numeral in major keys' },
-		{ points: 2, text: 'Every triad, major and minor keys' },
-		{ points: 3, text: 'Name a chord’s numeral' },
-		{ points: 4, text: 'Seventh chords and cadences' },
-		{ points: 5, text: 'Secondary dominants, borrowed chords' },
+		{ points: 1, text: 'Triads by numeral in major keys', after: 'major-chords' },
+		{ points: 2, text: 'Every triad, major and minor keys', after: 'minor-chords' },
+		{ points: 3, text: 'Name a chord’s numeral', after: 'minor-chords' },
+		{ points: 4, text: 'Seventh chords and cadences', after: 'cadences' },
+		{ points: 5, text: 'Secondary dominants, borrowed chords', after: 'borrowed-modulation' },
 	],
 	drill: (rank, random) => DRILLS[rank - 1]!(random),
 };

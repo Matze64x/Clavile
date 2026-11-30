@@ -30,7 +30,7 @@ async function expectEmpty(page: Page) {
 		await expect(continueButton(page, topic)).toHaveCount(0);
 		await expect(card(page, topic)).not.toContainText('round');
 	}
-	await expect(page.getByRole('region', { name: 'Course' })).toContainText(/0 \/ \d+ lessons/);
+	await expect(page.getByRole('region', { name: 'Course' })).toContainText(/0 \/ \d+ steps/);
 }
 
 async function importFile(page: Page, path: string) {

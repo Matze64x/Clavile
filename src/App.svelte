@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { Random } from './course/random';
 	import { untrack } from 'svelte';
-	import { addRound, deleteRound, type Id, type SyncReport } from './core';
+	import { addRound, courseStepAfter, currentRound, deleteRound, nextCourseStep, type Id, type SyncReport } from './core';
 	import { topicInfo, type TopicKind, type Level } from './course/catalog';
-	import { nextInCourse } from './course/plan';
+	import type { CourseStep } from './course/plan';
 	import Plan from './lib/screens/Plan.svelte';
 	import { errorMessage, NoticeMessage, Notices, notices } from 'keel/ui';
 	import Stats from './lib/stats/Stats.svelte';
@@ -43,6 +43,26 @@
 	function nextLesson(next: { kind: TopicKind; lesson: string }) {
 		if (lessonFrom?.startsWith('#/learn/')) lessonFrom = `#/learn/${next.kind}`;
 		router.replace(`#/learn/${next.kind}/${next.lesson}`);
+	}
+
+	/**
+	 * Takes a step of the course: a lesson opens; practice continues the topic's unfinished round if
+	 * it's at that level, else starts one. From a lesson or a round, it takes that page's place.
+	 */
+	function takeStep(step: CourseStep) {
+		const here = route.page === 'lesson' || route.page === 'round';
+		if (step.type === 'lesson') {
+			if (route.page === 'lesson') nextLesson(step);
+			else if (route.page === 'round') {
+				lessonFrom = '';
+				router.replace(`#/learn/${step.kind}/${step.lesson}`);
+			} else openLesson(step.kind, step.lesson, route.page === 'learn' ? `#/learn/${step.kind}` : route.page === 'plan' ? '#/plan' : '');
+			return;
+		}
+		const unfinished = currentRound(workspace.data, step.kind);
+		if (unfinished?.level !== step.level) newRound(step.kind, step.level);
+		else if (here) router.replace(`#/round/${unfinished.id}`);
+		else go(`#/round/${unfinished.id}`);
 	}
 
 	const workspace = new Workspace();
@@ -132,7 +152,7 @@
 					return added.data;
 				});
 				if (route === from) {
-					if (from.page === 'round') router.replace(`#/round/${id}`);
+					if (from.page === 'round' || from.page === 'lesson') router.replace(`#/round/${id}`);
 					else go(`#/round/${id}`);
 				}
 				if (replaced) notices.info('The unfinished round was discarded.', true);
@@ -259,23 +279,32 @@
 	{:else if workspace.ready}
 		{#if route.page === 'round' && shownRound}
 			{#key shownRound.id}
-				<RoundView {workspace} round={shownRound} starting={starting !== null} onexit={() => router.back('')} onnew={() => newRound(shownRound.kind, shownRound.level)} onagain={() => newRound(shownRound.kind, shownRound.level, shownRound.questions)} />
+				{@const after = nextCourseStep(workspace.data)}
+				<RoundView
+					{workspace}
+					round={shownRound}
+					starting={starting !== null}
+					onexit={() => router.back('')}
+					onnew={() => newRound(shownRound.kind, shownRound.level)}
+					onagain={() => newRound(shownRound.kind, shownRound.level, shownRound.questions)}
+					oncourse={after ? () => takeStep(after) : null}
+				/>
 			{/key}
 		{:else if route.page === 'stats'}
 			<Stats data={workspace.data} onexit={() => router.back('')} />
 		{:else if route.page === 'plan'}
-			<Plan data={workspace.data} onexit={() => router.back('')} onlesson={(kind, lesson) => openLesson(kind, lesson, '#/plan')} />
+			<Plan data={workspace.data} onexit={() => router.back('')} onstep={takeStep} />
 		{:else if route.page === 'learn'}
 			{@const kind = route.kind}
-			<TopicPage data={workspace.data} {kind} onexit={() => router.back('')} onlesson={(lesson) => openLesson(kind, lesson, `#/learn/${kind}`)} />
+			<TopicPage data={workspace.data} {kind} onexit={() => router.back('')} onstep={takeStep} />
 		{:else if route.page === 'lesson'}
 			{@const { kind, lesson } = route}
-			{@const next = nextInCourse(kind, lesson)}
+			{@const next = courseStepAfter(workspace.data, { type: 'lesson', kind, lesson })}
 			{#key `${kind}/${lesson}`}
-				<LessonView {workspace} {kind} {lesson} onexit={() => router.back(lessonFrom ?? `#/learn/${kind}`)} onnext={next ? () => nextLesson(next) : null} />
+				<LessonView {workspace} {kind} {lesson} onexit={() => router.back(lessonFrom ?? `#/learn/${kind}`)} onnext={next ? { label: next.type === 'lesson' ? 'Next lesson' : next.kind === kind ? 'Practice it' : 'Practice', go: () => takeStep(next) } : null} />
 			{/key}
 		{:else}
-			<Home {workspace} {starting} onplay={(g) => go(`#/round/${g.id}`)} onnew={newRound} onlearn={(kind) => go(`#/learn/${kind}`)} onlesson={(kind, lesson) => openLesson(kind, lesson, '')} onplan={() => go('#/plan')} onstats={() => go('#/stats')} />
+			<Home {workspace} {starting} onplay={(g) => go(`#/round/${g.id}`)} onnew={newRound} onlearn={(kind) => go(`#/learn/${kind}`)} onstep={takeStep} onplan={() => go('#/plan')} onstats={() => go('#/stats')} />
 		{/if}
 	{/if}
 </main>

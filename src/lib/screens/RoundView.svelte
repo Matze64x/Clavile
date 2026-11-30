@@ -6,8 +6,9 @@
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { pointsOf, settingsOf, updateRound, type Round, type RoundChanges } from '../../core';
+	import { hasPassed, pointsOf, settingsOf, updateRound, type Round, type RoundChanges } from '../../core';
 	import { topicInfo, LABELS_SETTING, MISTAKES_SETTING } from '../../course/catalog';
+	import { PASS_MARK } from '../../course/plan';
 	import { isComplete, parseQuestions, rightFirstTime } from '../../course/quiz';
 	import type { KeyLabels } from '../../course/topic';
 	import { attempt, notices } from 'keel/ui';
@@ -25,6 +26,7 @@
 		onexit,
 		onnew,
 		onagain,
+		oncourse,
 	}: {
 		workspace: Workspace;
 		round: Round;
@@ -32,6 +34,8 @@
 		onexit: () => void;
 		onnew: () => void;
 		onagain: () => void;
+		/** On to the course's first step not done yet: offered once this level is passed (null: the course is done) */
+		oncourse: (() => void) | null;
 	} = $props();
 
 	// a round's questions never change; the view is recreated for another round (keyed in App)
@@ -41,6 +45,9 @@
 	const values = $derived(settingsOf(workspace.data, initial.kind));
 	const labels = $derived(values[LABELS_SETTING] as KeyLabels);
 	const mistakes = $derived(values[MISTAKES_SETTING] === 'show' ? 'show' : 'retry');
+
+	/** This level was passed in an earlier round (so the course can go on whatever this one scores) */
+	const passedBefore = untrack(() => hasPassed(workspace.data, initial.kind, initial.level));
 
 	let progress = $state(initial.progress);
 	/** The question shown: the next one to answer, or the one just answered until Next */
@@ -99,8 +106,17 @@
 		</div>
 	{/snippet}
 	{#if complete}
+		{@const right = rightFirstTime(progress)}
 		<div class="solved">
-			<RoundDonePanel points={pointsOf(round)} detail={`${rightFirstTime(progress)} of ${questions.length} right at the first try`} {starting} {onagain} {onexit} {onnew} />
+			<RoundDonePanel
+				points={pointsOf(round)}
+				detail={`${right} of ${questions.length} right at the first try${right >= PASS_MARK ? ': level passed' : ` (${PASS_MARK} pass the level)`}`}
+				{starting}
+				{onagain}
+				{onexit}
+				{onnew}
+				oncourse={passedBefore || right >= PASS_MARK ? oncourse : null}
+			/>
 		</div>
 	{:else}
 		{#key shown}

@@ -5,7 +5,7 @@ import { answerCurrent, backToMenu, card, continueButton, done, openCard, openTo
 test('the course starts with the first lesson; a finished lesson is ticked on the plan', async ({ page }) => {
 	await page.goto('/');
 	await waitForApp(page);
-	await expect(page.getByRole('region', { name: 'Course' })).toContainText(/0 \/ \d+ lessons/);
+	await expect(page.getByRole('region', { name: 'Course' })).toContainText(/0 \/ \d+ steps/);
 	await page.getByRole('button', { name: /^Start: Black-key groups/ }).click();
 	await expect(page.locator('strong', { hasText: 'Black-key groups' })).toBeVisible();
 
@@ -30,8 +30,53 @@ test('the course starts with the first lesson; a finished lesson is ticked on th
 	await expect(page.getByRole('button', { name: /^Black-key groups.*completed$/ })).toBeVisible();
 	await expect(page.getByRole('button', { name: /^White-key names.*not completed yet$/ })).toBeVisible();
 	await page.getByRole('button', { name: 'Back to the menu' }).click();
-	await expect(page.getByRole('region', { name: 'Course' })).toContainText(/1 \/ \d+ lessons/);
+	await expect(page.getByRole('region', { name: 'Course' })).toContainText(/1 \/ \d+ steps/);
 	await expect(page.getByRole('button', { name: /^Continue: White-key names/ })).toBeVisible();
+});
+
+test('after a lesson the course practices what it taught; a passed round goes on with the course', async ({ page }) => {
+	await page.goto('/#/learn/keyboard/white-names');
+	await waitForApp(page);
+	const KEYS: Record<string, number> = { C: 60, D: 62, E: 64, F: 65, G: 67, A: 69, B: 71 };
+	await page.getByRole('button', { name: 'Next', exact: true }).click();
+	for (let i = 0; i < 7; i++) {
+		const letter = /Play an? ([A-G])\./.exec((await prompt(page).textContent()) ?? '')![1]!;
+		await pianoKey(page, KEYS[letter]!).click();
+		if (i < 6) await page.getByRole('button', { name: 'Next', exact: true }).click();
+	}
+	// the lesson's last button leads to practicing it: a round at the keyboard's first level
+	await page.getByRole('button', { name: 'Practice it', exact: true }).click();
+	await expect(page.getByText('1 / 10')).toBeVisible();
+	await expect(page.getByText('The keyboard 1 point')).toBeVisible();
+	for (let i = 0; i < 10; i++) await answerCurrent(page);
+	await expect(page.getByText('10 of 10 right at the first try: level passed')).toBeVisible();
+	await page.getByRole('button', { name: 'Continue course' }).click();
+	// (Black-key groups wasn't done: the course goes back for it)
+	await expect(page.locator('strong', { hasText: 'Black-key groups' })).toBeVisible();
+
+	// the plan ticks the practice step; the menu offers the missing lesson
+	await page.goto('/#/plan');
+	await expect(page.getByRole('button', { name: /^Practice: White keys by name.*passed$/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^White-key names.*completed$/ })).toBeVisible();
+	await page.getByRole('button', { name: 'Back to the menu' }).click();
+	await expect(page.getByRole('region', { name: 'Course' })).toContainText(/2 \/ \d+ steps/);
+	await expect(page.getByRole('button', { name: /^Continue: Black-key groups/ })).toBeVisible();
+});
+
+test('a round that doesn’t pass its level says how many would', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	await startRound(page, 'The keyboard', 1);
+	for (let i = 0; i < 3; i++) {
+		const { questions, progress } = await shownRound(page);
+		await pianoKey(page, wrongKey(questions[progress.length]!)).click();
+		await answerCurrent(page);
+	}
+	for (let i = 3; i < 10; i++) await answerCurrent(page);
+	await expect(page.getByText('7 of 10 right at the first try (8 pass the level)')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Continue course' })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Menu', exact: true }).click();
+	await expect(page.getByRole('region', { name: 'Course' })).toContainText(/0 \/ \d+ steps/);
 });
 
 test('a practice round answered to the end shows its points and first-try count', async ({ page }) => {

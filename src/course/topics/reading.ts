@@ -168,11 +168,11 @@ export const READING: TopicDef = {
 		},
 	],
 	levels: [
-		{ points: 1, text: 'Treble clef' },
-		{ points: 2, text: 'Bass clef' },
-		{ points: 3, text: 'Both clefs' },
-		{ points: 4, text: 'Ledger lines' },
-		{ points: 5, text: 'With sharps and flats' },
+		{ points: 1, text: 'Treble clef', after: 'treble' },
+		{ points: 2, text: 'Bass clef', after: 'bass' },
+		{ points: 3, text: 'Both clefs', after: 'grand' },
+		{ points: 4, text: 'Ledger lines', after: 'ledger' },
+		{ points: 5, text: 'With sharps and flats', after: 'accidentals-staff' },
 	],
 	drill: (rank, random) => DRILLS[rank - 1]!(random),
 };

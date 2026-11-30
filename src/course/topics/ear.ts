@@ -219,12 +219,12 @@ export const EAR: TopicDef = {
 		},
 	],
 	levels: [
-		{ points: 1, text: 'Higher or lower, find the note' },
-		{ points: 2, text: 'Steps, leaps, small intervals' },
-		{ points: 3, text: 'All intervals' },
-		{ points: 4, text: 'Triad qualities' },
-		{ points: 5, text: 'Seventh-chord qualities' },
-		{ points: 6, text: 'Scales and modes' },
+		{ points: 1, text: 'Higher or lower, find the note', after: 'high-low' },
+		{ points: 2, text: 'Steps, leaps, small intervals', after: 'steps-leaps' },
+		{ points: 3, text: 'All intervals', after: 'intervals' },
+		{ points: 4, text: 'Triad qualities', after: 'triads' },
+		{ points: 5, text: 'Seventh-chord qualities', after: 'sevenths' },
+		{ points: 6, text: 'Scales and modes', after: 'scales' },
 	],
 	drill: (rank, random) => DRILLS[rank - 1]!(random),
 };

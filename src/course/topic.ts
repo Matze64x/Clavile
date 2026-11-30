@@ -27,6 +27,8 @@ export interface DrillLevel {
 	readonly points: number;
 	/** What it asks, in a few words: "Black keys by name" */
 	readonly text: string;
+	/** The topic's lesson that teaches the last of what it asks: the course practices it after that one */
+	readonly after: string;
 }
 
 /** The labels a topic's piano shows by default */
@@ -37,7 +39,7 @@ export interface TopicDef {
 	/** One line for the menu */
 	readonly tagline: string;
 	readonly lessons: readonly LessonDef[];
-	/** The drill's levels by rank (the first is rank 1) */
+	/** The drill's levels by rank (the first is rank 1): by difficulty, not in the order they're taught */
 	readonly levels: readonly DrillLevel[];
 	/** A round at a rank: `ROUND_LENGTH` questions */
 	drill(rank: number, random: Random): Question[];
