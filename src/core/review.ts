@@ -1,35 +1,39 @@
 /**
- * The review: rounds mixing questions from the levels the player has learned, the most due first
+ * The review: rounds mixing questions from the levels the player has passed, the most due first
  * (spaced and interleaved practice: what's about to be forgotten comes back, and similar things
- * come in turn, so they must be told apart).
+ * come in turn, so they must be told apart). Levels not passed yet are the course's practice steps.
  *
- * Each level taught (its lesson done) has a history: every answer given at it, in its own rounds
- * and in reviews (a review question names its `source`). A level is due once the time since it was
- * last practiced reaches its interval, which grows with how well it went lately and with the number
- * of days it was practiced on (each day of practice spaces the next one further out).
+ * Each level has a history: every answer given at it, in its own rounds and in reviews (a review
+ * question names its `source`), taken day by day (the data's day start). The first day sets its
+ * interval by how it went; each later day that came when the level was due and went well doubles
+ * it (up to two months); a day that went badly shrinks it, down to half a day. Practicing a level
+ * early, before it's due, doesn't stretch its interval. A level is due when the time since it was
+ * last practiced reaches its interval.
  */
-import { isTeachingTopic, LABELS_SETTING, TOPICS, topicInfo, type Level, type TopicKind } from '../course/catalog';
+import { isTeachingTopic, TOPICS, topicInfo, type Level, type TopicKind } from '../course/catalog';
 import { parseQuestions, ROUND_LENGTH, serializeQuestions, type Question } from '../course/quiz';
-import type { KeyLabels } from '../course/topic';
 import { Random } from '../course/random';
-import type { UtcSeconds } from './dates';
-import { settingsOf, type ClavileData } from './model';
-import { isLevelTaught } from './progress';
+import { dayOf, type UtcSeconds } from './dates';
+import type { ClavileData } from './model';
+import { hasPassed } from './progress';
 
 const DAY = 86_400;
 /** At most this many levels in one review (two questions each) */
 const LEVELS_PER_REVIEW = 5;
+/** Intervals, in days */
+const SHORTEST = 0.5;
+const LONGEST = 60;
+/** A day of practice this far into the interval counts as on time (earlier: it doesn't stretch it) */
+const ON_TIME = 0.8;
 
 export interface ReviewLevel {
 	readonly kind: TopicKind;
 	readonly level: Level;
-	/** When it was last practiced (null: never) */
-	readonly last: UtcSeconds | null;
-	/** Right at the first try among its last 10 answers (null: none yet) */
-	readonly accuracy: number | null;
-	/** The days it was practiced on */
-	readonly days: number;
-	/** The time since it was last practiced, in intervals: due at 1 (never practiced: 1) */
+	/** When it was last practiced */
+	readonly last: UtcSeconds;
+	/** Days until it's due again after `last` */
+	readonly interval: number;
+	/** The time since it was last practiced, in intervals: due at 1 */
 	readonly due: number;
 }
 
@@ -41,45 +45,54 @@ interface Answer {
 /** Every answer given, by level ("kind/level"), oldest first */
 function answersByLevel(data: ClavileData): Map<string, Answer[]> {
 	const byLevel = new Map<string, Answer[]>();
-	const add = (kind: string, level: number, answer: Answer) => {
-		const key = `${kind}/${level}`;
-		byLevel.set(key, [...(byLevel.get(key) ?? []), answer]);
-	};
 	for (const round of data.rounds) {
 		const time = round.finished ?? round.edited;
 		const sources = round.kind === 'review' ? (parseQuestions(round.questions) ?? []).map((q) => q.source) : null;
 		[...round.progress].forEach((sign, i) => {
 			const source = sources ? sources[i] : { kind: round.kind, level: round.level };
-			if (source && isTeachingTopic(source.kind)) add(source.kind, source.level, { time, right: sign === '+' });
+			if (!source || !isTeachingTopic(source.kind)) return;
+			const key = `${source.kind}/${source.level}`;
+			const answers = byLevel.get(key) ?? [];
+			if (!answers.length) byLevel.set(key, answers);
+			answers.push({ time, right: sign === '+' });
 		});
 	}
 	for (const answers of byLevel.values()) answers.sort((a, b) => a.time - b.time);
 	return byLevel;
 }
 
-/** Days until a level is due again: longer the better it went, and doubling with each day practiced (up to 8 times) */
-function intervalDays(accuracy: number, days: number): number {
-	const base = accuracy >= 0.9 ? 2 : accuracy >= 0.8 ? 1 : accuracy >= 0.6 ? 0.5 : 0.25;
-	return base * Math.min(8, 2 ** Math.max(0, days - 1));
+/** A level's interval and last practice, from its answers day by day (null: none) */
+function schedule(answers: readonly Answer[], dayStart: number): { interval: number; last: UtcSeconds } | null {
+	const days = new Map<string, Answer[]>();
+	for (const a of answers) {
+		const day = dayOf(a.time, dayStart);
+		const list = days.get(day) ?? [];
+		if (!list.length) days.set(day, list);
+		list.push(a);
+	}
+	let interval = 0;
+	let last: UtcSeconds | null = null;
+	for (const day of days.values()) {
+		const accuracy = day.filter((a) => a.right).length / day.length;
+		if (last === null) interval = accuracy >= 0.9 ? 2 : accuracy >= 0.8 ? 1 : SHORTEST;
+		else if (accuracy < 0.6) interval = SHORTEST;
+		else if (accuracy < 0.8) interval = Math.max(SHORTEST, interval / 2);
+		else if (day[0]!.time - last >= ON_TIME * interval * DAY) interval = Math.min(LONGEST, interval * 2);
+		last = day.at(-1)!.time;
+	}
+	return last === null ? null : { interval, last };
 }
 
-/** The levels taught so far, with how due each is, the most due first */
+/** The levels passed so far, with how due each is, the most due first */
 export function reviewLevels(data: ClavileData, now: UtcSeconds): ReviewLevel[] {
 	const answers = answersByLevel(data);
 	const levels: ReviewLevel[] = [];
 	for (const info of TOPICS) {
 		for (const level of info.levels) {
-			if (!isLevelTaught(data, info.kind, level)) continue;
-			const given = answers.get(`${info.kind}/${level}`) ?? [];
-			if (!given.length) {
-				levels.push({ kind: info.kind, level, last: null, accuracy: null, days: 0, due: 1 });
-				continue;
-			}
-			const recent = given.slice(-10);
-			const accuracy = recent.filter((a) => a.right).length / recent.length;
-			const days = new Set(given.map((a) => Math.floor(a.time / DAY))).size;
-			const last = given.at(-1)!.time;
-			levels.push({ kind: info.kind, level, last, accuracy, days, due: Math.max(0, now - last) / (intervalDays(accuracy, days) * DAY) });
+			if (!hasPassed(data, info.kind, level)) continue;
+			const planned = schedule(answers.get(`${info.kind}/${level}`) ?? [], data.preferences.dayStart);
+			if (!planned) continue;
+			levels.push({ kind: info.kind, level, ...planned, due: Math.max(0, now - planned.last) / (planned.interval * DAY) });
 		}
 	}
 	return levels.sort((a, b) => b.due - a.due);
@@ -92,18 +105,17 @@ export function dueCount(data: ClavileData, now: UtcSeconds): number {
 
 /**
  * A review round: questions from the most due levels (up to 5, two each), taken in turn, so no two
- * in a row come from the same level. Its points are the levels' average. Null if nothing is taught.
+ * in a row come from the same level. Its points are the levels' average. Null if no level was passed yet.
  */
 export function makeReview(data: ClavileData, now: UtcSeconds, random: Random): { questions: string; level: Level } | null {
 	const levels = reviewLevels(data, now);
 	if (!levels.length) return null;
-	// the most due; among equally due ones (e.g. never practiced) a random few (sorting keeps the shuffled order of ties)
+	// the most due (ties in random order: sorting keeps the shuffled order of equals)
 	const chosen = random.shuffle(levels).sort((a, b) => b.due - a.due).slice(0, LEVELS_PER_REVIEW);
 	const perLevel = Math.ceil(ROUND_LENGTH / chosen.length);
 	const pools = chosen.map((l) => {
-		const labels = settingsOf(data, l.kind)[LABELS_SETTING] as KeyLabels;
 		const drill = parseQuestions(topicInfo(l.kind).generate(l.level, random.int(2 ** 32)).questions)!;
-		return drill.slice(0, perLevel).map((q): Question => ({ ...q, labels: q.labels ?? labels, source: { kind: l.kind, level: l.level } }));
+		return drill.slice(0, perLevel).map((q): Question => ({ ...q, source: { kind: l.kind, level: l.level } }));
 	});
 	// in turn: one from each level, then the second of each, …
 	const questions = Array.from({ length: perLevel }, (_, i) => pools.map((pool) => pool[i]).filter((q) => q !== undefined)).flat().slice(0, ROUND_LENGTH);

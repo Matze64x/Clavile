@@ -6,7 +6,7 @@
 	waiting to be continued.
 -->
 <script lang="ts">
-	import { currentRound, dueCount, isLessonDone, isLevelTaught, levelRecord, nextCourseStep, nowUtcSeconds, statistics, stepsDone, type Round } from '../core';
+	import { currentRound, dueCount, isLessonDone, isLevelTaught, levelRecord, nextCourseStep, statistics, stepsDone, type Round } from '../core';
 	import { clock } from './clock.svelte';
 	import { ALL_LEVELS, TOPICS, lessonDef, lessonForLevel, randomChoice, type TopicKind, type Level } from '../course/catalog';
 	import { courseLessonDef, PASS_MARK, STEPS, type CourseStep } from '../course/plan';
@@ -43,11 +43,8 @@
 
 	const courseDone = $derived(stepsDone(workspace.data));
 	const upNext = $derived(nextCourseStep(workspace.data));
-	/** Levels due for review (counted again each day, and when the data changes) */
-	const due = $derived.by(() => {
-		void clock.today;
-		return dueCount(workspace.data, nowUtcSeconds());
-	});
+	/** Levels due for review (counted again as time passes, and when the data changes) */
+	const due = $derived(dueCount(workspace.data, clock.now));
 	const reviewRound = $derived(currentRound(workspace.data, 'review'));
 
 	const stats = $derived(statistics(workspace.data, clock.today, 1));

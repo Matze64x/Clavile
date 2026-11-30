@@ -42,12 +42,20 @@
 	const initial = untrack(() => round);
 	const questions = parseQuestions(initial.questions)!;
 	const info = topicInfo(initial.kind);
-	const values = $derived(settingsOf(workspace.data, initial.kind));
+	const review = initial.kind === 'review';
+	/** Whose settings apply: the round's topic; in a review, the shown question's */
+	const settingsKind = $derived.by(() => {
+		const source = review ? questions[Math.min(shown, questions.length - 1)]?.source : undefined;
+		return source && isTeachingTopic(source.kind) ? source.kind : initial.kind;
+	});
+	const values = $derived(settingsOf(workspace.data, settingsKind));
 	const labels = $derived(values[LABELS_SETTING] as KeyLabels);
 	const mistakes = $derived(values[MISTAKES_SETTING] === 'show' ? 'show' : 'retry');
 
 	/** This level was passed in an earlier round (so the course can go on whatever this one scores) */
 	const passedBefore = untrack(() => hasPassed(workspace.data, initial.kind, initial.level));
+	/** Play again: the same questions as an earlier round (it doesn't count for passing the level) */
+	const replay = untrack(() => workspace.data.rounds.some((r) => r.id !== initial.id && r.questions === initial.questions && r.started <= initial.started));
 
 	/** The next level up, once the last two rounds here passed (shown when this one is done) */
 	const readyFor = $derived.by(() => {
@@ -95,10 +103,15 @@
 	}
 
 	/** In a review: the topic the shown question comes from */
-	const sourceName = $derived.by(() => {
-		const source = questions[Math.min(shown, questions.length - 1)]?.source;
-		return initial.kind === 'review' && source && isTeachingTopic(source.kind) ? topicInfo(source.kind).name : null;
-	});
+	const sourceName = $derived(review && settingsKind !== 'review' ? topicInfo(settingsKind).name : null);
+
+	/** What a finished round's score means for its level (a review has none) */
+	function outcome(right: number): string {
+		if (review) return '.';
+		if (replay) return '. (Played again: a new round counts for the level.)';
+		if (right < PASS_MARK) return ` (${PASS_MARK} pass the level).`;
+		return `: level passed.${readyFor !== null ? ` Two in a row: ready for ${levelText(readyFor)}.` : ''}`;
+	}
 
 	function nextQuestion() {
 		shown = progress.length;
@@ -122,12 +135,12 @@
 		<div class="solved">
 			<RoundDonePanel
 				points={pointsOf(round)}
-				detail={`${right} of ${questions.length} right at the first try${right >= PASS_MARK ? ': level passed' : ` (${PASS_MARK} pass the level)`}.${right >= PASS_MARK && readyFor !== null ? ` Two in a row: ready for ${levelText(readyFor)}.` : ''}`}
+				detail={`${right} of ${questions.length} right at the first try${outcome(right)}`}
 				{starting}
 				{onagain}
 				{onexit}
 				{onnew}
-				oncourse={passedBefore || right >= PASS_MARK ? oncourse : null}
+				oncourse={review || passedBefore || (right >= PASS_MARK && !replay) ? oncourse : null}
 			/>
 		</div>
 	{:else}

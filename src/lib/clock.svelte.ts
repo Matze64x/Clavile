@@ -4,7 +4,7 @@
  * time (`dayStart`, set from the data's preferences by `App`), so after midnight it can still be
  * yesterday.
  */
-import { today } from '../core';
+import { nowUtcSeconds, today, type UtcSeconds } from '../core';
 
 class Clock {
 	/** Bumped to recompute `today`; it only changes (and wakes dependents) when the day does */
@@ -14,6 +14,11 @@ class Clock {
 	readonly today = $derived.by(() => {
 		void this.#tick;
 		return today(this.dayStart);
+	});
+	/** The time, to five minutes (it only wakes dependents when that changes): e.g. what's due for review */
+	readonly now = $derived.by(() => {
+		void this.#tick;
+		return (Math.floor(nowUtcSeconds() / 300) * 300) as UtcSeconds;
 	});
 
 	constructor() {

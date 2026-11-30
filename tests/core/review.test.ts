@@ -14,62 +14,85 @@ function learned(...lessons: [TopicKind, string][]): ClavileData {
 
 /** A finished round at `level` with `progress`, at `time` */
 function played(data: ClavileData, kind: TopicKind, level: number, progress: string, time: UtcSeconds): ClavileData {
-	const { questions } = topicInfo(kind).generate(level, 5);
+	const { questions } = topicInfo(kind).generate(level, 5 + data.rounds.length);
 	const added = addRound(data, { kind, level, questions, progress: '' }, time);
 	return updateRound(added.data, added.id, { progress, finished: time }, time);
 }
 
+/** A review of `data` answered with `progress`, finished at `time` */
+function reviewed(data: ClavileData, progress: string, time: UtcSeconds, seed = 1): ClavileData {
+	const review = makeReview(data, time, new Random(seed))!;
+	const added = addRound(data, { kind: 'review', level: review.level, questions: review.questions, progress: '' }, time);
+	return updateRound(added.data, added.id, { progress, finished: time }, time);
+}
+
+const at = (days: number) => (T + days * DAY) as UtcSeconds;
+
 describe('review', () => {
-	it('needs something learned', () => {
-		expect(makeReview(EMPTY_DATA, T, new Random(1))).toBeNull();
-		expect(dueCount(EMPTY_DATA, T)).toBe(0);
+	it('needs a level passed: until then the course practices it', () => {
+		const data = learned(['keyboard', 'white-names']);
+		expect(makeReview(data, T, new Random(1))).toBeNull();
+		expect(dueCount(data, at(5))).toBe(0);
+		// a round that didn't pass isn't enough either
+		expect(makeReview(played(data, 'keyboard', 1, '+++++-----', T), at(5), new Random(1))).toBeNull();
 	});
 
-	it('asks a level taught but never practiced, with its topic’s key labels', () => {
-		const data = learned(['keyboard', 'white-names']);
-		expect(dueCount(data, T)).toBe(1);
-		const review = makeReview(data, T, new Random(1))!;
+	it('asks a passed level once it is due, with its source on each question', () => {
+		const data = played(learned(['keyboard', 'white-names']), 'keyboard', 1, '+++++++++-', T);
+		expect(dueCount(data, at(0.5))).toBe(0);
+		expect(dueCount(data, at(2))).toBe(1);
+		const review = makeReview(data, at(2), new Random(1))!;
 		const questions = parseQuestions(review.questions)!;
 		expect(questions).toHaveLength(10);
 		expect(review.level).toBe(1);
-		for (const q of questions) {
-			expect(q.source).toEqual({ kind: 'keyboard', level: 1 });
-			expect(q.labels).toBe('none');
-		}
+		for (const q of questions) expect(q.source).toEqual({ kind: 'keyboard', level: 1 });
 	});
 
-	it('spaces a level out: due again sooner after a weak round, later after a good one and more days', () => {
-		const base = learned(['keyboard', 'white-names']);
-		const good = played(base, 'keyboard', 1, '++++++++++', T);
-		expect(reviewLevels(good, (T + DAY) as UtcSeconds)[0]!.due).toBeCloseTo(0.5);
-		expect(reviewLevels(good, (T + 2 * DAY) as UtcSeconds)[0]!.due).toBeCloseTo(1);
-		const weak = played(base, 'keyboard', 1, '+++++-----', T);
-		expect(reviewLevels(weak, (T + DAY) as UtcSeconds)[0]!.due).toBeCloseTo(4);
-		// practiced well on two days: twice the interval
-		const twice = played(good, 'keyboard', 1, '++++++++++', (T + 2 * DAY) as UtcSeconds);
-		expect(reviewLevels(twice, (T + 6 * DAY) as UtcSeconds)[0]!.due).toBeCloseTo(1);
+	it('doubles the interval after a good day on time, not after practicing early', () => {
+		const data = played(learned(['keyboard', 'white-names']), 'keyboard', 1, '++++++++++', T);
+		expect(reviewLevels(data, T)[0]!.interval).toBe(2);
+		// on time (day 2), all right: 4 days
+		const onTime = reviewed(data, '++++++++++', at(2));
+		expect(reviewLevels(onTime, at(2))[0]!.interval).toBe(4);
+		// early (the next day), all right: still 2 days
+		const early = reviewed(data, '++++++++++', at(1));
+		expect(reviewLevels(early, at(1))[0]!.interval).toBe(2);
+	});
+
+	it('brings a forgotten level back soon, however often it was practiced', () => {
+		let data = played(learned(['keyboard', 'white-names']), 'keyboard', 1, '++++++++++', T);
+		for (const day of [2, 6, 14]) data = reviewed(data, '++++++++++', at(day));
+		expect(reviewLevels(data, at(14))[0]!.interval).toBe(16);
+		data = reviewed(data, '----------', at(30));
+		expect(reviewLevels(data, at(30))[0]!.interval).toBe(0.5);
+		expect(dueCount(data, at(30.5))).toBe(1);
+		// half right: the interval halves
+		data = reviewed(data, '+++++++---', at(31));
+		expect(reviewLevels(data, at(31))[0]!.interval).toBe(0.5);
 	});
 
 	it('mixes the most due levels in turn, and its answers count for them', () => {
-		const data = learned(['keyboard', 'white-names'], ['keyboard', 'octaves'], ['keyboard', 'steps'], ['keyboard', 'accidentals'], ['reading', 'treble'], ['reading', 'bass']);
-		const review = makeReview(data, T, new Random(3))!;
+		let data = learned(['keyboard', 'white-names'], ['keyboard', 'octaves'], ['keyboard', 'steps'], ['keyboard', 'accidentals'], ['reading', 'treble'], ['reading', 'bass']);
+		const levels: [TopicKind, number][] = [['keyboard', 1], ['keyboard', 2], ['keyboard', 3], ['keyboard', 4], ['keyboard', 5], ['reading', 1], ['reading', 2]];
+		for (const [kind, level] of levels) data = played(data, kind, level, '++++++++++', T);
+		const review = makeReview(data, at(3), new Random(3))!;
 		const sources = parseQuestions(review.questions)!.map((q) => `${q.source!.kind}/${q.source!.level}`);
 		expect(sources).toHaveLength(10);
 		expect(new Set(sources).size).toBe(5);
 		sources.forEach((s, i) => i > 0 && expect(s).not.toBe(sources[i - 1]));
 
-		// answered all right: those levels aren't due any more, the others still are
-		const added = addRound(data, { kind: 'review', level: review.level, questions: review.questions, progress: '' }, T);
-		const done = updateRound(added.data, added.id, { progress: '++++++++++', finished: T }, T);
-		const due = reviewLevels(done, T).filter((l) => l.due >= 1).map((l) => `${l.kind}/${l.level}`);
+		// answered all right: those levels aren't due any more, the other two still are
+		const added = addRound(data, { kind: 'review', level: review.level, questions: review.questions, progress: '' }, at(3));
+		const done = updateRound(added.data, added.id, { progress: '++++++++++', finished: at(3) }, at(3));
+		const due = reviewLevels(done, at(3)).filter((l) => l.due >= 1).map((l) => `${l.kind}/${l.level}`);
 		expect(due.some((d) => new Set(sources).has(d))).toBe(false);
-		expect(due.length).toBe(reviewLevels(data, T).length - 5);
+		expect(due).toHaveLength(2);
 	});
 
 	it('is stored like any round, and read back the same', () => {
-		const data = learned(['keyboard', 'white-names']);
-		const review = makeReview(data, T, new Random(2))!;
-		const { data: withReview } = addRound(data, { kind: 'review', level: review.level, questions: review.questions, progress: '+-' }, T);
+		const data = played(learned(['keyboard', 'white-names']), 'keyboard', 1, '++++++++++', T);
+		const review = makeReview(data, at(3), new Random(2))!;
+		const { data: withReview } = addRound(data, { kind: 'review', level: review.level, questions: review.questions, progress: '+-' }, at(3));
 		const parsed = parseClavile(serializeClavile(withReview));
 		expect(parsed.ok && parsed.data).toEqual(withReview);
 	});

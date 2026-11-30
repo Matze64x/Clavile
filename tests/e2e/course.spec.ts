@@ -158,22 +158,27 @@ test('a level not taught yet points to its lesson (and can still be practiced)',
 	await expect(page.locator('strong', { hasText: 'White-key names' })).toBeVisible();
 });
 
-test('a review asks what was learned when it’s due, and isn’t due again right after', async ({ page }) => {
-	await page.goto('/');
-	await waitForApp(page);
-	const course = page.getByRole('region', { name: 'Course' });
-	await expect(course.getByRole('button', { name: /^Review/ })).toHaveCount(0);
+test('a passed level comes back for review when it’s due; a review leads back to the course', async ({ page }) => {
+	await page.clock.install();
 	await page.goto('/#/learn/keyboard/white-names');
+	await waitForApp(page);
 	await takeWhiteKeyNames(page);
-	await page.getByRole('button', { name: 'Back to The keyboard' }).click();
-	await page.goto('/');
+	await page.getByRole('button', { name: 'Practice it', exact: true }).click();
+	for (let i = 0; i < 10; i++) await answerCurrent(page);
+	await page.getByRole('button', { name: 'Menu', exact: true }).click();
+	const course = page.getByRole('region', { name: 'Course' });
+	await expect(course).toBeVisible();
+	await expect(course.getByRole('button', { name: /^Review/ })).toHaveCount(0);
+
+	// three days later it's due
+	await page.clock.fastForward(3 * 24 * 60 * 60 * 1000);
 	await course.getByRole('button', { name: /^Review: 1 level due/ }).click();
 	await expect(page.getByText('Review The keyboard')).toBeVisible();
 	for (let i = 0; i < 10; i++) await answerCurrent(page);
-	await expect(page.getByText('10 of 10 right at the first try')).toBeVisible();
-	await page.getByRole('button', { name: 'Menu', exact: true }).click();
+	await expect(page.getByText('10 of 10 right at the first try.')).toBeVisible();
+	await expect(page.getByText('level passed')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Continue course' }).click();
+	await expect(page.locator('strong', { hasText: 'Black-key groups' })).toBeVisible();
+	await page.goto('/');
 	await expect(course.getByRole('button', { name: /^Review/ })).toHaveCount(0);
-	// (a review doesn't pass the course's practice step: that takes a round at the level)
-	await page.goto('/#/plan');
-	await expect(page.getByRole('button', { name: /^Practice: White keys by name.*not passed yet$/ })).toBeVisible();
 });
