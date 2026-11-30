@@ -170,9 +170,12 @@ test('a passed level comes back for review when it’s due; a review leads back 
 	await expect(course).toBeVisible();
 	await expect(course.getByRole('button', { name: /^Review/ })).toHaveCount(0);
 
-	// three days later it's due
+	// three days later it's due; after five, long overdue: the review comes before the next lesson
 	await page.clock.fastForward(3 * 24 * 60 * 60 * 1000);
-	await course.getByRole('button', { name: /^Review: 1 level due/ }).click();
+	await expect(course.getByRole('button', { name: /^Review: 1 level due/ })).not.toHaveClass(/primary/);
+	await page.clock.fastForward(2 * 24 * 60 * 60 * 1000);
+	await expect(course.getByRole('button', { name: /^Continue: Black-key groups/ })).not.toHaveClass(/primary/);
+	await course.getByRole('button', { name: /^First a review: 1 level due/ }).click();
 	await expect(page.getByText('Review The keyboard')).toBeVisible();
 	for (let i = 0; i < 10; i++) await answerCurrent(page);
 	await expect(page.getByText('10 of 10 right at the first try.')).toBeVisible();

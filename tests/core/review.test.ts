@@ -1,6 +1,6 @@
 /** The review: the most due levels of what was learned, interleaved. */
 import { describe, expect, it } from 'vitest';
-import { addRound, completeLesson, dueCount, EMPTY_DATA, makeReview, parseClavile, reviewLevels, serializeClavile, updateRound, type ClavileData, type UtcSeconds } from '../../src/core';
+import { addRound, completeLesson, dueCount, reviewDue, EMPTY_DATA, makeReview, parseClavile, reviewLevels, serializeClavile, updateRound, type ClavileData, type UtcSeconds } from '../../src/core';
 import { topicInfo, type TopicKind } from '../../src/course/catalog';
 import { parseQuestions } from '../../src/course/quiz';
 import { Random } from '../../src/course/random';
@@ -46,6 +46,15 @@ describe('review', () => {
 		expect(questions).toHaveLength(10);
 		expect(review.level).toBe(1);
 		for (const q of questions) expect(q.source).toEqual({ kind: 'keyboard', level: 1 });
+	});
+
+	it('comes before the course when several levels are due, or one is long overdue', () => {
+		const data = played(learned(['keyboard', 'white-names']), 'keyboard', 1, '++++++++++', T);
+		expect(reviewDue(data, at(3))).toEqual({ count: 1, first: false });
+		expect(reviewDue(data, at(4))).toEqual({ count: 1, first: true });
+		let three = learned(['keyboard', 'white-names'], ['keyboard', 'steps'], ['reading', 'treble']);
+		for (const [kind, level] of [['keyboard', 1], ['keyboard', 5], ['reading', 1]] as const) three = played(three, kind, level, '++++++++++', T);
+		expect(reviewDue(three, at(2.5))).toEqual({ count: 3, first: true });
 	});
 
 	it('doubles the interval after a good day on time, not after practicing early', () => {

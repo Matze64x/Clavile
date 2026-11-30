@@ -6,7 +6,7 @@
 	waiting to be continued.
 -->
 <script lang="ts">
-	import { currentRound, dueCount, isLessonDone, isLevelTaught, levelRecord, nextCourseStep, statistics, stepsDone, type Round } from '../core';
+	import { currentRound, isLessonDone, isLevelTaught, levelRecord, nextCourseStep, reviewDue, statistics, stepsDone, type Round } from '../core';
 	import { clock } from './clock.svelte';
 	import { ALL_LEVELS, TOPICS, lessonDef, lessonForLevel, randomChoice, type TopicKind, type Level } from '../course/catalog';
 	import { courseLessonDef, PASS_MARK, STEPS, type CourseStep } from '../course/plan';
@@ -44,8 +44,10 @@
 	const courseDone = $derived(stepsDone(workspace.data));
 	const upNext = $derived(nextCourseStep(workspace.data));
 	/** Levels due for review (counted again as time passes, and when the data changes) */
-	const due = $derived(dueCount(workspace.data, clock.now));
+	const due = $derived(reviewDue(workspace.data, clock.now));
 	const reviewRound = $derived(currentRound(workspace.data, 'review'));
+	/** The review is the main button: one is under way, enough is due, or the course is done */
+	const reviewFirst = $derived(!!reviewRound || (due.count > 0 && (due.first || upNext === null)));
 
 	const stats = $derived(statistics(workspace.data, clock.today, 1));
 
@@ -138,30 +140,41 @@
 		<div class="bar" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax={STEPS.length} aria-valuenow={courseDone}>
 			<span style:width={`${(courseDone / STEPS.length) * 100}%`}></span>
 		</div>
-		{#if upNext?.type === 'lesson'}
-			{@const def = courseLessonDef(upNext)}
-			<button class="primary continue-lesson" onclick={() => onstep(upNext)}>
-				<span>{courseDone ? 'Continue' : 'Start'}: <b>{def.title}</b></span>
-				<span class="sub">{TOPICS.find((g) => g.kind === upNext.kind)!.name} · {def.summary}</span>
-			</button>
-		{:else if upNext}
-			<button class="primary continue-lesson" disabled={starting !== null} onclick={() => onstep(upNext)}>
-				<span>Practice: <b>{practiceText(upNext.kind, upNext.level)}</b></span>
-				<span class="sub">{TOPICS.find((g) => g.kind === upNext.kind)!.name} · {levelText(upNext.level)} · {PASS_MARK} of 10 right at the first try to pass</span>
-			</button>
+		{#snippet next(primary: boolean)}
+			{#if upNext?.type === 'lesson'}
+				{@const def = courseLessonDef(upNext)}
+				<button class="continue-lesson" class:primary onclick={() => onstep(upNext)}>
+					<span>{courseDone ? 'Continue' : 'Start'}: <b>{def.title}</b></span>
+					<span class="sub">{TOPICS.find((g) => g.kind === upNext.kind)!.name} · {def.summary}</span>
+				</button>
+			{:else if upNext}
+				<button class="continue-lesson" class:primary disabled={starting !== null} onclick={() => onstep(upNext)}>
+					<span>Practice: <b>{practiceText(upNext.kind, upNext.level)}</b></span>
+					<span class="sub">{TOPICS.find((g) => g.kind === upNext.kind)!.name} · {levelText(upNext.level)} · {PASS_MARK} of 10 right at the first try to pass</span>
+				</button>
+			{:else}
+				<p>The whole course is done. Keep practicing: it's what makes it stick.</p>
+			{/if}
+		{/snippet}
+		{#snippet review(primary: boolean)}
+			{#if reviewRound}
+				<button class="continue-lesson" class:primary disabled={starting !== null} onclick={() => onplay(reviewRound)}>
+					<span>Continue: <b>Review</b></span>
+					<span class="sub">{reviewRound.progress.length} of 10 answered</span>
+				</button>
+			{:else if due.count > 0}
+				<button class="continue-lesson" class:primary disabled={starting !== null} onclick={() => onnew('review', 1)}>
+					<span>{starting?.kind === 'review' ? 'Making…' : primary ? 'First a review' : 'Review'}: <b>{due.count} {due.count === 1 ? 'level' : 'levels'} due</b></span>
+					<span class="sub">Ten questions mixing what you've learned, the most due first</span>
+				</button>
+			{/if}
+		{/snippet}
+		{#if reviewFirst}
+			{@render review(true)}
+			{@render next(false)}
 		{:else}
-			<p>The whole course is done. Keep practicing: it's what makes it stick.</p>
-		{/if}
-		{#if reviewRound}
-			<button class="continue-lesson review" disabled={starting !== null} onclick={() => onplay(reviewRound)}>
-				<span>Continue: <b>Review</b></span>
-				<span class="sub">{reviewRound.progress.length} of 10 answered</span>
-			</button>
-		{:else if due > 0}
-			<button class="continue-lesson review" disabled={starting !== null} onclick={() => onnew('review', 1)}>
-				<span>{starting?.kind === 'review' ? 'Making…' : 'Review'}: <b>{due} {due === 1 ? 'level' : 'levels'} due</b></span>
-				<span class="sub">Ten questions mixing what you've learned, the most due first</span>
-			</button>
+			{@render next(true)}
+			{@render review(false)}
 		{/if}
 		<button class="link" onclick={onplan}>Learning plan ›</button>
 	</section>

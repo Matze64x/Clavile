@@ -293,7 +293,9 @@ qualities → seventh qualities → scales and modes.
   due first, two from each, in turn. A level is due when the time since you last practiced it
   reaches its interval (spaced repetition): each day you practice it on time and get it right
   doubles the interval (up to two months), a day that goes badly shortens it again, down to half a
-  day; practicing early doesn't stretch it. Review answers count for their levels too.
+  day; practicing early doesn't stretch it. Review answers count for their levels too. When three
+  or more levels are due, or one has waited twice its interval, the Course card offers the review
+  first ("First a review"), before the next lesson.
 - **Play again** repeats a round's questions: good for practice, but only a new round counts for
   passing a level.
 - **Practice**: per topic, a round of 10 questions at a level you pick. Hints show the answer on

@@ -98,9 +98,16 @@ export function reviewLevels(data: ClavileData, now: UtcSeconds): ReviewLevel[] 
 	return levels.sort((a, b) => b.due - a.due);
 }
 
+/** How many levels are due for review now, and whether to review before going on with the course */
+export function reviewDue(data: ClavileData, now: UtcSeconds): { count: number; first: boolean } {
+	const due = reviewLevels(data, now).filter((l) => l.due >= 1);
+	// (several due, or one left for twice its interval: what's learned comes before what's new)
+	return { count: due.length, first: due.length >= 3 || due.some((l) => l.due >= 2) };
+}
+
 /** How many levels are due for review now */
 export function dueCount(data: ClavileData, now: UtcSeconds): number {
-	return reviewLevels(data, now).filter((l) => l.due >= 1).length;
+	return reviewDue(data, now).count;
 }
 
 /**
