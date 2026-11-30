@@ -6,6 +6,7 @@
  * base to tell a deletion from a round that was never there. Syncing between devices (which does
  * carry deletions) keeps a merge base per device instead.
  */
+import type { SyncFormat } from 'keel/sync/types';
 import { deepEqual } from './equal';
 import { FORMAT_VERSION, parseClavile, serializeClavile } from './format';
 import { byId, merge, type MergeResult } from './merge';
@@ -79,4 +80,4 @@ export const syncFormat = {
 	},
 	summarize: (before: ClavileData, after: ClavileData) => summarizeChanges(before, after),
 	total: totalChanges,
-};
+} satisfies SyncFormat<ClavileData, ChangeSummary>;
