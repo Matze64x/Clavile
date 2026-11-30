@@ -10,9 +10,8 @@
 	import { files } from './desktop';
 	import { settings } from './settings.svelte';
 	import { APP_VERSION, updates } from './updates.svelte';
-	import type { DesktopSync } from './sync/desktop-sync.svelte';
-	import Devices from './sync/Devices.svelte';
-	import type { PhoneSync } from './sync/phone-sync.svelte';
+	import { Devices } from 'keel/sync';
+	import type { ClavileSync } from './sync';
 	import type { Workspace } from './workspace.svelte';
 
 	let {
@@ -27,7 +26,7 @@
 		onclose,
 	}: {
 		workspace: Workspace;
-		sync: DesktopSync | PhoneSync;
+		sync: ClavileSync;
 		/** The data isn't loaded (yet): no file actions */
 		busy: boolean;
 		/** The stored data couldn't be read: clearing it is the way out */

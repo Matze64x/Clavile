@@ -11,7 +11,6 @@ import { Workspace as KeelWorkspace, type ImportCandidate as KeelImportCandidate
 import {
 	EMPTY_DATA,
 	FORMAT_VERSION,
-	hashText,
 	nowUtcSeconds,
 	parseClavile,
 	planImport,
@@ -23,6 +22,7 @@ import {
 	type ImportPlan,
 	type UtcSeconds,
 } from '../core';
+import { hashText } from 'keel/sync';
 import { files } from './desktop';
 import { settings } from './settings.svelte';
 

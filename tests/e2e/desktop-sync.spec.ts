@@ -1,15 +1,20 @@
 /**
  * The desktop app's syncing screens and wiring, in a normal browser against a fake Tauri backend
  * (like `desktop.spec.ts`): the endpoint's commands and events are faked, and a phone's side of
- * the sync runs here in the test (`core/peer-sync.ts`), connected through the fake's `sync_send`
+ * the sync runs here in the test (keel/sync's `PeerSession`), connected through the fake's `sync_send`
  * command and `sync-message` events.
  */
 import { expect, test, type Page } from '@playwright/test';
 import { answerCurrent, continueButton, fileAction, openCard, waitForApp } from './app';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { addRound, completeLesson, EMPTY_DATA, PeerSession, setSetting, type ClavileData, type DeviceInfo, type StoredBase, type SyncMessage, type UtcSeconds } from '../../src/core';
+import { runnerImport } from 'vite';
+import type { DeviceInfo, PeerSession as Session, StoredBase, SyncMessage } from 'keel/sync/core';
+import { addRound, completeLesson, EMPTY_DATA, setSetting, syncFormat, type ChangeSummary, type ClavileData, type UtcSeconds } from '../../src/core';
 import { ROUND_A, START } from '../core/random-data';
+
+// (keel/sync is TypeScript in node_modules: Node loads it only through Vite)
+const { PeerSession } = (await runnerImport<typeof import('keel/sync/core')>('keel/sync/core')).module;
 
 /** A keyboard round started on another device (core edit, as that device would) */
 const started = (now: number) => addRound(EMPTY_DATA, { kind: 'keyboard', level: 4, questions: ROUND_A, progress: START }, now as UtcSeconds).data;
@@ -124,14 +129,16 @@ const fake = (page: Page) => page.evaluate(() => JSON.parse(JSON.stringify((wind
 /** Another device (a phone, or a PC that merges): its side of the sync with an in-memory store */
 class Phone {
 	working: ClavileData = EMPTY_DATA;
-	bases = new Map<string, StoredBase>();
-	session: PeerSession;
+	bases = new Map<string, StoredBase<ClavileData>>();
+	session: Session<ClavileData, ChangeSummary>;
 	errors: string[] = [];
 	/** Messages to the PC go one after the other (separate page calls could overtake each other) */
 	#chain: Promise<unknown> = Promise.resolve();
 
 	constructor(page: Page, conn: number, self: DeviceInfo = { id: PHONE_ID, name: 'My iPhone', kind: 'phone' }) {
 		this.session = new PeerSession({
+			format: syncFormat,
+			appName: 'Clavile',
 			self,
 			merger: self.kind === 'pc',
 			peerId: PC_ID,

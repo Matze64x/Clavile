@@ -7,6 +7,7 @@
  * carry deletions) keeps a merge base per device instead.
  */
 import { deepEqual } from './equal';
+import { FORMAT_VERSION, parseClavile, serializeClavile } from './format';
 import { byId, merge, type MergeResult } from './merge';
 import { TOPICS } from '../course/catalog';
 import { EMPTY_DATA, lessonKey, settingsOf, type ClavileData } from './model';
@@ -62,3 +63,20 @@ export function planImport(working: ClavileData, theirs: ClavileData): ImportPla
 	const result = merge(null, working, theirs);
 	return { merge: result, changes: summarizeChanges(working, result.data), next: result.data };
 }
+
+/**
+ * The data format as sync between devices needs it (keel/sync's `SyncFormat`; kept here, not in
+ * `lib/sync.ts`, so Node-side tests can build a `PeerSession` with it). The version is sent in
+ * `hello`: synced devices must have the same.
+ */
+export const syncFormat = {
+	version: FORMAT_VERSION,
+	parse: parseClavile,
+	serialize: serializeClavile,
+	merge: (base: ClavileData | null, ours: ClavileData, theirs: ClavileData) => {
+		const r = merge(base, ours, theirs);
+		return { data: r.data, conflicts: r.conflicts.rounds.length };
+	},
+	summarize: (before: ClavileData, after: ClavileData) => summarizeChanges(before, after),
+	total: totalChanges,
+};

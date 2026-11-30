@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Random } from './course/random';
 	import { untrack } from 'svelte';
-	import { addRound, courseStepAfter, currentRound, deleteRound, makeReview, nextCourseStep, nowUtcSeconds, type Id, type SyncReport } from './core';
+	import { addRound, courseStepAfter, currentRound, deleteRound, makeReview, nextCourseStep, nowUtcSeconds, syncFormat, type Id } from './core';
 	import { topicInfo, type TopicKind, type Level } from './course/catalog';
 	import type { CourseStep } from './course/plan';
 	import Plan from './lib/screens/Plan.svelte';
@@ -17,10 +17,8 @@
 	import SettingsDialog from './lib/SettingsDialog.svelte';
 	import GearIcon from './lib/ui/GearIcon.svelte';
 	import { Workspace, type ImportCandidate } from './lib/workspace.svelte';
-	import { DesktopSync } from './lib/sync/desktop-sync.svelte';
-	import SyncSwitch from './lib/sync/SyncSwitch.svelte';
-	import { SyncManager } from './lib/sync/manager.svelte';
-	import { PhoneSync } from './lib/sync/phone-sync.svelte';
+	import { SyncManager, SyncSwitch } from 'keel/sync';
+	import { makeSync, SYNC_NAMES } from './lib/sync';
 	import { settings } from './lib/settings.svelte';
 	import { updates } from './lib/updates.svelte';
 
@@ -72,21 +70,11 @@
 		clock.dayStart = workspace.data.preferences.dayStart;
 	});
 
-	/** What a sync brought in, e.g. "Synced with Desktop. Practice rounds: 1 added, 2 changed." */
-	function reportSync(report: SyncReport) {
-		const c = report.changes.rounds;
-		const counts = [c.added && `${c.added} added`, c.changed && `${c.changed} changed`, c.deleted && `${c.deleted} removed`].filter(Boolean);
-		const lines = counts.length ? [`Practice rounds: ${counts.join(', ')}.`] : [];
-		if (report.changes.settings) lines.push('Settings changed.');
-		if (report.changes.preferences) lines.push('Day and week start changed.');
-		if (report.changes.lessons) lines.push(`Lessons completed: ${report.changes.lessons}.`);
-		notices.info(`Synced with ${report.peer.name}. ${lines.join(' ')}`);
-	}
-	const sync = workspace.isDesktop ? new DesktopSync(workspace, reportSync) : new PhoneSync(workspace, reportSync);
+	const sync = makeSync(workspace);
 
 	// end-to-end tests reach the app and drive the sync through this (dev builds only; removed from
 	// production builds)
-	if (import.meta.env.DEV) Object.assign(window, { __clavileTest: { workspace, SyncManager, notices, sync } });
+	if (import.meta.env.DEV) Object.assign(window, { __clavileTest: { workspace, SyncManager, notices, sync, format: syncFormat, names: SYNC_NAMES } });
 	let loadError = $state<string | null>(null);
 	$effect(() => {
 		const stop = workspace

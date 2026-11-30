@@ -3,21 +3,8 @@
  * delivered in a controlled order (so edits can happen while a round is under way).
  */
 import { describe, expect, it } from 'vitest';
-import {
-	deleteRound,
-	EMPTY_DATA,
-	FORMAT_VERSION,
-	hashText,
-	PeerSession,
-	serializeClavile,
-	type ClavileData,
-	type DeviceInfo,
-	type StoredBase,
-	type SyncMessage,
-	type SyncReport,
-	type SyncStore,
-	type UtcSeconds,
-} from '../../src/core';
+import { hashText, PeerSession, type DeviceInfo, type StoredBase, type SyncMessage, type SyncReport, type SyncStore } from 'keel/sync/core';
+import { deleteRound, EMPTY_DATA, FORMAT_VERSION, serializeClavile, syncFormat, type ChangeSummary, type ClavileData, type UtcSeconds } from '../../src/core';
 import { canonicalString } from '../../src/core/equal';
 import { addNamed, findNamed, nameOf, randomData, randomEdit, rename } from './random-data';
 
@@ -25,10 +12,10 @@ let clock = 1_000_000;
 const now = () => clock++ as UtcSeconds;
 
 /** A device: its working copy and a base per peer, changed atomically like the app's storage */
-class Device implements SyncStore {
+class Device implements SyncStore<ClavileData> {
 	working: ClavileData;
-	bases = new Map<string, StoredBase>();
-	sessions: PeerSession[] = [];
+	bases = new Map<string, StoredBase<ClavileData>>();
+	sessions: PeerSession<ClavileData, ChangeSummary>[] = [];
 	readonly info: DeviceInfo;
 	/** Fails the next `transact` (like a storage error) */
 	failNext = false;
@@ -42,7 +29,7 @@ class Device implements SyncStore {
 		return this.working;
 	}
 
-	async transact<T>(peer: string, change: (working: ClavileData, base: StoredBase | null) => { working: ClavileData; base: StoredBase | null; value: T }) {
+	async transact<T>(peer: string, change: (working: ClavileData, base: StoredBase<ClavileData> | null) => { working: ClavileData; base: StoredBase<ClavileData> | null; value: T }) {
 		await Promise.resolve();
 		if (this.failNext) {
 			this.failNext = false;
@@ -78,9 +65,9 @@ class Device implements SyncStore {
 class Link {
 	readonly toA: SyncMessage[] = [];
 	readonly toB: SyncMessage[] = [];
-	readonly sessionA: PeerSession;
-	readonly sessionB: PeerSession;
-	readonly reports: SyncReport[] = [];
+	readonly sessionA: PeerSession<ClavileData, ChangeSummary>;
+	readonly sessionB: PeerSession<ClavileData, ChangeSummary>;
+	readonly reports: SyncReport<ChangeSummary>[] = [];
 	readonly errors: Error[] = [];
 
 	constructor(
@@ -92,6 +79,8 @@ class Link {
 		// (through JSON, like a real transport)
 		const copy = (m: SyncMessage) => JSON.parse(JSON.stringify(m)) as SyncMessage;
 		this.sessionA = new PeerSession({
+			format: syncFormat,
+			appName: 'Clavile',
 			self: a.info,
 			merger: aMerges,
 			store: a,
@@ -101,6 +90,8 @@ class Link {
 			onFailed: (e) => this.errors.push(e),
 		});
 		this.sessionB = new PeerSession({
+			format: syncFormat,
+			appName: 'Clavile',
 			self: b.info,
 			merger: !aMerges,
 			store: b,
@@ -429,8 +420,8 @@ describe('refusals', () => {
 		const toPc: SyncMessage[] = [];
 		const toPhone: SyncMessage[] = [];
 		const store = (d: Device) => d;
-		const pcSession = new PeerSession({ self: pc.info, merger: true, store: store(pc), peerId: 'phone', send: (m) => toPhone.push(m) });
-		const phoneSession = new PeerSession({ self: phone.info, merger: false, store: store(phone), peerId: 'pc', send: (m) => toPc.push(m) });
+		const pcSession = new PeerSession({ format: syncFormat, appName: 'Clavile', self: pc.info, merger: true, store: store(pc), peerId: 'phone', send: (m) => toPhone.push(m) });
+		const phoneSession = new PeerSession({ format: syncFormat, appName: 'Clavile', self: phone.info, merger: false, store: store(phone), peerId: 'pc', send: (m) => toPc.push(m) });
 		pcSession.start();
 		// the phone gets the PC's hello before its own start()
 		phoneSession.receive(toPhone.shift()!);

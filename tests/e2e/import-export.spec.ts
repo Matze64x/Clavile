@@ -2,7 +2,11 @@ import { expect, test, type Page } from '@playwright/test';
 import { answerCurrent, backToMenu, card, closeSettings, continueButton, done, fileAction, openCard, openSettings, openTopicSettings, prompt, shownRound, type TopicName, waitForApp } from './app';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { EMPTY_DATA, hashText, serializeClavile, serializeWithoutRounds } from '../../src/core';
+import { runnerImport } from 'vite';
+import { EMPTY_DATA, serializeClavile, serializeWithoutRounds } from '../../src/core';
+
+// (keel/sync is TypeScript in node_modules: Node loads it only through Vite)
+const { hashText } = (await runnerImport<typeof import('keel/sync/core')>('keel/sync/core')).module;
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/example.json', import.meta.url));
 const fixtureText = () => readFileSync(FIXTURE, 'utf8');
@@ -314,4 +318,21 @@ test('data stored under the literal keys (head, rounds, before import, a base) l
 	expect(after['clavile-workspace-v1']).toEqual({ withoutRounds: serializeWithoutRounds(EMPTY_DATA), fileName: null, revision: 6 });
 	await page.reload();
 	await expectEmpty(page);
+});
+
+// The same for sync (keel/sync, with Clavile's names): the phone's id and pairings, and when each
+// device last synced; a typo in the names would lose the pairings
+test('the phone’s pairings and last syncs load from their literal keys', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	const pcId = '00000000000000aa';
+	const pairing = { pcId, name: 'Seeded PC', token: 'b'.repeat(64), pairedAt: Date.now() - 86_400_000, ip: '192.168.1.20', port: 47750, ufrag: 'ufrag', pass: 'pass', fingerprint: 'c'.repeat(64) };
+	await store(page, { 'clavile-sync-v1': { device: { id: '0123456789abcdef', name: 'Seeded phone' }, pairings: [pairing] } });
+	await page.evaluate((pcId) => localStorage.setItem('clavile-last-synced-v1', JSON.stringify({ [pcId]: Date.now() - 3 * 3_600_000 })), pcId);
+	await page.reload();
+	await waitForApp(page);
+	const settings = await openSettings(page);
+	await expect(settings.getByText('Seeded PC')).toBeVisible();
+	await expect(settings).toContainText('synced 3 h ago');
+	await expect(settings.getByLabel('Name', { exact: true })).toHaveValue('Seeded phone');
 });
