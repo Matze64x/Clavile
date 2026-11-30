@@ -296,6 +296,8 @@ qualities → seventh qualities → scales and modes.
   day; practicing early doesn't stretch it. Review answers count for their levels too. When three
   or more levels are due, or one has waited twice its interval, the Course card offers the review
   first ("First a review"), before the next lesson.
+- **After a round**, the questions missed at the first try are listed with their explanations;
+  below the pass mark, a link leads back to the lesson that teaches the level.
 - **Play again** repeats a round's questions: good for practice, but only a new round counts for
   passing a level.
 - **Practice**: per topic, a round of 10 questions at a level you pick. Hints show the answer on

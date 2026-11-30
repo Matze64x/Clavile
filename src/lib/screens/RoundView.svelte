@@ -7,7 +7,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { hasPassed, levelRecord, pointsOf, settingsOf, updateRound, type Round, type RoundChanges } from '../../core';
-	import { isTeachingTopic, topicInfo, LABELS_SETTING, MISTAKES_SETTING } from '../../course/catalog';
+	import { isTeachingTopic, lessonDef, lessonForLevel, topicInfo, LABELS_SETTING, MISTAKES_SETTING } from '../../course/catalog';
 	import { PASS_MARK } from '../../course/plan';
 	import { isComplete, parseQuestions, rightFirstTime } from '../../course/quiz';
 	import type { KeyLabels } from '../../course/topic';
@@ -27,6 +27,7 @@
 		onnew,
 		onagain,
 		oncourse,
+		onlesson,
 	}: {
 		workspace: Workspace;
 		round: Round;
@@ -36,6 +37,8 @@
 		onagain: () => void;
 		/** On to the course's first step not done yet: offered once this level is passed (null: the course is done) */
 		oncourse: (() => void) | null;
+		/** Opens one of the round's topic's lessons (after a round below the pass mark: the one teaching its level) */
+		onlesson: (lesson: string) => void;
 	} = $props();
 
 	// a round's questions never change; the view is recreated for another round (keyed in App)
@@ -142,6 +145,21 @@
 				{onnew}
 				oncourse={review || passedBefore || (right >= PASS_MARK && !replay) ? oncourse : null}
 			/>
+			{#if right < questions.length}
+				{@const missed = questions.filter((_, i) => progress[i] === '-')}
+				<section class="missed-list" aria-label="Missed at the first try">
+					<h4>Missed at the first try</h4>
+					<ul>
+						{#each missed as q, i (i)}
+							<li><strong>{q.prompt}</strong> <span class="muted">{q.explain}</span></li>
+						{/each}
+					</ul>
+					{#if !review && right < PASS_MARK}
+						{@const lesson = lessonForLevel(initial.kind, initial.level)}
+						<button class="link" onclick={() => onlesson(lesson)}>Revisit the lesson “{lessonDef(initial.kind, lesson)!.title}” ›</button>
+					{/if}
+				</section>
+			{/if}
 		</div>
 	{:else}
 		{#key shown}
@@ -182,5 +200,30 @@
 	}
 	.solved {
 		margin-block: auto;
+		min-height: 0;
+		overflow-y: auto;
+	}
+	.missed-list {
+		margin-top: 1rem;
+	}
+	.missed-list h4 {
+		margin: 0 0 0.4rem;
+		font-size: 0.95rem;
+	}
+	.missed-list ul {
+		margin: 0;
+		padding-left: 1.1rem;
+		display: grid;
+		gap: 0.35rem;
+		font-size: 0.9rem;
+	}
+	.missed-list .link {
+		border: none;
+		background: none;
+		color: var(--accent);
+		font-weight: 600;
+		padding: 0;
+		min-height: var(--tap);
+		margin-top: 0.4rem;
 	}
 </style>

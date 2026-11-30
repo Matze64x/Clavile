@@ -292,6 +292,7 @@
 					onnew={() => newRound(shownRound.kind, shownRound.level)}
 					onagain={() => newRound(shownRound.kind, shownRound.level, shownRound.questions)}
 					oncourse={after ? () => takeStep(after) : null}
+					onlesson={(lesson) => takeStep({ type: 'lesson', kind: shownRound.kind, lesson })}
 				/>
 			{/key}
 		{:else if route.page === 'stats'}

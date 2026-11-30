@@ -80,7 +80,11 @@ test('a round that doesn’t pass its level says how many would', async ({ page 
 	for (let i = 3; i < 10; i++) await answerCurrent(page);
 	await expect(page.getByText('7 of 10 right at the first try (8 pass the level)')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Continue course' })).toHaveCount(0);
-	await page.getByRole('button', { name: 'Menu', exact: true }).click();
+	// the three missed, with why; and the way back to the lesson that teaches the level
+	await expect(page.getByRole('region', { name: 'Missed at the first try' }).getByRole('listitem')).toHaveCount(3);
+	await page.getByRole('button', { name: 'Revisit the lesson “White-key names” ›' }).click();
+	await expect(page.locator('strong', { hasText: 'White-key names' })).toBeVisible();
+	await page.getByRole('button', { name: 'Back to The keyboard' }).click();
 	await expect(page.getByRole('region', { name: 'Course' })).toContainText(/0 \/ \d+ steps/);
 });
 
