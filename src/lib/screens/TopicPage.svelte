@@ -13,7 +13,7 @@
 	let { data, kind, onexit, onstep }: { data: ClavileData; kind: TopicKind; onexit: () => void; onstep: (step: CourseStep) => void } = $props();
 
 	const info = $derived(topicInfo(kind));
-	const groups = $derived([{ heading: 'Lessons and practice', items: STEPS.filter((s) => s.kind === kind).map((s) => pathItem(s, false)) }]);
+	const groups = $derived([{ heading: 'Lessons and practice', items: STEPS.filter((s) => s.kind === kind).map((s) => pathItem(data, s, false)) }]);
 </script>
 
 <LearnPath title={info.name} intro={info.tagline} {groups} isDone={(id) => isDoneId(data, id)} {onexit} onitem={(id) => onstep(stepOfId(id))}>

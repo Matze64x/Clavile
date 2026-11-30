@@ -126,3 +126,19 @@ test('a topic’s settings change the key names on the piano', async ({ page }) 
 	await expect(pianoKey(page, 60)).toHaveText('C4');
 	await expect(pianoKey(page, 62)).toHaveText('D');
 });
+
+test('a level’s card shows the last rounds, and after two passed in a row suggests the next level', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	for (let n = 0; n < 2; n++) {
+		await startRound(page, 'The keyboard', 1);
+		for (let i = 0; i < 10; i++) await answerCurrent(page);
+		await page.getByRole('button', { name: 'Menu', exact: true }).click();
+	}
+	const keyboard = card(page, 'The keyboard');
+	await expect(keyboard).toContainText('Last rounds: 10/10 · 10/10');
+	await expect(keyboard).toContainText('✓ Passed');
+	await keyboard.getByRole('button', { name: 'Two passed in a row: try 2 points ›' }).click();
+	await expect(keyboard.getByRole('button', { name: 'Practice The keyboard, 2 points' })).toBeVisible();
+	await expect(keyboard).not.toContainText('Last rounds');
+});

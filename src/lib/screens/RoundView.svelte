@@ -6,7 +6,7 @@
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { hasPassed, pointsOf, settingsOf, updateRound, type Round, type RoundChanges } from '../../core';
+	import { hasPassed, levelRecord, pointsOf, settingsOf, updateRound, type Round, type RoundChanges } from '../../core';
 	import { topicInfo, LABELS_SETTING, MISTAKES_SETTING } from '../../course/catalog';
 	import { PASS_MARK } from '../../course/plan';
 	import { isComplete, parseQuestions, rightFirstTime } from '../../course/quiz';
@@ -48,6 +48,12 @@
 
 	/** This level was passed in an earlier round (so the course can go on whatever this one scores) */
 	const passedBefore = untrack(() => hasPassed(workspace.data, initial.kind, initial.level));
+
+	/** The next level up, once the last two rounds here passed (shown when this one is done) */
+	const readyFor = $derived.by(() => {
+		const higher = info.levels[info.levels.indexOf(initial.level) + 1];
+		return higher !== undefined && levelRecord(workspace.data, initial.kind, initial.level).ready ? higher : null;
+	});
 
 	let progress = $state(initial.progress);
 	/** The question shown: the next one to answer, or the one just answered until Next */
@@ -110,7 +116,7 @@
 		<div class="solved">
 			<RoundDonePanel
 				points={pointsOf(round)}
-				detail={`${right} of ${questions.length} right at the first try${right >= PASS_MARK ? ': level passed' : ` (${PASS_MARK} pass the level)`}`}
+				detail={`${right} of ${questions.length} right at the first try${right >= PASS_MARK ? ': level passed' : ` (${PASS_MARK} pass the level)`}.${right >= PASS_MARK && readyFor !== null ? ` Two in a row: ready for ${levelText(readyFor)}.` : ''}`}
 				{starting}
 				{onagain}
 				{onexit}

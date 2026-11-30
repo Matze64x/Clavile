@@ -11,7 +11,7 @@
 
 	let { data, onexit, onstep }: { data: ClavileData; onexit: () => void; onstep: (step: CourseStep) => void } = $props();
 
-	const groups = STAGES.map((stage, i) => ({ heading: `${i + 1} · ${stage.name}`, note: stage.goal, items: stage.steps.map((s) => pathItem(s, true)) }));
+	const groups = $derived(STAGES.map((stage, i) => ({ heading: `${i + 1} · ${stage.name}`, note: stage.goal, items: stage.steps.map((s) => pathItem(data, s, true)) })));
 </script>
 
 <LearnPath

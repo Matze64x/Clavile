@@ -1,5 +1,5 @@
 /** Course steps as the learning plan and the topic pages list them (`LearnPath`). */
-import { isStepDone, type ClavileData } from '../../core';
+import { isStepDone, levelRecord, type ClavileData } from '../../core';
 import { topicInfo, type TopicKind } from '../../course/catalog';
 import { courseLessonDef, type CourseStep } from '../../course/plan';
 import { levelText } from '../display';
@@ -21,14 +21,15 @@ export function practiceText(kind: TopicKind, level: number): string {
 	return info.levelTexts[info.levels.indexOf(level)]!;
 }
 
-/** A step in a list; `withTopic`: its topic's name too (the plan mixes topics) */
-export function pathItem(step: CourseStep, withTopic: boolean): PathItem {
+/** A step in a list; `withTopic`: its topic's name too (the plan mixes topics); practice says how the last round went */
+export function pathItem(data: ClavileData, step: CourseStep, withTopic: boolean): PathItem {
 	const topic = withTopic ? `${topicInfo(step.kind).name} · ` : '';
 	if (step.type === 'lesson') {
 		const def = courseLessonDef(step);
 		return { id: stepId(step), name: def.title, summary: `${topic}${def.summary}` };
 	}
-	return { id: stepId(step), name: `Practice: ${practiceText(step.kind, step.level)}`, summary: `${topic}${levelText(step.level)}`, practice: true };
+	const last = levelRecord(data, step.kind, step.level).recent[0];
+	return { id: stepId(step), name: `Practice: ${practiceText(step.kind, step.level)}`, summary: `${topic}${levelText(step.level)}${last === undefined ? '' : ` · last round ${last}/10`}`, practice: true };
 }
 
 export function isDoneId(data: ClavileData, id: string): boolean {

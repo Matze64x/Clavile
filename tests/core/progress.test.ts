@@ -1,6 +1,6 @@
 /** Where the player is in the course: lessons completed, levels passed. */
 import { describe, expect, it } from 'vitest';
-import { addRound, completeLesson, EMPTY_DATA, hasPassed, isPassed, nextCourseStep, stepsDone, updateRound, type ClavileData, type UtcSeconds } from '../../src/core';
+import { addRound, completeLesson, EMPTY_DATA, hasPassed, isPassed, levelRecord, nextCourseStep, stepsDone, updateRound, type ClavileData, type UtcSeconds } from '../../src/core';
 import { topicInfo } from '../../src/course/catalog';
 
 const T = 1_800_000_000 as UtcSeconds;
@@ -8,8 +8,10 @@ const T = 1_800_000_000 as UtcSeconds;
 /** The data with a finished keyboard round at 1 point, `progress` its answers */
 function withRound(data: ClavileData, progress: string): ClavileData {
 	const { questions } = topicInfo('keyboard').generate(1, 7);
-	const added = addRound(data, { kind: 'keyboard', level: 1, questions, progress: '' }, T);
-	return updateRound(added.data, added.id, { progress, finished: T }, T);
+	// (each one finished a minute after the one before)
+	const at = (T + 60 * data.rounds.length) as UtcSeconds;
+	const added = addRound(data, { kind: 'keyboard', level: 1, questions, progress: '' }, at);
+	return updateRound(added.data, added.id, { progress, finished: at }, at);
 }
 
 describe('course progress', () => {
@@ -33,5 +35,18 @@ describe('course progress', () => {
 		data = withRound(data, '+++++++++-');
 		expect(nextCourseStep(data)).toEqual({ type: 'lesson', kind: 'keyboard', lesson: 'octaves' });
 		expect(stepsDone(data)).toBe(3);
+	});
+});
+
+describe('level record', () => {
+	it('shows the last rounds, newest first, and is ready after two passed in a row', () => {
+		let data = withRound(EMPTY_DATA, '+++++-----');
+		expect(levelRecord(data, 'keyboard', 1)).toEqual({ recent: [5], passed: false, ready: false });
+		data = withRound(data, '+++++++++-');
+		expect(levelRecord(data, 'keyboard', 1)).toEqual({ recent: [9, 5], passed: true, ready: false });
+		data = withRound(data, '++++++++--');
+		data = withRound(data, '++++++++++');
+		expect(levelRecord(data, 'keyboard', 1)).toEqual({ recent: [10, 8, 9], passed: true, ready: true });
+		expect(levelRecord(data, 'keyboard', 2)).toEqual({ recent: [], passed: false, ready: false });
 	});
 });

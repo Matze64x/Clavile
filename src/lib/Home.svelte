@@ -6,7 +6,7 @@
 	waiting to be continued.
 -->
 <script lang="ts">
-	import { currentRound, isLessonDone, nextCourseStep, statistics, stepsDone, type Round } from '../core';
+	import { currentRound, isLessonDone, levelRecord, nextCourseStep, statistics, stepsDone, type Round } from '../core';
 	import { clock } from './clock.svelte';
 	import { ALL_LEVELS, TOPICS, randomChoice, type TopicKind, type Level } from '../course/catalog';
 	import { courseLessonDef, PASS_MARK, STEPS, type CourseStep } from '../course/plan';
@@ -188,6 +188,8 @@
 				{@const learned = info.lessons.filter((l) => isLessonDone(workspace.data, info.kind, l)).length}
 				{@const solved = solvedText(info.kind)}
 				{@const level = levelOf(info.kind, info.levels)}
+				{@const record = levelRecord(workspace.data, info.kind, level)}
+				{@const higher = info.levels[info.levels.indexOf(level) + 1]}
 				<div class="body" id={`card-${info.kind}`}>
 					<p class="muted">{info.tagline}</p>
 					{#if current}
@@ -200,6 +202,15 @@
 						</button>
 					</div>
 					<p class="level-text muted">{info.levelTexts[info.levels.indexOf(level)]}</p>
+					{#if record.recent.length}
+						<p class="record">
+							<span class="muted" title="Right at the first try, newest first">Last rounds: {record.recent.map((r) => `${r}/10`).join(' · ')}</span>
+							{#if record.passed}<span class="passed">✓ Passed</span>{/if}
+						</p>
+					{/if}
+					{#if record.ready && higher !== undefined}
+						<button class="link ready" onclick={() => choose(info.kind, higher)}>Two passed in a row: try {levelText(higher)} ›</button>
+					{/if}
 					<div class="foot">
 						<button class="link" onclick={() => onlearn(info.kind)}>Lessons · {learned} / {info.lessons.length}</button>
 						<span class="end">
@@ -270,6 +281,22 @@
 	.level-text {
 		font-size: 0.85rem;
 		margin-top: -0.3rem;
+	}
+	.record {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 0.75rem;
+		font-size: 0.85rem;
+		margin: -0.4rem 0 0;
+	}
+	.passed {
+		color: var(--positive);
+		font-weight: 600;
+	}
+	.ready {
+		justify-self: start;
+		font-size: 0.9rem;
+		margin-top: -0.4rem;
 	}
 	.summary {
 		display: flex;

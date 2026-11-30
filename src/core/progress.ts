@@ -36,3 +36,19 @@ export function nextCourseStep(data: ClavileData): CourseStep | null {
 export function courseStepAfter(data: ClavileData, step: CourseStep): CourseStep | null {
 	return nextStepAfter(step, (s) => isStepDone(data, s));
 }
+
+/** How a level has gone: what the player has shown they master */
+export interface LevelRecord {
+	/** Right at the first try in the last finished rounds at this level, newest first (up to 3) */
+	readonly recent: readonly number[];
+	/** A round at this level was passed (the course's practice step is done) */
+	readonly passed: boolean;
+	/** The last two rounds both passed: time for the next level */
+	readonly ready: boolean;
+}
+
+export function levelRecord(data: ClavileData, kind: TopicKind, level: Level): LevelRecord {
+	const finished = data.rounds.filter((r) => r.kind === kind && r.level === level && r.finished !== null).sort((a, b) => b.finished! - a.finished! || (a.id < b.id ? 1 : -1));
+	const recent = finished.slice(0, 3).map((r) => rightFirstTime(r.progress));
+	return { recent, passed: finished.some(isPassed), ready: recent.length >= 2 && recent[0]! >= PASS_MARK && recent[1]! >= PASS_MARK };
+}
