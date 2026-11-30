@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { backToMenu, continueButton, fileAction, openCard, startRound, waitForApp } from './app';
 import { fileURLToPath } from 'node:url';
 
-const PUBLISHED = 'http://localhost:5298/Clavile/';
+const PUBLISHED = 'http://localhost:5441/Clavile/';
 const FIXTURE = fileURLToPath(new URL('../fixtures/example.json', import.meta.url));
 
 /**
