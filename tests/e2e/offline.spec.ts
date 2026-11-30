@@ -1,9 +1,13 @@
-/** The build exactly as published on GitHub Pages (below /Clavile/), see playwright.config.ts. */
+/** The build exactly as published on GitHub Pages (below /Clavile/), see Keel's e2eConfig. */
 import { expect, test, type Page } from '@playwright/test';
+import { e2eUrls } from 'keel/test/playwright';
 import { backToMenu, continueButton, fileAction, openCard, startRound, waitForApp } from './app';
 import { fileURLToPath } from 'node:url';
 
-const PUBLISHED = 'http://localhost:5441/Clavile/';
+/** The published build's address (Keel's config) */
+let PUBLISHED = '';
+// (Playwright requires the first argument destructured: `{}`, not `_`)
+test.beforeEach(({}, testInfo) => void (PUBLISHED = e2eUrls(testInfo).published));
 const FIXTURE = fileURLToPath(new URL('../fixtures/example.json', import.meta.url));
 
 /**
