@@ -154,7 +154,7 @@ export const READING: TopicDef = {
 			pages: [
 				{
 					text: [
-						'A sharp, flat or natural is written **before** the note, on the same line or space. It lasts until the next **bar line** (the vertical line between bars), and only for that line or space, not other octaves.',
+						'A sharp, flat or natural is written **before** the note, on the same line or space. It lasts until the next **bar line** (the vertical line between measures), and only for that line or space, not other octaves.',
 					],
 					staff: { clef: 'treble', notes: [['F#4'], ['Bb4']] },
 					range: [60, 83],

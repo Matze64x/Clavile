@@ -43,7 +43,7 @@ test('the installed app works offline, with its data', async ({ page, context })
 	await openCard(page, 'Scales');
 	await expect(continueButton(page, 'Scales')).toHaveText('Continue · 2 points');
 
-	// practising offline: an answer is kept (the fixture's round had two)
+	// practicing offline: an answer is kept (the fixture's round had two)
 	await continueButton(page, 'Scales').click();
 	await expect(page.getByText('3 / 10')).toBeVisible();
 	await playHintedScale(page);

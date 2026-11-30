@@ -210,7 +210,7 @@ export const EAR: TopicDef = {
 			summary: 'Major, minor, Dorian …',
 			pages: [
 				{
-					text: ['Listen for the 3rd (major or minor) first, then for the colour: harmonic minor’s step and a half near the top, Dorian’s bright 6th, Mixolydian’s low 7th, Lydian’s high 4th.'],
+					text: ['Listen for the 3rd (major or minor) first, then for the color: harmonic minor’s step and a half near the top, Dorian’s bright 6th, Mixolydian’s low 7th, Lydian’s high 4th.'],
 					sound: melody(scaleKeys(spellKey(62), 'dorian')!),
 					range: [60, 83],
 				},

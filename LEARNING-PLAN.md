@@ -5,7 +5,7 @@ chord on the keyboard. Everything is learned **on the keys**: each lesson explai
 small touch piano (and a staff where reading matters), then asks you to play or name it yourself.
 Each topic also has a **practice drill** with levels; a round is 10 questions. Harder levels are
 worth more points (1–6), roughly the minutes a round takes, so points measure how much you've
-practised.
+practiced.
 
 The plan has four stages. Topics are taught in the order below, and ear training runs alongside
 from stage 2 on, so what you see and play also becomes what you hear.
@@ -21,7 +21,7 @@ from stage 2 on, so what you see and play also becomes what you hear.
 progressions without thinking about it; you can name any interval or chord you see or hear; and you
 know *why* chords pull where they do. That covers the core of a first-year college harmony course
 (diatonic and common chromatic harmony, inversion figures, non-chord tones), but not counterpoint,
-composition, C clefs, figured-bass realisation, ornaments, musical terms (dynamics, tempo,
+composition, C clefs, figured-bass realization, ornaments, musical terms (dynamics, tempo,
 articulation) or form beyond the phrase.
 
 ---
@@ -81,19 +81,19 @@ with accidentals. Answer by playing the exact key.
    before. In most music the quarter note is one beat.
 2. **Dots, ties and rests** — A dot adds half of the note's value (dotted half = 3 beats); a tie
    joins two notes into one longer sound; rests are silences of the same lengths.
-3. **Time signatures** — In simple meters the top number says how many beats a bar has and the
+3. **Time signatures** — In simple meters the top number says how many beats a measure has and the
    bottom which note value is the beat (4 = quarter, 2 = half, 8 = eighth): 4/4, 3/4, 2/4, 2/2
-   (cut time), 3/8. A bar must add up exactly. Counting: "1 & 2 & …"; eighths are beamed by beat.
+   (cut time), 3/8. A measure must add up exactly. Counting: "1 & 2 & …"; eighths are beamed by beat.
 4. **Simple and compound meter** — In 6/8, 9/8 and 12/8 the beat is a dotted quarter, split in
    three (compound): 6/8 has 2 beats, not 6. In simple meters beats split in two. Duple,
    triple, quadruple = 2, 3 or 4 beats.
-5. **Triplets, upbeats and syncopation** — A triplet fits three notes in the time of two. A piece
-   may start with an incomplete bar (upbeat, *anacrusis*). Syncopation puts the accent off the
+5. **Triplets, pickups and syncopation** — A triplet fits three notes in the time of two. A piece
+   may start with an incomplete measure (a *pickup*, or *anacrusis*). Syncopation puts the accent off the
    beat.
 
 **Drill — Counting** (1–5 points): how many beats a note is worth → with dots and rests → which note
-completes the bar → classify time signatures (simple/compound, duple/triple/quadruple) → triplets
-and upbeats.
+completes the measure → classify time signatures (simple/compound, duple/triple/quadruple) → triplets
+and pickups.
 
 ---
 
@@ -145,7 +145,7 @@ fifteen major keys, spelled → natural minors → harmonic and melodic minors �
    rests on, and whether the minor key's raised 7th (G♯ in A minor) appears.
 
 **Drill — Key signatures** (1–4 points): how many sharps/flats a major key has → name the major
-key from a signature → minor keys → relative, parallel and neighbouring keys on the circle.
+key from a signature → minor keys → relative, parallel and neighboring keys on the circle.
 
 ### Ear training 1–2 (`ear`, lessons 1–2): high and low; steps and leaps (see Ear training below).
 
@@ -226,7 +226,7 @@ add9.
 7. **Common progressions and voice leading** — I–IV–V–I, ii–V–I, I–V–vi–IV, vi–ii–V–I. On the piano,
    pick the inversion that moves each finger the least: shared notes stay, the rest step.
 8. **Non-chord tones** — Melody notes outside the chord: passing notes (step between chord notes),
-   neighbour notes (step away and back), suspensions (held over, then resolved down by step),
+   neighbor notes (step away and back), suspensions (held over, then resolved down by step),
    appoggiaturas (leapt to, resolved by step).
 9. **Secondary dominants** — Any major or minor chord of the key can get its own dominant: V/V in
    C is D (or D7), which leads to G. The accidental is the borrowed leading note (F♯ → G). Its
@@ -246,11 +246,11 @@ major and minor → name a chord's numeral in a key → seventh chords, inversio
 
 1. **The modes** — The white keys from each letter give seven modes: Ionian (C), Dorian (D),
    Phrygian (E), Lydian (F), Mixolydian (G), Aeolian (A), Locrian (B).
-2. **Mode colours** — Lydian and Mixolydian are major with one change: Lydian a raised (♯)4th,
+2. **Mode colors** — Lydian and Mixolydian are major with one change: Lydian a raised (♯)4th,
    Mixolydian a lowered (♭)7th. The others compare with natural minor: Dorian has a raised
    (major) 6th, Phrygian a lowered 2nd, Locrian a lowered 2nd and 5th.
 3. **Modes on any note** — Find the parent major scale (D Dorian → C major) or alter major/minor
-   by the mode's colour note (D Lydian = D major with G♯).
+   by the mode's color note (D Lydian = D major with G♯).
 4. **Pentatonic scales** — Five notes without half steps: major pentatonic 1 2 3 5 6, minor
    pentatonic 1 ♭3 4 5 ♭7. The black keys alone are G♭ major / E♭ minor pentatonic.
 5. **Blues** — The blues scale is the minor pentatonic plus ♭5. The 12-bar blues:
@@ -259,7 +259,7 @@ major and minor → name a chord's numeral in a key → seventh chords, inversio
    and half), chromatic (all twelve).
 
 **Drill — Modes** (1–5 points): name the mode of a white-key scale → parent major of a mode
-(and back) → play a mode on any note → identify a mode by its colour note → play pentatonic,
+(and back) → play a mode on any note → identify a mode by its color note → play pentatonic,
 blues and whole-tone scales.
 
 ### Topic: Ear training (`ear`, alongside stages 2–4)

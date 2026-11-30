@@ -1,4 +1,4 @@
-/** Topic 9: modes and more scales — the seven modes, their colours, pentatonic, blues, symmetric scales. */
+/** Topic 9: modes and more scales — the seven modes, their colors, pentatonic, blues, symmetric scales. */
 import { below, iv } from '../../music/intervals';
 import { midiOf, n, noteName, spellingName, type Note } from '../../music/notes';
 import { MODES, SCALES, scaleNotes, type Mode, type ScaleType } from '../../music/scales';
@@ -10,7 +10,7 @@ import type { TopicDef } from '../topic';
 const WHITE_TONIC: Record<Mode, string> = { ionian: 'C4', dorian: 'D4', phrygian: 'E4', lydian: 'F4', mixolydian: 'G4', aeolian: 'A4', locrian: 'B3' };
 
 /** What makes each mode sound like itself */
-const COLOUR: Record<Mode, string> = {
+const COLOR: Record<Mode, string> = {
 	ionian: 'the major scale itself',
 	dorian: 'natural minor with a raised (major) 6th',
 	phrygian: 'natural minor with a lowered 2nd',
@@ -35,7 +35,7 @@ function playScale(tonic: Note, type: ScaleType, why: string): Question | null {
 }
 
 function playMode(tonic: Note, mode: Mode): Question | null {
-	return playScale(tonic, mode, COLOUR[mode]);
+	return playScale(tonic, mode, COLOR[mode]);
 }
 
 function whiteModeQuestion(mode: Mode, random: Random): Question {
@@ -45,7 +45,7 @@ function whiteModeQuestion(mode: Mode, random: Random): Question {
 	return choose(`The white keys from ${spellingName(tonic)} to ${spellingName(tonic)}: which mode is it?`, right, distractors(random, right, MODES.map(modeName), 3), {
 		marks: notes.map(midiOf),
 		sound: melody(notes.map(midiOf)),
-		explain: `White keys from ${spellingName(tonic)}: ${right} (${COLOUR[mode]}).`,
+		explain: `White keys from ${spellingName(tonic)}: ${right} (${COLOR[mode]}).`,
 	}, random);
 }
 
@@ -61,16 +61,16 @@ function parentQuestion(tonic: Note, mode: Mode, random: Random): Question | nul
 	}, random);
 }
 
-function colourQuestion(mode: Mode, random: Random): Question {
+function colorQuestion(mode: Mode, random: Random): Question {
 	const right = modeName(mode);
-	return choose(`Which mode is ${COLOUR[mode]}?`, right, distractors(random, right, MODES.filter((m) => m !== 'ionian' && m !== 'aeolian').map(modeName), 3), {
-		explain: `${right}: ${COLOUR[mode]}.`,
+	return choose(`Which mode is ${COLOR[mode]}?`, right, distractors(random, right, MODES.filter((m) => m !== 'ionian' && m !== 'aeolian').map(modeName), 3), {
+		explain: `${right}: ${COLOR[mode]}.`,
 		noPiano: true,
 	}, random);
 }
 
 const TONICS = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'Bb3', 'Eb4'].map(n);
-const COLOUR_MODES: readonly Mode[] = ['dorian', 'phrygian', 'lydian', 'mixolydian', 'locrian'];
+const COLOR_MODES: readonly Mode[] = ['dorian', 'phrygian', 'lydian', 'mixolydian', 'locrian'];
 
 
 const fixed = (tonic: string, mode: Mode) => playMode(n(tonic), mode)!;
@@ -99,14 +99,15 @@ export const MODES_TOPIC: TopicDef = {
 			],
 		},
 		{
+			// (stored with completed lessons: stays as first written)
 			id: 'colours',
-			title: 'Mode colours',
+			title: 'Mode colors',
 			summary: 'One note makes the difference',
 			pages: [
 				{
 					text: [
 						'Compare each mode with major or natural minor on the same tonic. **Lydian** = major with a **raised 4th**; **Mixolydian** = major with a **lowered 7th**.',
-						'**Dorian** = natural minor with a **raised 6th**; **Phrygian** = natural minor with a **lowered 2nd**; **Locrian** = natural minor with a **lowered 2nd and 5th**. That one note is the mode’s colour.',
+						'**Dorian** = natural minor with a **raised 6th**; **Phrygian** = natural minor with a **lowered 2nd**; **Locrian** = natural minor with a **lowered 2nd and 5th**. That one note is the mode’s color.',
 					],
 					noPiano: true,
 				},
@@ -117,12 +118,12 @@ export const MODES_TOPIC: TopicDef = {
 		{
 			id: 'any-note',
 			title: 'Modes on any note',
-			summary: 'Parent scale, or colour note',
+			summary: 'Parent scale, or color note',
 			pages: [
 				{
 					text: [
 						'Two ways to build a mode on any note. **Parent scale**: Dorian starts on degree 2 of a major scale, so **E Dorian** uses the notes of **D major** (E F♯ G A B C♯ D).',
-						'**Colour note**: start from major or minor and change one note: **D Lydian** = D major with **G♯** instead of G.',
+						'**Color note**: start from major or minor and change one note: **D Lydian** = D major with **G♯** instead of G.',
 					],
 					marks: scaleNotes(n('D4'), 'lydian')!.map(midiOf),
 					range: [60, 83],
@@ -163,7 +164,7 @@ export const MODES_TOPIC: TopicDef = {
 					range: [60, 83],
 				},
 				{ text: [], task: playScale(n('C4'), 'blues', 'minor pentatonic plus ♭5')! },
-				{ text: [], task: choose('In a 12-bar blues in G, which chord is bar 5?', 'C7', ['G7', 'D7', 'F7'], { explain: 'Bars 5–6 are IV7: in G, C7.', noPiano: true }) },
+				{ text: [], task: choose('In a 12-bar blues in G, which chord is in measure 5?', 'C7', ['G7', 'D7', 'F7'], { explain: 'Measures 5–6 are IV7: in G, C7.', noPiano: true }) },
 			],
 		},
 		{
@@ -186,9 +187,9 @@ export const MODES_TOPIC: TopicDef = {
 	],
 	levels: [
 		{ points: 1, text: 'Name the white-key modes' },
-		{ points: 2, text: 'Parent scales and colours' },
+		{ points: 2, text: 'Parent scales and colors' },
 		{ points: 3, text: 'Play a mode on any note' },
-		{ points: 4, text: 'Modes by their colour note' },
+		{ points: 4, text: 'Modes by their color note' },
 		{ points: 5, text: 'Pentatonic, blues, whole-tone' },
 	],
 	drill: (rank, random) => DRILLS[rank - 1]!(random),
@@ -203,18 +204,18 @@ const OTHER: readonly [ScaleType, string][] = [
 
 const DRILLS: readonly ((random: Random) => Question[])[] = [
 	(random) => rounds(random, MODES, ROUND_LENGTH, (m) => whiteModeQuestion(m, random)),
-	(random) => rounds(random, COLOUR_MODES, ROUND_LENGTH, (m, i) => (i % 2 ? colourQuestion(m, random) : retry(() => parentQuestion(random.pick(TONICS), m, random)))),
-	(random) => rounds(random, COLOUR_MODES, ROUND_LENGTH, (m) => retry(() => playMode(random.pick(TONICS), m))),
+	(random) => rounds(random, COLOR_MODES, ROUND_LENGTH, (m, i) => (i % 2 ? colorQuestion(m, random) : retry(() => parentQuestion(random.pick(TONICS), m, random)))),
+	(random) => rounds(random, COLOR_MODES, ROUND_LENGTH, (m) => retry(() => playMode(random.pick(TONICS), m))),
 	(random) =>
-		rounds(random, COLOUR_MODES, ROUND_LENGTH, (m, i) => {
-			if (i % 2) return colourQuestion(m, random);
+		rounds(random, COLOR_MODES, ROUND_LENGTH, (m, i) => {
+			if (i % 2) return colorQuestion(m, random);
 			const tonic = random.pick(TONICS);
 			const notes = scaleNotes(tonic, m)!;
 			const right = `${spellingName(tonic)} ${modeName(m)}`;
-			return choose('Which mode is this?', right, distractors(random, right, COLOUR_MODES.map((x) => `${spellingName(tonic)} ${modeName(x)}`), 3), {
+			return choose('Which mode is this?', right, distractors(random, right, COLOR_MODES.map((x) => `${spellingName(tonic)} ${modeName(x)}`), 3), {
 				staff: { clef: 'treble', notes: notes.map((x) => [noteName(x, 'ascii')]) },
 				sound: melody(notes.map(midiOf)),
-				explain: `${spelled(notes)}: ${COLOUR[m]}.`,
+				explain: `${spelled(notes)}: ${COLOR[m]}.`,
 				noPiano: true,
 			}, random);
 		}),

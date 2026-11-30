@@ -85,13 +85,13 @@ describe('file format', () => {
 	it('still loads data written for another catalog: unknown lessons and settings are dropped, new settings get defaults', () => {
 		const text = serializeClavile(completeLesson(setSetting(addNamed(EMPTY_DATA, 'x', T), 'scales', 'labels', 'none', T), 'keyboard', 'steps', T))
 			.replace('"lesson": "steps"', '"lesson": "gone-lesson"')
-			.replace('{"labels": "none", "mistakes": "retry"}', '{"labels": "none", "colour": "red"}');
+			.replace('{"labels": "none", "mistakes": "retry"}', '{"labels": "none", "color": "red"}');
 		const parsed = parseClavile(text);
 		expect(parsed.ok).toBe(true);
 		if (!parsed.ok) return;
 		expect(parsed.data.lessons).toEqual([]);
 		expect(settingsOf(parsed.data, 'scales')).toEqual({ mistakes: 'retry', labels: 'none' });
-		expect(parsed.warnings.map((w) => w.path).sort()).toEqual(['lessons[0].lesson', 'settings[0].values.colour']);
+		expect(parsed.warnings.map((w) => w.path).sort()).toEqual(['lessons[0].lesson', 'settings[0].values.color']);
 	});
 
 	it('reports problems with their location', () => {

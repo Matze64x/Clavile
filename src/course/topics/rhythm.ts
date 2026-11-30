@@ -43,13 +43,13 @@ const ITEMS: readonly RhythmItem[] = [
 
 const RESTS: readonly RhythmItem[] = (['whole', 'half', 'quarter', 'eighth'] as const).map((value) => ({ value, rest: true }));
 
-/** A bar of 4/4 or 3/4 missing its last note: which value completes it? */
+/** A measure of 4/4 or 3/4 missing its last note: which value completes it? */
 function completeBar(random: Random): Question {
 	const time = random.pick([{ top: 4, bottom: 4 }, { top: 3, bottom: 4 }] as const);
-	const bar = time.top * 8;
-	const missing = random.pick(ITEMS.filter((i) => lengthOf(i) <= bar - 4 && i.value !== 'sixteenth'));
+	const measure = time.top * 8;
+	const missing = random.pick(ITEMS.filter((i) => lengthOf(i) <= measure - 4 && i.value !== 'sixteenth'));
 	const items: RhythmItem[] = [];
-	let left = bar - lengthOf(missing);
+	let left = measure - lengthOf(missing);
 	while (left > 0) {
 		const fits = ITEMS.filter((i) => lengthOf(i) <= left && i.value !== 'sixteenth' && lengthOf(i) >= 4);
 		const item = random.pick(fits);
@@ -58,10 +58,10 @@ function completeBar(random: Random): Question {
 	}
 	const right = valueName(missing).replace(' note', '');
 	const wrong = ITEMS.filter((i) => lengthOf(i) !== lengthOf(missing)).map((i) => valueName(i).replace(' note', ''));
-	return choose(`Which note completes this bar of ${time.top}/${time.bottom}?`, right, random.shuffle(wrong).slice(0, 3), {
+	return choose(`Which note completes this measure of ${time.top}/${time.bottom}?`, right, random.shuffle(wrong).slice(0, 3), {
 		rhythm: { time: [time.top, time.bottom], items },
 		noPiano: true,
-		explain: `A bar of ${time.top}/${time.bottom} holds ${time.top} quarter-note beats; the notes shown add up to ${beatsText((bar - lengthOf(missing)) / 8)}, so ${beatsText(lengthOf(missing) / 8)} ${lengthOf(missing) <= 8 ? 'beat is' : 'beats are'} missing: ${withArticle(right)}.`,
+		explain: `A measure of ${time.top}/${time.bottom} holds ${time.top} quarter-note beats; the notes shown add up to ${beatsText((measure - lengthOf(missing)) / 8)}, so ${beatsText(lengthOf(missing) / 8)} ${lengthOf(missing) <= 8 ? 'beat is' : 'beats are'} missing: ${withArticle(right)}.`,
 	}, random);
 }
 
@@ -80,7 +80,7 @@ function meterQuestion(time: TimeSignature, random: Random): Question {
 
 export const RHYTHM: TopicDef = {
 	name: 'Rhythm',
-	tagline: 'How long notes last, and how beats make bars.',
+	tagline: 'How long notes last, and how beats make measures.',
 	labels: 'c',
 	lessons: [
 		{
@@ -123,23 +123,23 @@ export const RHYTHM: TopicDef = {
 		{
 			id: 'time-signatures',
 			title: 'Time signatures',
-			summary: 'Beats per bar, and which note is the beat',
+			summary: 'Beats per measure, and which note is the beat',
 			pages: [
 				{
 					text: [
-						'Music is divided into **bars** (measures) by bar lines. The **time signature** at the start says what a bar holds. In **simple** meters the top number is the number of **beats per bar** and the bottom number the **note value of a beat**: 4 = quarter, 2 = half, 8 = eighth.',
-						'**4/4**: four quarter-note beats (counted "1 & 2 & 3 & 4 &"). **3/4**: three, like a waltz. **2/2** ("cut time"): two half-note beats. Every bar must add up exactly. (In printed music, eighth notes within a beat are usually joined by **beams** instead of separate flags.)',
+						'Music is divided into **measures** by **bar lines**. The **time signature** at the start says what a measure holds. In **simple** meters the top number is the number of **beats per measure** and the bottom number the **note value of a beat**: 4 = quarter, 2 = half, 8 = eighth.',
+						'**4/4**: four quarter-note beats (counted "1 & 2 & 3 & 4 &"). **3/4**: three, like a waltz. **2/2** ("cut time"): two half-note beats. Every measure must add up exactly. (In printed music, eighth notes within a beat are usually joined by **beams** instead of separate flags.)',
 					],
 					rhythm: { time: [3, 4], items: [{ value: 'half' }, { value: 'quarter' }] },
 					noPiano: true,
 				},
 				{
 					text: [],
-					task: chooseInOrder('How many quarter-note beats does a bar of 3/4 hold?', ['2', '3', '4', '6'], '3', { noPiano: true, explain: 'The top number: 3 beats; the bottom 4 says each is a quarter note.' }),
+					task: chooseInOrder('How many quarter-note beats does a measure of 3/4 hold?', ['2', '3', '4', '6'], '3', { noPiano: true, explain: 'The top number: 3 beats; the bottom 4 says each is a quarter note.' }),
 				},
 				{
 					text: [],
-					task: chooseInOrder('In 2/2, which note is one beat?', ['quarter note', 'half note', 'whole note'], 'half note', { noPiano: true, explain: 'The bottom number 2 means a half note is the beat: two half-note beats per bar.' }),
+					task: chooseInOrder('In 2/2, which note is one beat?', ['quarter note', 'half note', 'whole note'], 'half note', { noPiano: true, explain: 'The bottom number 2 means a half note is the beat: two half-note beats per measure.' }),
 				},
 				{ text: ['Now find the missing note.'], task: completeBarFixed() },
 			],
@@ -153,45 +153,45 @@ export const RHYTHM: TopicDef = {
 					text: [
 						'In **simple** meters each beat splits in **two** (a quarter into two eighths). In **compound** meters each beat splits in **three**: the beat is a **dotted** note.',
 						'**6/8** has **two** beats, each a dotted quarter (three eighths): ONE-two-three FOUR-five-six. 9/8 has three beats, 12/8 four.',
-						'Meters are also named by their beats per bar: **duple** (2), **triple** (3), **quadruple** (4). So 6/8 is compound duple, 3/4 simple triple.',
+						'Meters are also named by their beats per measure: **duple** (2), **triple** (3), **quadruple** (4). So 6/8 is compound duple, 3/4 simple triple.',
 					],
 					rhythm: { time: [6, 8], items: [{ value: 'quarter', dotted: true }, { value: 'quarter', dotted: true }] },
 					noPiano: true,
 				},
-				{ text: [], task: chooseInOrder('How many beats does a bar of 6/8 have?', ['2', '3', '6'], '2', { noPiano: true, explain: '6/8 is compound: six eighths grouped in two dotted-quarter beats.' }) },
+				{ text: [], task: chooseInOrder('How many beats does a measure of 6/8 have?', ['2', '3', '6'], '2', { noPiano: true, explain: '6/8 is compound: six eighths grouped in two dotted-quarter beats.' }) },
 				{ text: [], task: chooseInOrder('What kind of meter is 9/8?', ['simple triple', 'compound triple', 'compound duple'], 'compound triple', { noPiano: true, explain: 'Nine eighths in three groups of three: three dotted-quarter beats, compound triple.' }) },
 			],
 		},
 		{
 			id: 'triplets',
-			title: 'Triplets, upbeats and syncopation',
+			title: 'Triplets, pickups and syncopation',
 			summary: 'Three in the time of two; starting before the beat',
 			pages: [
 				{
 					text: [
 						'A **triplet** fits **three notes in the time of two**: three triplet eighths, marked with a 3, fill one quarter-note beat.',
-						'A piece may start with an incomplete bar, an **upbeat** (anacrusis): the missing beats are taken from the last bar.',
+						'A piece may start with an incomplete measure, a **pickup** (anacrusis): the missing beats are taken from the last measure.',
 						'**Syncopation** puts accents **off the beat**: on the "&", or on notes held across a beat.',
 					],
 					noPiano: true,
 				},
 				{ text: [], task: chooseInOrder('How many triplet eighths fill one quarter-note beat?', ['2', '3', '4'], '3', { noPiano: true, explain: 'A triplet puts three notes in the time of two: three triplet eighths = two normal eighths = one quarter.' }) },
-				{ text: [], task: chooseInOrder('A piece in 4/4 starts with a one-beat upbeat. How many beats does its last bar have?', ['1', '3', '4'], '3', { noPiano: true, explain: 'The upbeat borrows its beat from the last bar: 4 − 1 = 3 beats.' }) },
+				{ text: [], task: chooseInOrder('A piece in 4/4 starts with a one-beat pickup. How many beats does its last measure have?', ['1', '3', '4'], '3', { noPiano: true, explain: 'The pickup borrows its beat from the last measure: 4 − 1 = 3 beats.' }) },
 			],
 		},
 	],
 	levels: [
 		{ points: 1, text: 'Note values in beats' },
 		{ points: 2, text: 'Dots and rests' },
-		{ points: 3, text: 'Complete the bar' },
+		{ points: 3, text: 'Complete the measure' },
 		{ points: 4, text: 'Simple and compound meters' },
-		{ points: 5, text: 'Mixed, with triplets and upbeats' },
+		{ points: 5, text: 'Mixed, with triplets and pickups' },
 	],
 	drill: (rank, random) => DRILLS[rank - 1]!(random),
 };
 
 function completeBarFixed(): Question {
-	return choose('Which note completes this bar of 4/4?', 'half', ['quarter', 'whole', 'dotted half'], {
+	return choose('Which note completes this measure of 4/4?', 'half', ['quarter', 'whole', 'dotted half'], {
 		rhythm: { time: [4, 4], items: [{ value: 'quarter' }, { value: 'quarter' }] },
 		noPiano: true,
 		explain: 'Two quarter notes are 2 beats; 4/4 needs 4: a half note (2 beats) completes it.',
@@ -205,9 +205,9 @@ const TRIPLETS: readonly ((random: Random) => Question)[] = [
 		const up = random.pick([1, 2]);
 		const time = random.pick([3, 4]);
 		const right = String(time - up);
-		return chooseInOrder(`A piece in ${time}/4 starts with a ${up}-beat upbeat. How many beats does its last bar have?`, ['1', '2', '3', '4'].filter((o) => Number(o) <= time), right, {
+		return chooseInOrder(`A piece in ${time}/4 starts with a ${up}-beat pickup. How many beats does its last measure have?`, ['1', '2', '3', '4'].filter((o) => Number(o) <= time), right, {
 			noPiano: true,
-			explain: `The upbeat takes its beats from the last bar: ${time} − ${up} = ${right}.`,
+			explain: `The pickup takes its beats from the last measure: ${time} − ${up} = ${right}.`,
 		});
 	},
 	() =>

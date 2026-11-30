@@ -26,7 +26,7 @@ export function bassClef(x: number, y: number): string {
 	return [`M${p(-6, 1)}`, `C${p(-8, -8)} ${p(4, -12)} ${p(9, -5)}`, `C${p(14, 3)} ${p(6, 16)} ${p(-8, 24)}`].join(' ');
 }
 
-/** A sharp, flat, natural or double sign centred at (x, y) */
+/** A sharp, flat, natural or double sign centered at (x, y) */
 export function accidentalPath(acc: Accidental, x: number, y: number): { thin: string; thick: string } {
 	const p = (dx: number, dy: number) => `${x + dx},${y + dy}`;
 	switch (acc) {

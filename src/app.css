@@ -2,8 +2,8 @@
    first in main.ts; --tap is set there) */
 
 :root {
-	/* Clavile's colours, from its icon (2026-11-30): black and rich gold (the brush ensō's #e6bd5c),
-	   greys tinted warm toward the gold. Light mode uses a deep gold, so white text on it and gold
+	/* Clavile's colors, from its icon (2026-11-30): black and rich gold (the brush ensō's #e6bd5c),
+	   grays tinted warm toward the gold. Light mode uses a deep gold, so white text on it and gold
 	   text on white stay readable (5.4:1). */
 	--bg: #f7f5ef;
 	--surface: #ffffff;

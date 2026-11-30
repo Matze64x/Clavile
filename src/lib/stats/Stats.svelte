@@ -1,7 +1,7 @@
 <!--
 	Statistics: how much one has trained. Points (by difficulty, `TopicInfo.points`) today, this week
 	and in total, the streak of days with points, points per day for the last four weeks, and the
-	rounds practised per topic and level.
+	rounds practiced per topic and level.
 -->
 <script lang="ts">
 	import { dateParts, statistics, weekday, type CivilDate, type ClavileData } from '../../core';
@@ -17,7 +17,7 @@
 	/** "Mon 23 Nov" */
 	const dayLabel = (day: CivilDate) => {
 		const { year, month, day: d } = dateParts(day);
-		return new Date(year, month - 1, d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+		return new Date(year, month - 1, d).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' });
 	};
 	/** The day tapped in the chart (today until one is) */
 	let chosen = $state<CivilDate | null>(null);
@@ -56,7 +56,7 @@
 			{#each stats.recent as d (d.day)}
 				<button class="col" class:chosen={d.day === shown.day} aria-label={`${dayLabel(d.day)}: ${plural(d.points, 'point')}`} aria-pressed={d.day === shown.day} onclick={() => (chosen = d.day)}>
 					<span class="barline" class:today={d.day === clock.today} style={`height: ${(d.points / max) * 100}%`}></span>
-					<!-- (only each week's first day is labelled, with its day of the month: more wouldn't fit on a phone) -->
+					<!-- (only each week's first day is labeled, with its day of the month: more wouldn't fit on a phone) -->
 					<span class="day">{weekday(d.day) === data.preferences.weekStart ? dateParts(d.day).day : ''}</span>
 				</button>
 			{/each}

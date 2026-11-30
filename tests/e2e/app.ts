@@ -66,7 +66,7 @@ export const prompt = (page: Page) => page.locator('.prompt');
 export async function startRound(page: Page, topic: TopicName, n = 1, tap = false) {
 	await openCard(page, topic);
 	await chooseLevel(card(page, topic), n);
-	const button = page.getByRole('button', { name: `Practise ${topic}, ${points(n)}` });
+	const button = page.getByRole('button', { name: `Practice ${topic}, ${points(n)}` });
 	await (tap ? button.tap() : button.click());
 	await expect(prompt(page)).toBeVisible();
 }

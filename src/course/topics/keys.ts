@@ -163,7 +163,7 @@ export const KEYS: TopicDef = {
 		{ points: 1, text: 'Signatures of major keys' },
 		{ points: 2, text: 'Name the major key' },
 		{ points: 3, text: 'Minor keys too' },
-		{ points: 4, text: 'Relative, parallel, neighbours' },
+		{ points: 4, text: 'Relative, parallel, neighbors' },
 	],
 	drill: (rank, random) => DRILLS[rank - 1]!(random),
 };

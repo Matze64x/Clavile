@@ -158,7 +158,7 @@ export const HARMONY: TopicDef = {
 					range: [60, 83],
 				},
 				{ text: [], task: choose('Which chord has dominant function?', 'V', ['IV', 'ii', 'vi'], { explain: 'V holds the leading note (B in C major), which pulls to the tonic.', noPiano: true }) },
-				{ text: [], task: choose('Which chord is a predominant?', 'ii', ['I', 'V', 'vii°'], { explain: 'ii (like IV) leads away from the tonic towards V.', noPiano: true }) },
+				{ text: [], task: choose('Which chord is a predominant?', 'ii', ['I', 'V', 'vii°'], { explain: 'ii (like IV) leads away from the tonic toward V.', noPiano: true }) },
 			],
 		},
 		{
@@ -234,18 +234,18 @@ export const HARMONY: TopicDef = {
 		{
 			id: 'non-chord-tones',
 			title: 'Non-chord tones',
-			summary: 'Passing, neighbour, suspension, appoggiatura',
+			summary: 'Passing, neighbor, suspension, appoggiatura',
 			pages: [
 				{
 					text: [
-						'Melodies use notes outside the chord. A **passing note** steps between two chord notes (C D E over C major: D passes). A **neighbour note** steps away and back (E F E).',
+						'Melodies use notes outside the chord. A **passing note** steps between two chord notes (C D E over C major: D passes). A **neighbor note** steps away and back (E F E).',
 						'A **suspension** holds a note over into the next chord, where it clashes, then **resolves down by step**. An **appoggiatura** is **leapt to** on the beat, then resolves by step.',
 					],
 					staff: { clef: 'treble', notes: [['C4'], ['D4'], ['E4']] },
 					range: [60, 83],
 				},
-				{ text: [], task: choose('Over a C major chord the tune goes E F E. What is the F?', 'a neighbour note', ['a passing note', 'a suspension', 'a chord note'], { explain: 'It steps away from E and comes back: a neighbour note.', noPiano: true }) },
-				{ text: [], task: choose('A note is held into the next chord, clashes, then falls a step. That is …', 'a suspension', ['an appoggiatura', 'a passing note', 'a neighbour note'], { explain: 'Held over (prepared), dissonant, resolved down by step: a suspension.', noPiano: true }) },
+				{ text: [], task: choose('Over a C major chord the tune goes E F E. What is the F?', 'a neighbor note', ['a passing note', 'a suspension', 'a chord note'], { explain: 'It steps away from E and comes back: a neighbor note.', noPiano: true }) },
+				{ text: [], task: choose('A note is held into the next chord, clashes, then falls a step. That is …', 'a suspension', ['an appoggiatura', 'a passing note', 'a neighbor note'], { explain: 'Held over (prepared), dissonant, resolved down by step: a suspension.', noPiano: true }) },
 			],
 		},
 		{
@@ -273,7 +273,7 @@ export const HARMONY: TopicDef = {
 			pages: [
 				{
 					text: [
-						'A major key can **borrow** chords from its **parallel minor**: in C major, **iv** (Fm), **♭VI** (A♭), **♭VII** (B♭), **♭III** (E♭). They add colour and melancholy.',
+						'A major key can **borrow** chords from its **parallel minor**: in C major, **iv** (Fm), **♭VI** (A♭), **♭VII** (B♭), **♭III** (E♭). They add color and melancholy.',
 						'**Modulation** moves to a new key for longer, often through a **pivot chord** that belongs to both keys (in C → G: Am is vi in C and ii in G), and is confirmed by the new key’s **V–I** (D–G).',
 					],
 					marks: [65, 68, 72],

@@ -174,7 +174,7 @@ test('import with a preview, and export where the user chooses', async ({ page }
 	expect(await answersIn(page, '/home/user/export.json')).toBe(3);
 });
 
-test('a cancelled dialog changes nothing', async ({ page }) => {
+test('a canceled dialog changes nothing', async ({ page }) => {
 	await onFake(page, 'fake.dialogPath = null');
 	await fileAction(page, 'Import');
 	await fileAction(page, 'Export');

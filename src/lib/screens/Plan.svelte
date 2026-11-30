@@ -29,7 +29,7 @@
 
 <LearnPath
 	title="Learning plan"
-	intro="From your first key to fluent harmony: four stages, each lesson a few minutes on the piano. Practise each topic on the menu along the way."
+	intro="From your first key to fluent harmony: four stages, each lesson a few minutes on the piano. Practice each topic on the menu along the way."
 	{groups}
 	{isDone}
 	{onexit}

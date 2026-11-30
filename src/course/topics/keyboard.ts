@@ -128,7 +128,7 @@ export const KEYBOARD: TopicDef = {
 				{
 					text: [
 						'A **half step** (or semitone) is the distance from one key to the very next key, black or white. A **whole step** (whole tone) is two half steps: skip one key.',
-						'Between **E and F** and between **B and C** there is no black key: those white keys are a half step apart. All other neighbouring white keys are a whole step apart.',
+						'Between **E and F** and between **B and C** there is no black key: those white keys are a half step apart. All other neighboring white keys are a whole step apart.',
 					],
 					marks: [64, 65, 71, 72],
 					range: [60, 83],

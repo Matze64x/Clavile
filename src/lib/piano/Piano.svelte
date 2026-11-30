@@ -69,7 +69,7 @@
 		return labels === 'all' ? (letter ?? null) : null;
 	}
 
-	/** Where a black key sits: centred on the line between the white keys around it */
+	/** Where a black key sits: centered on the line between the white keys around it */
 	function blackLeft(key: Midi): number {
 		const before = whites.filter((w) => w < key).length;
 		return (before / whites.length) * 100;
@@ -155,7 +155,7 @@
 	.black.down {
 		background: var(--key-black-down);
 	}
-	/* marks: a coloured key face, so they read on white and black keys alike */
+	/* marks: a colored key face, so they read on white and black keys alike */
 	.white.mark,
 	.black.mark {
 		background: var(--key-mark);

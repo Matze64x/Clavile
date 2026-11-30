@@ -1,6 +1,6 @@
 /**
  * Rhythm: note values and time signatures. Durations are counted in 32nd notes (a quarter is 8,
- * a dotted eighth 6). Triplets aren't modelled: their lessons ask about them in words.
+ * a dotted eighth 6). Triplets aren't modeled: their lessons ask about them in words.
  */
 
 export type NoteValue = 'whole' | 'half' | 'quarter' | 'eighth' | 'sixteenth';

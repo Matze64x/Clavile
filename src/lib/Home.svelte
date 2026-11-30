@@ -117,7 +117,7 @@
 		onnew(kind, level);
 	}
 
-	/** "12 rounds" practised (hints aren't counted against anyone: using them is the player's choice) */
+	/** "12 rounds" practiced (hints aren't counted against anyone: using them is the player's choice) */
 	function solvedText(kind: TopicKind): string | null {
 		const solved = workspace.data.rounds.filter((g) => g.kind === kind && g.finished !== null).length;
 		return solved ? `${solved} ${solved === 1 ? 'round' : 'rounds'}` : null;
@@ -140,7 +140,7 @@
 				<span class="sub">{TOPICS.find((g) => g.kind === upNext.kind)!.name} · {def.summary}</span>
 			</button>
 		{:else}
-			<p>Every lesson done. Keep practising: the higher levels make it stick.</p>
+			<p>Every lesson done. Keep practicing: the higher levels make it stick.</p>
 		{/if}
 		<button class="link" onclick={onplan}>Learning plan ›</button>
 	</section>
@@ -161,7 +161,7 @@
 				<p class="muted">A round from any topic, at the points you pick: the more points, the harder.</p>
 				<div class="new">
 					<LevelWheel levels={ALL_LEVELS} value={levelOf('random', ALL_LEVELS)} label="Points for mixed practice" onchange={(l) => choose('random', l)} />
-					<button class="primary play" aria-label="Practise" title="Practise a random topic" disabled={starting !== null} onclick={playRandom}>{#if starting && rolled}…{:else}<PlayIcon />{/if}</button>
+					<button class="primary play" aria-label="Practice" title="Practice a random topic" disabled={starting !== null} onclick={playRandom}>{#if starting && rolled}…{:else}<PlayIcon />{/if}</button>
 				</div>
 			</div>
 		{/if}
@@ -188,8 +188,8 @@
 					{/if}
 					<div class="new">
 						<LevelWheel levels={info.levels} value={level} label={`${info.name} practice level`} onchange={(l) => choose(info.kind, l)} />
-						<button disabled={starting !== null} aria-label={`Practise ${info.name}, ${levelText(level)}`} onclick={() => playLevel(info.kind, level)}>
-							{starting?.kind === info.kind && !rolled ? '…' : 'Practise'}
+						<button disabled={starting !== null} aria-label={`Practice ${info.name}, ${levelText(level)}`} onclick={() => playLevel(info.kind, level)}>
+							{starting?.kind === info.kind && !rolled ? '…' : 'Practice'}
 						</button>
 					</div>
 					<p class="level-text muted">{info.levelTexts[info.levels.indexOf(level)]}</p>

@@ -29,7 +29,7 @@ export interface PlacedNote {
 	readonly accidentalX: number;
 	/** y of each ledger line it needs */
 	readonly ledgers: readonly number[];
-	/** Pushed right, beside a neighbour a step away in the same chord */
+	/** Pushed right, beside a neighbor a step away in the same chord */
 	readonly shifted: boolean;
 }
 

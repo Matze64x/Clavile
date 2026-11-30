@@ -116,7 +116,7 @@ test('two devices sync new rounds, answers, topic settings and replaced rounds b
 	await expect.poll(() => rounds(phone.page)).toEqual(combined);
 	await expect(phone.page.getByRole('status')).toContainText('Synced with pc-1');
 
-	// an answer on the phone reaches the PC; then the PC watches while the phone practises
+	// an answer on the phone reaches the PC; then the PC watches while the phone practices
 	await answerCurrent(phone.page);
 	await openCard(pc.page, 'The keyboard');
 	await continueButton(pc.page, 'The keyboard').click();
