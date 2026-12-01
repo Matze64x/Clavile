@@ -5,20 +5,20 @@
 <script lang="ts">
 	import type { Song } from '../../core';
 	import { measureCount } from '../../songs/song';
-	import PageBar from '../ui/PageBar.svelte';
 	import PlayIcon from '../ui/PlayIcon.svelte';
 	import { songTitle } from './display';
 
-	let { songs, busy, onexit, onplay, onedit, onnew, onexample }: { songs: readonly Song[]; busy: boolean; onexit: () => void; onplay: (song: Song) => void; onedit: (song: Song) => void; onnew: () => void; onexample: () => void } = $props();
+	let { songs, busy, onplay, onedit, onnew, onexample }: { songs: readonly Song[]; busy: boolean; onplay: (song: Song) => void; onedit: (song: Song) => void; onnew: () => void; onexample: () => void } = $props();
 
 	// the latest edited first: the song being learned is on top
 	const sorted = $derived([...songs].sort((a, b) => b.edited - a.edited));
 </script>
 
 <div class="page">
-	<PageBar title="Songs" backLabel="Back to the menu" onback={onexit}>
+	<div class="head">
+		<h2>Songs</h2>
 		<button class="primary" disabled={busy} onclick={onnew}>New song</button>
-	</PageBar>
+	</div>
 	{#if !songs.length}
 		<div class="empty">
 			<p>Write down a song in the note editor, then play along with it at your own speed, a few measures at a time if you like.</p>
@@ -47,9 +47,20 @@
 	.page {
 		max-width: 44rem;
 		margin: 0 auto;
-		padding: 0.5rem max(0.75rem, env(safe-area-inset-left)) 2rem;
+		padding: 1rem max(1rem, env(safe-area-inset-left)) 2rem;
 		display: grid;
 		gap: 1rem;
+	}
+	.head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		min-height: var(--tap);
+	}
+	h2 {
+		margin: 0;
+		font-size: 1.3rem;
 	}
 	.empty {
 		display: grid;

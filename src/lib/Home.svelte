@@ -1,6 +1,6 @@
 <!--
 	The menu: the course (progress, its next step: a lesson or practicing one, the learning plan), the
-	statistics and the songs, then mixed
+	statistics, then mixed
 	practice at the points picked, then each topic with its round to continue, a new round at the
 	level picked on its wheel, its lessons and settings. The cards are folded to their icon and name
 	(as in Cogito: a clean menu); a tap opens one (and folds the others), a marker shows a round
@@ -29,7 +29,6 @@
 		onstep,
 		onplan,
 		onstats,
-		onsongs,
 	}: {
 		workspace: Workspace;
 		/** The round being prepared, if any */
@@ -41,7 +40,6 @@
 		onstep: (step: CourseStep) => void;
 		onplan: () => void;
 		onstats: () => void;
-		onsongs: () => void;
 	} = $props();
 
 	const courseDone = $derived(stepsDone(workspace.data));
@@ -185,11 +183,6 @@
 		<span><b>{stats.today}</b> {stats.today === 1 ? 'point' : 'points'} today</span>
 		<span class="muted">{stats.streak > 1 ? `${stats.streak} days in a row · ` : ''}{stats.week} this week</span>
 		<span class="go">Statistics ›</span>
-	</button>
-	<button class="summary songs" onclick={onsongs}>
-		<span><b>{workspace.data.songs.length}</b> {workspace.data.songs.length === 1 ? 'song' : 'songs'}</span>
-		<span class="muted">Write songs down and play along</span>
-		<span class="go">Songs ›</span>
 	</button>
 	<section class="card" class:open={open === 'random'} aria-label="Mixed practice">
 		<div class="head">

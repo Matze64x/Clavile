@@ -15,7 +15,7 @@ async function songs(page: Page): Promise<{ title: string; tempo: number; notes:
 async function openSongs(page: Page) {
 	await page.goto('/');
 	await waitForApp(page);
-	await page.getByRole('button', { name: /Songs ›/ }).click();
+	await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Songs' }).click();
 	await expect(page).toHaveURL(/#\/songs$/);
 }
 
@@ -90,7 +90,8 @@ test('notes entered from the piano are saved; undo, title, deleting the song wit
 	await page.getByRole('button', { name: 'Back to the songs' }).click();
 	await expect(page.getByRole('button', { name: 'Play along with Arpeggio' })).toContainText('4/4 · ♩ = 72 · 1 measure · 4 notes');
 	await page.getByRole('button', { name: 'Edit Arpeggio' }).click();
-	await page.getByRole('button', { name: 'Delete this song' }).click();
+	await page.getByRole('button', { name: 'More', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Delete this song…' }).click();
 	await page.getByRole('dialog', { name: 'Delete this song?' }).getByRole('button', { name: 'Delete' }).click();
 	await expect(page).toHaveURL(/#\/songs$/);
 	await expect.poll(async () => (await songs(page)).length).toBe(0);

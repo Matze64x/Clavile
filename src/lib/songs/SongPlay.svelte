@@ -19,7 +19,7 @@
 	import { songTitle } from './display';
 	import { keyLayout, shownRange } from './keys';
 	import { loadPrefs, savePrefs } from './play-prefs';
-	import { positionText, SongPlayer } from './player.svelte';
+	import { MAX_SPEED, MIN_SPEED, positionText, SongPlayer } from './player.svelte';
 
 	let { song, onexit, onedit }: { song: Song; onexit: () => void; onedit: () => void } = $props();
 
@@ -108,12 +108,12 @@
 		</button>
 		<span class="position" aria-label="Measure and beat">{player.tick < 0 ? 'Count-in' : positionText(player.tick, song.meter)}</span>
 		<div class="speed" role="group" aria-label="Speed">
-			<button class="square" aria-label="Slower" onclick={() => player.setSpeed(player.speed - 0.05)} disabled={player.speed <= 0.25}>−</button>
+			<button class="square" aria-label="Slower" onclick={() => player.setSpeed(player.speed - 0.05)} disabled={player.speed <= MIN_SPEED}>−</button>
 			<button class="value" title="Back to 100 %" onclick={() => player.setSpeed(1)}>
 				<b>{Math.round(player.speed * 100)} %</b>
 				<span class="muted">♩ = {Math.round(song.tempo * player.speed)}</span>
 			</button>
-			<button class="square" aria-label="Faster" onclick={() => player.setSpeed(player.speed + 0.05)} disabled={player.speed >= 1.5}>+</button>
+			<button class="square" aria-label="Faster" onclick={() => player.setSpeed(player.speed + 0.05)} disabled={player.speed >= MAX_SPEED}>+</button>
 		</div>
 		<button class="toggle" aria-pressed={player.loop !== null} onclick={toggleLoop}>Loop</button>
 		<button class="square" aria-label="Options" title="Options" onclick={() => (optionsOpen = true)}><GearIcon /></button>

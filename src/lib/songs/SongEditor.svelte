@@ -45,6 +45,29 @@
 	let color = $state(0);
 	let chord = $state(false);
 	let pxPerTick = $state(64 / PPQ);
+	/** The ⋯ menu is open */
+	let menuOpen = $state(false);
+
+	/** The menu closes on a click outside it or Escape */
+	function closeOutside(menu: HTMLElement) {
+		const onDown = (e: PointerEvent) => {
+			if (!menu.parentElement!.contains(e.target as Node)) menuOpen = false;
+		};
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key !== 'Escape') return;
+			e.preventDefault();
+			e.stopPropagation();
+			menuOpen = false;
+		};
+		document.addEventListener('pointerdown', onDown, true);
+		document.addEventListener('keydown', onKey, true);
+		(menu.querySelector('button') as HTMLElement | null)?.focus();
+		return () => {
+			document.removeEventListener('pointerdown', onDown, true);
+			document.removeEventListener('keydown', onKey, true);
+		};
+	}
+
 	/** The delete question is open */
 	let confirmDelete = $state(false);
 	/** The song is being deleted: nothing more to save */
@@ -391,9 +414,16 @@
 			<button class="square" aria-label="Zoom out" title="Zoom out (Ctrl+−, Ctrl+wheel)" onclick={() => roll.zoom(0.8)}>−</button>
 			<button class="square" aria-label="Zoom in" title="Zoom in (Ctrl+=, Ctrl+wheel)" onclick={() => roll.zoom(1.25)}>+</button>
 			{#if !touchFirst}<button class="square" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" onclick={() => (shortcuts.helpOpen = true)}>?</button>{/if}
-			<button class="square" aria-label="Delete this song" title="Delete this song" onclick={() => (confirmDelete = true)}>
-				<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></svg>
-			</button>
+			<div class="menu-anchor">
+				<button class="square" aria-label="More" title="More" aria-haspopup="menu" aria-expanded={menuOpen} onclick={() => (menuOpen = !menuOpen)}>
+					<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></svg>
+				</button>
+				{#if menuOpen}
+					<div class="menu" role="menu" {@attach closeOutside}>
+						<button role="menuitem" class="danger-text" onclick={() => ((menuOpen = false), (confirmDelete = true))}>Delete this song…</button>
+					</div>
+				{/if}
+			</div>
 		</div>
 	</div>
 
@@ -549,6 +579,37 @@
 		justify-content: flex-end;
 		gap: 0.5rem;
 		margin-top: 1rem;
+	}
+	.menu-anchor {
+		position: relative;
+	}
+	.menu {
+		position: absolute;
+		right: 0;
+		top: calc(100% + 0.3rem);
+		z-index: 5;
+		min-width: 12rem;
+		display: grid;
+		padding: 0.3rem;
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-radius: 0.5rem;
+		box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+	}
+	.menu button {
+		border: none;
+		background: none;
+		text-align: left;
+		padding: 0.5rem 0.75rem;
+		border-radius: 0.35rem;
+	}
+	@media (hover: hover) {
+		.menu button:hover {
+			background: var(--accent-soft);
+		}
+	}
+	.danger-text {
+		color: var(--negative);
 	}
 	.danger {
 		background: var(--negative);

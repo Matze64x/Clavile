@@ -32,6 +32,8 @@
 	const route = $derived(router.route);
 	$effect(() => router.start());
 	const go = (hash: string) => router.go(hash);
+	/** The header's tabs: learning (the course, topics, statistics) and the songs */
+	const section = $derived(route.page === 'songs' || route.page === 'song' ? 'songs' : 'learn');
 
 	/**
 	 * Where a lesson's ‹ leads: the page it was opened from (the menu, the learning plan or its
@@ -288,8 +290,12 @@
 
 <header bind:offsetHeight={headerHeight}>
 	<div class="title">
-		<h1><a href="#/" onclick={(e) => (e.preventDefault(), router.home())}><img class="logo" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />Clavile</a></h1>
+		<h1><a href="#/" onclick={(e) => (e.preventDefault(), router.home())}><img class="logo" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" /><span class="name">Clavile</span></a></h1>
 	</div>
+	<nav aria-label="Sections">
+		<button class="tab" aria-current={section === 'learn' ? 'page' : undefined} onclick={() => section !== 'learn' && router.home()}>Learn</button>
+		<button class="tab" aria-current={section === 'songs' ? 'page' : undefined} onclick={() => route.page !== 'songs' && go('#/songs')}>Songs</button>
+	</nav>
 	<div class="tools">
 		<SyncSwitch {sync} />
 		<button class="tab icon" aria-label="Settings" title="Settings" onclick={() => (settingsOpen = true)}>
@@ -326,7 +332,7 @@
 				{/if}
 			{/key}
 		{:else if route.page === 'songs'}
-			<SongsPage songs={workspace.data.songs} busy={busy} onexit={() => router.back('')} onplay={(s) => go(`#/song/${s.id}`)} onedit={(s) => go(`#/song/${s.id}/edit`)} onnew={() => newSong(false)} onexample={() => newSong(true)} />
+			<SongsPage songs={workspace.data.songs} busy={busy} onplay={(s) => go(`#/song/${s.id}`)} onedit={(s) => go(`#/song/${s.id}/edit`)} onnew={() => newSong(false)} onexample={() => newSong(true)} />
 		{:else if route.page === 'stats'}
 			<Stats data={workspace.data} onexit={() => router.back('')} />
 		{:else if route.page === 'plan'}
@@ -341,7 +347,7 @@
 				<LessonView {workspace} {kind} {lesson} onexit={() => router.back(lessonFrom ?? `#/learn/${kind}`)} onnext={next ? { label: next.type === 'lesson' ? 'Next lesson' : next.kind === kind ? 'Practice it' : 'Practice', go: () => takeStep(next) } : null} />
 			{/key}
 		{:else}
-			<Home {workspace} {starting} onplay={(g) => go(`#/round/${g.id}`)} onnew={newRound} onlearn={(kind) => go(`#/learn/${kind}`)} onstep={takeStep} onplan={() => go('#/plan')} onstats={() => go('#/stats')} onsongs={() => go('#/songs')} />
+			<Home {workspace} {starting} onplay={(g) => go(`#/round/${g.id}`)} onnew={newRound} onlearn={(kind) => go(`#/learn/${kind}`)} onstep={takeStep} onplan={() => go('#/plan')} onstats={() => go('#/stats')} />
 		{/if}
 	{/if}
 </main>
@@ -409,8 +415,8 @@
 		position: sticky;
 		top: 0;
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		grid-template-areas: 'title tools';
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		grid-template-areas: 'title nav tools';
 		column-gap: 1.25rem;
 		gap: 0.5rem;
 		align-items: center;
@@ -443,6 +449,34 @@
 		display: flex;
 		align-items: center;
 		gap: 0.55rem;
+	}
+	nav {
+		grid-area: nav;
+		display: flex;
+		gap: 0.25rem;
+	}
+	nav .tab {
+		padding: 0.4rem 0.75rem;
+	}
+	.tab[aria-current='page'] {
+		color: var(--text);
+		background: var(--accent-soft);
+		font-weight: 600;
+	}
+	/* phones: the logo stands for the name, so the tabs fit beside it */
+	@media (max-width: 30rem) {
+		.name {
+			display: none;
+		}
+		header {
+			column-gap: 0.5rem;
+		}
+		nav {
+			gap: 0.1rem;
+		}
+		nav .tab {
+			padding: 0.4rem 0.45rem;
+		}
 	}
 	.tools {
 		grid-area: tools;

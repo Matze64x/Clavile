@@ -14,6 +14,9 @@ import type { TimeSignature } from '../../music/rhythm';
 import { piano } from '../audio';
 
 const LOOKAHEAD = 0.2;
+/** The speeds offered, as parts of the song's tempo (down to a crawl, to work out a hard spot) */
+export const MIN_SPEED = 0.05;
+export const MAX_SPEED = 1.5;
 const TIMER_MS = 25;
 
 export interface PlayableSong {
@@ -39,7 +42,7 @@ export class SongPlayer {
 	/** The position (ticks; negative during a count-in), updated per animation frame while playing */
 	tick = $state(0);
 	playing = $state(false);
-	/** 0.25 – 1.5 of the song's tempo */
+	/** MIN_SPEED – MAX_SPEED of the song's tempo */
 	speed = $state(1);
 	/** Count one measure in before playing */
 	countIn = $state(true);
@@ -159,7 +162,7 @@ export class SongPlayer {
 	setSpeed(speed: number): void {
 		const now = this.#now();
 		const at = this.playing ? this.tickAt(now) : 0;
-		this.speed = Math.round(Math.max(0.25, Math.min(1.5, speed)) * 100) / 100;
+		this.speed = Math.round(Math.max(MIN_SPEED, Math.min(MAX_SPEED, speed)) * 100) / 100;
 		if (this.playing) this.#reanchor(at);
 	}
 
