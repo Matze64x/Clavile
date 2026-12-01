@@ -11,6 +11,7 @@
 	import type { CourseStep } from './course/plan';
 	import Plan from './lib/screens/Plan.svelte';
 	import { errorMessage, NoticeMessage, Notices, notices, ShortcutHelp, shortcuts } from 'keel/ui';
+	import { log } from 'keel/log';
 	import Stats from './lib/stats/Stats.svelte';
 	import { router } from './lib/router.svelte';
 	import LessonView from './lib/screens/LessonView.svelte';
@@ -81,7 +82,7 @@
 
 	// end-to-end tests reach the app and drive the sync through this (dev builds only; removed from
 	// production builds)
-	if (import.meta.env.DEV) Object.assign(window, { __clavileTest: { workspace, SyncManager, notices, sync, format: syncFormat, names: SYNC_NAMES } });
+	if (import.meta.env.DEV) Object.assign(window, { __clavileTest: { log, workspace, SyncManager, notices, sync, format: syncFormat, names: SYNC_NAMES } });
 	let loadError = $state<string | null>(null);
 	$effect(() => {
 		const stop = workspace

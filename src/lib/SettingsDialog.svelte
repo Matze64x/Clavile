@@ -5,7 +5,8 @@
 -->
 <script lang="ts">
 	import { DAY_STARTS, setPreferences, type Preferences } from '../core';
-	import { attempt, Modal, Segmented } from 'keel/ui';
+	import { attempt, Modal, notices, Segmented } from 'keel/ui';
+	import { log } from 'keel/log';
 	import { dataLocation, isDesktop } from 'keel/desktop';
 	import { files } from './desktop';
 	import { settings } from './settings.svelte';
@@ -162,6 +163,11 @@
 				</div>
 			{/if}
 		{/if}
+		<div class="row">
+			<!-- (copy() right in the tap, no await before it: Safari allows the clipboard only then) -->
+			<button type="button" onclick={async () => ((await log.copy()) ? notices.info('Log copied. Paste it into a message.') : notices.error('Can’t copy the log here.'))}>Copy log</button>
+		</div>
+		<p class="muted note">What the app did lately (syncing, updates), to paste into a message when something didn’t work. Holds none of your data.</p>
 		<div class="buttons"><button type="button" class="primary" onclick={onclose}>Done</button></div>
 	</div>
 </Modal>
