@@ -2,7 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import {
 	addRound,
+	addSong,
 	deleteRound,
+	deleteSong,
+	updateSong,
 	EMPTY_DATA,
 	merge,
 	parseClavile,
@@ -110,10 +113,60 @@ describe('file format', () => {
 		expect(broken('"questions": "[', '"questions": "{')).toEqual(['rounds[0].questions']);
 		expect(broken('"progress": ""', '"progress": "x"')).toEqual(['rounds[0].progress']);
 		expect(broken('"hints": 1', '"hints": 0.5')).toEqual(['rounds[0].hints']);
-		expect(broken('"version": 1', '"version": 2')).toEqual(['version']);
-		expect(broken('"version": 1', '"version": 0')).toEqual(['version']);
+		expect(broken('"version": 2', '"version": 3')).toEqual(['version']);
+		expect(broken('"version": 2', '"version": 0')).toEqual(['version']);
 		expect(broken('"dayStart": 0', '"dayStart": 45')).toEqual(['preferences.dayStart']);
 		expect(parseClavile('not json').ok).toBe(false);
+	});
+});
+
+describe('songs', () => {
+	const fields = { title: ' Ode ', tempo: 96, meter: { top: 3, bottom: 4 }, notes: [{ key: 64, start: 24, length: 24, color: 1 }, { key: 62, start: 0, length: 24, color: 0 }, { key: 62, start: 0, length: 24, color: 0 }] };
+
+	it('adds, changes and deletes songs, normalized and stamped', () => {
+		const { data, id } = addSong(EMPTY_DATA, fields, T);
+		expect(data.songs).toEqual([{ id, title: 'Ode', tempo: 96, meter: { top: 3, bottom: 4 }, notes: [{ key: 62, start: 0, length: 24, color: 0 }, { key: 64, start: 24, length: 24, color: 1 }], created: T, edited: T }]);
+		expect(updateSong(data, id, { title: 'Ode' }, at(5))).toBe(data);
+		const changed = updateSong(data, id, { tempo: 120 }, at(5));
+		expect(changed.songs[0]).toMatchObject({ tempo: 120, edited: at(5) });
+		expect(() => updateSong(data, id, { notes: [{ key: 120, start: 0, length: 1, color: 0 }] }, at(5))).toThrow();
+		expect(() => updateSong(data, id, { notes: [{ key: 60, start: 0, length: 0, color: 0 }] }, at(5))).toThrow();
+		expect(() => updateSong(data, id, { meter: { top: 4, bottom: 3 } }, at(5))).toThrow();
+		expect(deleteSong(changed, id).songs).toEqual([]);
+	});
+
+	it('round-trips through the file, and reads version 1 as data without songs', () => {
+		const data = addSong(addNamed(EMPTY_DATA, 'x', T), fields, T).data;
+		const text = serializeClavile(data);
+		expect(text).toContain('"meter": "3/4", "notes": [[62, 0, 24, 0], [64, 24, 24, 1]]');
+		const parsed = parseClavile(text);
+		expect(parsed.ok && parsed.data).toEqual(data);
+		const old = parseClavile(text.replace('"version": 2', '"version": 1').replace(/,\n\t"songs": \[[^]*\]\n\}/, '\n}'));
+		expect(old.ok && old.data.songs).toEqual([]);
+		expect(old.ok && old.data.rounds).toEqual(data.rounds);
+	});
+
+	it('reports broken songs with their location', () => {
+		const text = serializeClavile(addSong(EMPTY_DATA, fields, T).data);
+		const broken = (from: string, to: string) => {
+			const result = parseClavile(text.replace(from, to));
+			return result.ok ? [] : result.errors.map((e) => e.path);
+		};
+		expect(broken('"meter": "3/4"', '"meter": "3/5"')).toEqual(['songs[0].meter']);
+		expect(broken('"tempo": 96', '"tempo": 5')).toEqual(['songs[0].tempo']);
+		expect(broken('[64, 24, 24, 1]', '[64, 24, 24, 9]')).toEqual(['songs[0].notes[1]']);
+		expect(broken('[62, 0, 24, 0], [64, 24, 24, 1]', '[64, 24, 24, 1], [62, 0, 24, 0]')).toEqual(['songs[0].notes']);
+		expect(broken('"title": "Ode"', '"title": " Ode"')).toEqual(['songs[0].title']);
+	});
+
+	it('merges songs by id: the later edit wins as a whole', () => {
+		const { data: base, id } = addSong(EMPTY_DATA, fields, T);
+		const ours = updateSong(base, id, { title: 'Ours' }, at(10));
+		const theirs = addSong(updateSong(base, id, { tempo: 60 }, at(20)), { ...fields, title: 'New' }, at(21)).data;
+		const result = merge(base, ours, theirs);
+		expect(result.data.songs.map((s) => [s.title, s.tempo])).toEqual([['Ode', 60], ['New', 96]]);
+		expect(result.conflicts.songs.map((c) => c.reason)).toEqual(['changed-on-both-sides']);
+		expect(merge(base, theirs, ours).data).toEqual(result.data);
 	});
 });
 

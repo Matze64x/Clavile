@@ -1,5 +1,6 @@
 /**
- * The page shown, kept in the URL's hash (#/round/<id>, #/learn/<kind>[/<lesson>], #/plan, #/stats, else the
+ * The page shown, kept in the URL's hash (#/round/<id>, #/learn/<kind>[/<lesson>], #/plan, #/stats,
+ * #/songs, #/song/<id> (play along), #/song/<id>/edit, else the
  * menu), so reloading keeps it. Hashes that don't name a page (an unknown lesson, a typo) are
  * replaced with what's shown.
  *
@@ -10,12 +11,14 @@
 import { topicInfo, isTeachingTopic, type TopicKind } from '../course/catalog';
 import type { Id } from '../core';
 
-export type Route = { page: 'home' } | { page: 'stats' } | { page: 'plan' } | { page: 'round'; id: Id } | { page: 'learn'; kind: TopicKind } | { page: 'lesson'; kind: TopicKind; lesson: string };
+export type Route = { page: 'home' } | { page: 'stats' } | { page: 'plan' } | { page: 'round'; id: Id } | { page: 'learn'; kind: TopicKind } | { page: 'lesson'; kind: TopicKind; lesson: string } | { page: 'songs' } | { page: 'song'; id: Id; edit: boolean };
 
 export function parseRoute(hash: string): Route {
 	const [, page, arg, lesson] = hash.split('/');
 	if (page === 'stats') return { page: 'stats' };
 	if (page === 'plan') return { page: 'plan' };
+	if (page === 'songs') return { page: 'songs' };
+	if (page === 'song' && arg) return { page: 'song', id: arg as Id, edit: lesson === 'edit' };
 	if (page === 'round' && arg) return { page: 'round', id: arg as Id };
 	if (page === 'learn' && arg && isTeachingTopic(arg)) {
 		if (lesson && topicInfo(arg).lessons.includes(lesson)) return { page: 'lesson', kind: arg, lesson };
@@ -39,6 +42,10 @@ export function hashOf(route: Route): string {
 			return `#/learn/${route.kind}`;
 		case 'lesson':
 			return `#/learn/${route.kind}/${route.lesson}`;
+		case 'songs':
+			return '#/songs';
+		case 'song':
+			return `#/song/${route.id}${route.edit ? '/edit' : ''}`;
 	}
 }
 

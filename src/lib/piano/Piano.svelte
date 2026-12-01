@@ -18,6 +18,7 @@
 		marks = new Map(),
 		labels = 'c',
 		sound = true,
+		tints = new Map(),
 		onpress,
 	}: {
 		low: Midi;
@@ -26,6 +27,8 @@
 		labels?: KeyLabels;
 		/** Whether a key sounds when pressed */
 		sound?: boolean;
+		/** Keys lit in a color (a song's sounding notes) */
+		tints?: ReadonlyMap<Midi, string>;
 		onpress?: (key: Midi) => void;
 	} = $props();
 
@@ -83,6 +86,8 @@
 			<button
 				class="white {marks.get(key) ?? ''}"
 				class:down={pressed.has(key)}
+				class:tinted={tints.has(key)}
+				style:--tint={tints.get(key)}
 				aria-label={`${pianoKeyName(key)}${octaveOf(key)}`}
 				onpointerdown={(e) => onpointerdown(e, key)}
 				onclick={(e) => onclick(e, key)}
@@ -94,6 +99,8 @@
 			<button
 				class="black {marks.get(key) ?? ''}"
 				class:down={pressed.has(key)}
+				class:tinted={tints.has(key)}
+				style:--tint={tints.get(key)}
 				style:left={`${blackLeft(key)}%`}
 				aria-label={`${pianoKeyName(key)}${octaveOf(key)}`}
 				onpointerdown={(e) => onpointerdown(e, key)}
@@ -175,6 +182,11 @@
 	.black.wrong {
 		background: var(--key-wrong);
 		border-color: var(--key-wrong);
+	}
+	.white.tinted,
+	.black.tinted {
+		background: var(--tint);
+		border-color: var(--tint);
 	}
 	.label {
 		font-size: clamp(0.55rem, 100cqw / var(--whites) * 0.36, 0.8rem);

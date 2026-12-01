@@ -236,7 +236,7 @@ test('clear data: asks first, deletes everything here, with no undo; not while s
 test("data from a newer version: update the app, clearing isn't offered", async ({ page }) => {
 	await page.goto('/');
 	await waitForApp(page);
-	await storeWorking(page, fixtureText().replace('"version": 1', '"version": 99'));
+	await storeWorking(page, fixtureText().replace('"version": 2', '"version": 99'));
 	await page.reload();
 	await expect(page.getByRole('alert')).toContainText('newer version of Clavile');
 	await expect(page.getByRole('alert')).not.toContainText('clear it');
@@ -244,10 +244,19 @@ test("data from a newer version: update the app, clearing isn't offered", async 
 	await expect(settings.getByRole('button', { name: 'Clear data…' })).toBeDisabled();
 });
 
+test('data stored before songs (format 1) still loads', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	await storeWorking(page, fixtureText().replace('"version": 2', '"version": 1').replace(',\n\t"songs": []\n}', '\n}'));
+	await page.reload();
+	await expectImported(page);
+	await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
 test('stored data the app can no longer read (an old format) can be cleared to start over', async ({ page }) => {
 	await page.goto('/');
 	await waitForApp(page);
-	await storeWorking(page, fixtureText().replace('"version": 1', '"version": 0'));
+	await storeWorking(page, fixtureText().replace('"version": 2', '"version": 0'));
 	await page.reload();
 	await expect(page.getByRole('alert')).toContainText("Your data can't be loaded");
 	await expect(page.getByRole('alert')).toContainText('To start over, clear it in Settings.');

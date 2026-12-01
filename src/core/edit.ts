@@ -2,7 +2,8 @@ import { isLevel } from '../course/levels';
 /**
  * Changes to the data, as pure functions (old data in, new data out). They keep the invariants the
  * file format and the merge rely on:
- * - new rounds get fresh random ids; lists stay sorted (`compareRounds`, `compareSettings`, `compareLessons`)
+ * - new rounds and songs get fresh random ids; lists stay sorted (`compareRounds`, `compareSettings`,
+ *   `compareLessons`, `compareSongs`)
  * - `edited` is set on every change of a record, and only then; it never goes back (a device whose
  *   clock is behind still stamps its change as later than the version it changed)
  * - an operation that changes nothing returns the same `data` object
@@ -12,7 +13,10 @@ import { isLevel } from '../course/levels';
 import { topicInfo, type TopicKind, type Level } from '../course/catalog';
 import { isUtcSeconds, type UtcSeconds } from './dates';
 import { newId, type Id } from './ids';
-import { compareRounds, compareLessons, compareSettings, isCount, isDayStart, isLessonDone, isWeekStart, settingsOf, type ClavileData, type Round, type Preferences } from './model';
+import { compareRounds, compareLessons, compareSettings, compareSongs, isCount, isDayStart, isLessonDone, isWeekStart, settingsOf, type ClavileData, type Round, type Preferences, type Song } from './model';
+import { deepEqual } from './equal';
+import { isMeter, isSongNote, isTempo, MAX_NOTES, MAX_TITLE, normalizeNotes, type SongNote } from '../songs/song';
+import type { TimeSignature } from '../music/rhythm';
 
 export class EditError extends Error {}
 
@@ -87,4 +91,48 @@ export function setPreferences(data: ClavileData, changes: Partial<Pick<Preferen
 	if (!isDayStart(next.dayStart) || !isWeekStart(next.weekStart)) throw new EditError('Invalid preferences');
 	if (next.dayStart === p.dayStart && next.weekStart === p.weekStart) return data;
 	return { ...data, preferences: { ...next, edited: stamp(now, p.edited) } };
+}
+
+export interface SongFields {
+	readonly title: string;
+	readonly tempo: number;
+	readonly meter: TimeSignature;
+	readonly notes: readonly SongNote[];
+}
+
+/** The fields checked and normalized (title trimmed, notes sorted without duplicates) */
+function songFields(fields: SongFields): SongFields {
+	const title = fields.title.trim();
+	if (title.length > MAX_TITLE) throw new EditError(`A title can have at most ${MAX_TITLE} characters.`);
+	if (!isTempo(fields.tempo)) throw new EditError('Invalid tempo');
+	if (!isMeter(fields.meter)) throw new EditError('Invalid time signature');
+	if (fields.notes.length > MAX_NOTES) throw new EditError(`A song can have at most ${MAX_NOTES} notes.`);
+	if (!fields.notes.every((n) => isSongNote(n, fields.meter))) throw new EditError('Invalid note');
+	const meter = { top: fields.meter.top, bottom: fields.meter.bottom };
+	const notes = normalizeNotes(fields.notes.map((n) => ({ key: n.key, start: n.start, length: n.length, color: n.color })));
+	return { title, tempo: fields.tempo, meter, notes };
+}
+
+/** Adds a song; returns the data and the new song's id */
+export function addSong(data: ClavileData, fields: SongFields, now: UtcSeconds): { data: ClavileData; id: Id } {
+	const id = newId(new Set(data.songs.map((s) => s.id)));
+	const added: Song = { id, ...songFields(fields), created: now, edited: now };
+	return { data: { ...data, songs: [...data.songs, added].sort(compareSongs) }, id };
+}
+
+/** Changes a song's title, tempo, time signature or notes */
+export function updateSong(data: ClavileData, id: Id, changes: Partial<SongFields>, now: UtcSeconds): ClavileData {
+	const index = data.songs.findIndex((s) => s.id === id);
+	if (index === -1) throw new EditError('This song no longer exists.');
+	const song = data.songs[index]!;
+	const fields = songFields({ title: changes.title ?? song.title, tempo: changes.tempo ?? song.tempo, meter: changes.meter ?? song.meter, notes: changes.notes ?? song.notes });
+	if (fields.title === song.title && fields.tempo === song.tempo && deepEqual(fields.meter, song.meter) && deepEqual(fields.notes, song.notes)) return data;
+	const songs = data.songs.slice();
+	songs[index] = { ...song, ...fields, edited: stamp(now, song.edited) };
+	return { ...data, songs };
+}
+
+export function deleteSong(data: ClavileData, id: Id): ClavileData {
+	const songs = data.songs.filter((s) => s.id !== id);
+	return songs.length === data.songs.length ? data : { ...data, songs };
 }

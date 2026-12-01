@@ -3,7 +3,7 @@ import { topicInfo } from '../../src/course/catalog';
  * Test data: fixed rounds, rounds that carry a readable name (for sync and merge scenarios), and
  * seeded random data and edits (for property tests).
  */
-import { addRound, completeLesson, deleteRound, EMPTY_DATA, setPreferences, setSetting, updateRound, type ClavileData, type Round, type Id, type UtcSeconds } from '../../src/core';
+import { addRound, addSong, completeLesson, deleteRound, deleteSong, updateSong, EMPTY_DATA, setPreferences, setSetting, updateRound, type ClavileData, type Round, type Id, type UtcSeconds } from '../../src/core';
 import { Random } from '../../src/course/random';
 
 /** Two fixed rounds: keyboard (rank 1) and scales (rank 2) */
@@ -56,6 +56,7 @@ export function randomData(seed: number): ClavileData {
 export function randomEdit(data: ClavileData, seed: number): ClavileData {
 	const random = new Random(seed);
 	const now = (1_800_000_000 + random.int(1000)) as UtcSeconds;
+	if (random.next() < 0.15) return randomSongEdit(data, random, now);
 	const r = random.next();
 	const round = data.rounds.length ? random.pick(data.rounds) : null;
 	if (!round || r < 0.25) return addRound(data, randomNew(random), now).data;
@@ -69,6 +70,17 @@ export function randomEdit(data: ClavileData, seed: number): ClavileData {
 	}
 	if (r < 0.96) return completeLesson(data, kind, random.pick(topicInfo(kind).lessons.slice(0, 4)), now);
 	return setPreferences(data, { dayStart: random.pick([0, 120, 240]), weekStart: random.pick([1, 7] as const) }, now);
+}
+
+/** Add a song, change its notes or title, or delete it */
+function randomSongEdit(data: ClavileData, random: Random, now: UtcSeconds): ClavileData {
+	const song = data.songs.length ? random.pick(data.songs) : null;
+	const r = random.next();
+	const notes = () => Array.from({ length: random.int(4) }, () => ({ key: 60 + random.int(12), start: random.int(8) * 6, length: 6 * (1 + random.int(4)), color: random.int(3) }));
+	if (!song || r < 0.35) return addSong(data, { title: `Song ${random.int(100)}`, tempo: 100, meter: { top: 4, bottom: 4 }, notes: notes() }, now).data;
+	if (r < 0.7) return updateSong(data, song.id, { notes: [...song.notes, ...notes()] }, now);
+	if (r < 0.85) return updateSong(data, song.id, { title: `Renamed ${random.int(100)}`, tempo: 60 + random.int(100) }, now);
+	return deleteSong(data, song.id);
 }
 
 function randomNew(random: Random) {

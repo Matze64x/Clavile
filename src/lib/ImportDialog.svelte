@@ -18,13 +18,16 @@
 	}
 
 	function conflictLines(conflicts: MergeResult['conflicts']) {
-		return conflicts.rounds.map((c) => `${topicInfo(c.kept.kind).name} (${levelText(c.kept.level)}, started ${formatDay(c.kept.started)}) ${REASONS[c.reason]}`);
+		return [
+			...conflicts.rounds.map((c) => `${topicInfo(c.kept.kind).name} (${levelText(c.kept.level)}, started ${formatDay(c.kept.started)}) ${REASONS[c.reason]}`),
+			...conflicts.songs.map((c) => `Song “${c.kept.title || 'Untitled'}” ${REASONS[c.reason]}`),
+		];
 	}
 
 	const changes = $derived.by(() => {
 		if (!candidate.ok) return [];
 		const c = candidate.plan.changes;
-		return [describe(c.rounds, 'Practice rounds'), c.settings ? `Settings: ${c.settings} ${c.settings === 1 ? 'topic' : 'topics'} changed` : null, c.lessons ? `Lessons: ${c.lessons} completed` : null, c.preferences ? 'Day and week start: changed' : null].filter((x) => x !== null);
+		return [describe(c.rounds, 'Practice rounds'), describe(c.songs, 'Songs'), c.settings ? `Settings: ${c.settings} ${c.settings === 1 ? 'topic' : 'topics'} changed` : null, c.lessons ? `Lessons: ${c.lessons} completed` : null, c.preferences ? 'Day and week start: changed' : null].filter((x) => x !== null);
 	});
 	const conflicts = $derived(candidate.ok ? conflictLines(candidate.plan.merge.conflicts) : []);
 </script>

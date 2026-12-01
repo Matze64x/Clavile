@@ -20,6 +20,8 @@ class PianoSound {
 	#suspendTimer: ReturnType<typeof setTimeout> | null = null;
 	/** When the last scheduled note has died away (context time) */
 	#busyUntil = 0;
+	/** Notes scheduled or sounding (so playback can stop them all) */
+	#voices = new Set<{ osc: OscillatorNode; gain: GainNode }>();
 
 	#ensure(): AudioContext | null {
 		if (typeof AudioContext === 'undefined') return null;
@@ -70,6 +72,67 @@ class PianoSound {
 		return seconds;
 	}
 
+	/**
+	 * The running audio context for scheduling a song (null without sound: switched off, not
+	 * supported, or before the first tap). Context time is what `note` and `click` take.
+	 */
+	start(): AudioContext | null {
+		if (!settings.sound) return null;
+		const context = this.#ensure();
+		if (!context || (context.state !== 'running' && navigator.userActivation && !navigator.userActivation.hasBeenActive)) return null;
+		return context;
+	}
+
+	/** Schedules a key at context time `when` for `seconds` (velocity 0–1) */
+	note(key: Midi, when: number, seconds: number, velocity = 0.6): void {
+		const context = this.#context;
+		if (!context) return;
+		this.#note(context, key, when, seconds, velocity);
+		this.#scheduleSuspend(when + seconds + 1.5);
+	}
+
+	/** A metronome click at context time `when` (higher on the measure's first beat) */
+	click(when: number, accent: boolean): void {
+		const context = this.#context;
+		if (!context) return;
+		const osc = context.createOscillator();
+		osc.type = 'square';
+		osc.frequency.value = accent ? 1760 : 1320;
+		const gain = context.createGain();
+		gain.gain.setValueAtTime(0, when);
+		gain.gain.linearRampToValueAtTime(accent ? 0.22 : 0.14, when + 0.002);
+		gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.05);
+		osc.connect(gain).connect(this.#output!);
+		osc.start(when);
+		osc.stop(when + 0.06);
+		const voice = { osc, gain };
+		this.#voices.add(voice);
+		osc.onended = () => {
+			this.#voices.delete(voice);
+			osc.disconnect();
+			gain.disconnect();
+		};
+		this.#scheduleSuspend(when + 0.1);
+	}
+
+	/** Stops every scheduled and sounding note at once (a short fade, no click) */
+	silence(): void {
+		const context = this.#context;
+		if (!context) return;
+		const now = context.currentTime;
+		for (const { osc, gain } of this.#voices) {
+			gain.gain.cancelScheduledValues(now);
+			gain.gain.setTargetAtTime(0, now, 0.015);
+			try {
+				osc.stop(now + 0.1);
+			} catch {
+				// (not started yet: stopping before the start throws in some browsers)
+				osc.disconnect();
+			}
+		}
+		this.#voices.clear();
+	}
+
 	#note(context: AudioContext, key: Midi, when: number, length: number, velocity: number): void {
 		const osc = context.createOscillator();
 		osc.setPeriodicWave(this.#wave!);
@@ -89,7 +152,10 @@ class PianoSound {
 		osc.connect(filter).connect(gain).connect(this.#output!);
 		osc.start(when);
 		osc.stop(stop);
+		const voice = { osc, gain };
+		this.#voices.add(voice);
 		osc.onended = () => {
+			this.#voices.delete(voice);
 			osc.disconnect();
 			filter.disconnect();
 			gain.disconnect();

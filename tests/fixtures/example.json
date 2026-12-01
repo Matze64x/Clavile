@@ -1,5 +1,5 @@
 {
-	"version": 1,
+	"version": 2,
 	"preferences": {"dayStart": 240, "weekStart": 1, "edited": "2026-11-19T11:00:00Z"},
 	"settings": [
 		{"kind": "keyboard", "values": {"labels": "all", "mistakes": "show"}, "edited": "2026-11-19T12:00:00Z"}
@@ -10,5 +10,6 @@
 	],
 	"lessons": [
 		{"kind": "keyboard", "lesson": "black-groups", "completed": "2026-11-19T12:30:00Z"}
-	]
+	],
+	"songs": []
 }

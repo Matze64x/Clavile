@@ -1,11 +1,16 @@
 <script lang="ts">
 	import { Random } from './course/random';
 	import { untrack } from 'svelte';
-	import { addRound, courseStepAfter, currentRound, deleteRound, makeReview, nextCourseStep, nowUtcSeconds, syncFormat, type Id } from './core';
+	import { addRound, addSong, courseStepAfter, currentRound, deleteRound, makeReview, nextCourseStep, nowUtcSeconds, syncFormat, type Id } from './core';
+	import { DEFAULT_METER, DEFAULT_TEMPO } from './songs/song';
+	import { EXAMPLE_SONG } from './songs/example';
+	import SongsPage from './lib/songs/SongsPage.svelte';
+	import SongPlay from './lib/songs/SongPlay.svelte';
+	import SongEditor from './lib/songs/SongEditor.svelte';
 	import { topicInfo, type TopicKind, type Level } from './course/catalog';
 	import type { CourseStep } from './course/plan';
 	import Plan from './lib/screens/Plan.svelte';
-	import { errorMessage, NoticeMessage, Notices, notices } from 'keel/ui';
+	import { errorMessage, NoticeMessage, Notices, notices, ShortcutHelp, shortcuts } from 'keel/ui';
 	import Stats from './lib/stats/Stats.svelte';
 	import { router } from './lib/router.svelte';
 	import LessonView from './lib/screens/LessonView.svelte';
@@ -156,6 +161,34 @@
 		});
 	}
 
+	// ---------------------------------------------------------------- songs
+
+	const shownSong = $derived(route.page === 'song' ? workspace.data.songs.find((s) => s.id === (route as { id: Id }).id) : undefined);
+	// a song that isn't there (deleted, or an old link): back to the songs
+	$effect(() => {
+		if (workspace.ready && route.page === 'song' && !shownSong) router.replace('#/songs');
+	});
+
+	/** Adds a song (empty, or the example) and opens it: the empty one in the editor */
+	function newSong(example: boolean) {
+		void run(async () => {
+			let id: Id | null = null;
+			await workspace.edit(example ? 'Add the example song' : 'New song', (d, now) => {
+				const added = addSong(d, example ? EXAMPLE_SONG : { title: '', tempo: DEFAULT_TEMPO, meter: DEFAULT_METER, notes: [] }, now);
+				id = added.id;
+				return added.data;
+			});
+			go(example ? `#/song/${id}` : `#/song/${id}/edit`);
+			return null;
+		});
+	}
+
+	// pages' keyboard shortcuts (the song editor's and the play-along's; the help lists them)
+	$effect(() => {
+		window.addEventListener('keydown', shortcuts.handle);
+		return () => window.removeEventListener('keydown', shortcuts.handle);
+	});
+
 	// ---------------------------------------------------------------- import, export, settings
 
 	// raw: a proxy would break the identity check of `candidate.from` in the workspace
@@ -284,6 +317,16 @@
 					onlesson={(lesson) => takeStep({ type: 'lesson', kind: shownRound.kind, lesson })}
 				/>
 			{/key}
+		{:else if route.page === 'song' && shownSong}
+			{#key `${shownSong.id}/${route.edit}`}
+				{#if route.edit}
+					<SongEditor {workspace} song={shownSong} onexit={() => router.back('#/songs')} onplay={() => go(`#/song/${shownSong.id}`)} />
+				{:else}
+					<SongPlay song={shownSong} onexit={() => router.back('#/songs')} onedit={() => go(`#/song/${shownSong.id}/edit`)} />
+				{/if}
+			{/key}
+		{:else if route.page === 'songs'}
+			<SongsPage songs={workspace.data.songs} busy={busy} onexit={() => router.back('')} onplay={(s) => go(`#/song/${s.id}`)} onedit={(s) => go(`#/song/${s.id}/edit`)} onnew={() => newSong(false)} onexample={() => newSong(true)} />
 		{:else if route.page === 'stats'}
 			<Stats data={workspace.data} onexit={() => router.back('')} />
 		{:else if route.page === 'plan'}
@@ -298,7 +341,7 @@
 				<LessonView {workspace} {kind} {lesson} onexit={() => router.back(lessonFrom ?? `#/learn/${kind}`)} onnext={next ? { label: next.type === 'lesson' ? 'Next lesson' : next.kind === kind ? 'Practice it' : 'Practice', go: () => takeStep(next) } : null} />
 			{/key}
 		{:else}
-			<Home {workspace} {starting} onplay={(g) => go(`#/round/${g.id}`)} onnew={newRound} onlearn={(kind) => go(`#/learn/${kind}`)} onstep={takeStep} onplan={() => go('#/plan')} onstats={() => go('#/stats')} />
+			<Home {workspace} {starting} onplay={(g) => go(`#/round/${g.id}`)} onnew={newRound} onlearn={(kind) => go(`#/learn/${kind}`)} onstep={takeStep} onplan={() => go('#/plan')} onstats={() => go('#/stats')} onsongs={() => go('#/songs')} />
 		{/if}
 	{/if}
 </main>
@@ -352,6 +395,10 @@
 	/>
 {/if}
 
+
+{#if shortcuts.helpOpen}
+	<ShortcutHelp onclose={() => (shortcuts.helpOpen = false)} />
+{/if}
 
 {#if candidate}
 	<ImportDialog {candidate} onapply={applyImport} onclose={closeDialog} />

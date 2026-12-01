@@ -1,12 +1,14 @@
 /**
  * The data: the app's preferences, each topic's settings, the practice rounds (in progress and
- * finished) and the lessons completed. Plain immutable objects; changes go through `edit.ts`, which
+ * finished), the lessons completed and the user's songs. Plain immutable objects; changes go through `edit.ts`, which
  * keeps the invariants.
  */
 import { topicInfo, type TopicKind, type Level } from '../course/catalog';
 import { defaultValues, type SettingValues } from '../course/settings';
 import type { UtcSeconds, Weekday } from './dates';
 import { compareIds, type Id } from './ids';
+import type { SongNote } from '../songs/song';
+import type { TimeSignature } from '../music/rhythm';
 
 export interface Round {
 	readonly id: Id;
@@ -38,6 +40,20 @@ export interface CompletedLesson {
 	/** One of the round's `TopicInfo.lessons` */
 	readonly lesson: string;
 	readonly completed: UtcSeconds;
+}
+
+/** A song the user wrote down (`songs/song.ts`), to play along with */
+export interface Song {
+	readonly id: Id;
+	/** Trimmed, at most `MAX_TITLE` characters; may be empty ("Untitled") */
+	readonly title: string;
+	/** Quarter notes per minute */
+	readonly tempo: number;
+	readonly meter: TimeSignature;
+	/** Sorted by `compareNotes`, no exact duplicates */
+	readonly notes: readonly SongNote[];
+	readonly created: UtcSeconds;
+	readonly edited: UtcSeconds;
 }
 
 /** The days a week can start on: Monday or Sunday */
@@ -73,9 +89,11 @@ export interface ClavileData {
 	readonly rounds: readonly Round[];
 	/** At most one per kind and lesson, sorted by `compareLessons` */
 	readonly lessons: readonly CompletedLesson[];
+	/** Sorted by `compareSongs` */
+	readonly songs: readonly Song[];
 }
 
-export const EMPTY_DATA: ClavileData = Object.freeze({ preferences: DEFAULT_PREFERENCES, settings: Object.freeze([]), rounds: Object.freeze([]), lessons: Object.freeze([]) });
+export const EMPTY_DATA: ClavileData = Object.freeze({ preferences: DEFAULT_PREFERENCES, settings: Object.freeze([]), rounds: Object.freeze([]), lessons: Object.freeze([]), songs: Object.freeze([]) });
 
 /** Hints are counted up to this */
 export const MAX_COUNT = 1_000_000_000;
@@ -87,6 +105,11 @@ export function isCount(value: number): boolean {
 /** Oldest first, then by id */
 export function compareRounds(a: Round, b: Round): number {
 	return a.started !== b.started ? a.started - b.started : compareIds(a.id, b.id);
+}
+
+/** Oldest first, then by id */
+export function compareSongs(a: Song, b: Song): number {
+	return a.created !== b.created ? a.created - b.created : compareIds(a.id, b.id);
 }
 
 export function compareSettings(a: TopicSettings, b: TopicSettings): number {

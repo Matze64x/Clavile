@@ -1,7 +1,7 @@
 /**
  * Importing a file (manual restore, e.g. from a backup), platform-independent.
  *
- * An import only adds: rounds the app doesn't have are added, rounds with the same id are merged
+ * An import only adds: rounds (and songs) the app doesn't have are added, ones with the same id are merged
  * (the later edit wins, as in `merge`), and deletions never carry over, since there is no common
  * base to tell a deletion from a round that was never there. Syncing between devices (which does
  * carry deletions) keeps a merge base per device instead.
@@ -21,6 +21,7 @@ export interface ChangeCounts {
 
 export interface ChangeSummary {
 	readonly rounds: ChangeCounts;
+	readonly songs: ChangeCounts;
 	/** The topics whose settings changed */
 	readonly settings: number;
 	/** Lessons newly completed */
@@ -32,23 +33,28 @@ export interface ChangeSummary {
 /** What changed from `before` to `after` */
 export function summarizeChanges(before: ClavileData | null, after: ClavileData): ChangeSummary {
 	const b0 = before ?? EMPTY_DATA;
-	const [b, a] = [byId(b0.rounds), byId(after.rounds)];
 	const lessonKeys = new Set(b0.lessons.map(lessonKey));
 	return {
-		rounds: {
-			added: [...a.keys()].filter((k) => !b.has(k)).length,
-			changed: [...a].filter(([k, g]) => b.has(k) && !deepEqual(b.get(k), g)).length,
-			deleted: [...b.keys()].filter((k) => !a.has(k)).length,
-		},
+		rounds: countChanges(b0.rounds, after.rounds),
+		songs: countChanges(b0.songs, after.songs),
 		settings: TOPICS.filter((g) => !deepEqual(settingsOf(b0, g.kind), settingsOf(after, g.kind))).length,
 		lessons: after.lessons.filter((l) => !lessonKeys.has(lessonKey(l))).length,
 		preferences: b0.preferences.dayStart !== after.preferences.dayStart || b0.preferences.weekStart !== after.preferences.weekStart,
 	};
 }
 
+function countChanges<T extends { readonly id: string; readonly edited: number }>(before: readonly T[], after: readonly T[]): ChangeCounts {
+	const [b, a] = [byId(before), byId(after)];
+	return {
+		added: [...a.keys()].filter((k) => !b.has(k)).length,
+		changed: [...a].filter(([k, g]) => b.has(k) && !deepEqual(b.get(k), g)).length,
+		deleted: [...b.keys()].filter((k) => !a.has(k)).length,
+	};
+}
+
 export function totalChanges(summary: ChangeSummary): number {
-	const g = summary.rounds;
-	return g.added + g.changed + g.deleted + summary.settings + summary.lessons + (summary.preferences ? 1 : 0);
+	const [g, s] = [summary.rounds, summary.songs];
+	return g.added + g.changed + g.deleted + s.added + s.changed + s.deleted + summary.settings + summary.lessons + (summary.preferences ? 1 : 0);
 }
 
 export interface ImportPlan {
@@ -76,7 +82,7 @@ export const syncFormat = {
 	serialize: serializeClavile,
 	merge: (base: ClavileData | null, ours: ClavileData, theirs: ClavileData) => {
 		const r = merge(base, ours, theirs);
-		return { data: r.data, conflicts: r.conflicts.rounds.length };
+		return { data: r.data, conflicts: r.conflicts.rounds.length + r.conflicts.songs.length };
 	},
 	summarize: (before: ClavileData, after: ClavileData) => summarizeChanges(before, after),
 	total: totalChanges,

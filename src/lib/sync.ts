@@ -6,7 +6,7 @@
  */
 import { createSync, type Sync, type SyncNames, type SyncReport } from 'keel/sync';
 import { notices } from 'keel/ui';
-import { syncFormat, type ChangeSummary, type ClavileData } from '../core';
+import { syncFormat, type ChangeCounts, type ChangeSummary, type ClavileData } from '../core';
 import type { Workspace } from './workspace.svelte';
 
 export const SYNC_NAMES: SyncNames = {
@@ -22,9 +22,11 @@ export type ClavileSync = Sync<ClavileData, ChangeSummary>;
 
 /** What a sync brought in, e.g. "Synced with Desktop. Practice rounds: 1 added, 2 changed." */
 export function reportSync(report: SyncReport<ChangeSummary>): void {
-	const c = report.changes.rounds;
-	const counts = [c.added && `${c.added} added`, c.changed && `${c.changed} changed`, c.deleted && `${c.deleted} removed`].filter(Boolean);
-	const lines = counts.length ? [`Practice rounds: ${counts.join(', ')}.`] : [];
+	const describe = (c: ChangeCounts, what: string) => {
+		const counts = [c.added && `${c.added} added`, c.changed && `${c.changed} changed`, c.deleted && `${c.deleted} removed`].filter(Boolean);
+		return counts.length ? [`${what}: ${counts.join(', ')}.`] : [];
+	};
+	const lines = [...describe(report.changes.rounds, 'Practice rounds'), ...describe(report.changes.songs, 'Songs')];
 	if (report.changes.settings) lines.push('Settings changed.');
 	if (report.changes.preferences) lines.push('Day and week start changed.');
 	if (report.changes.lessons) lines.push(`Lessons completed: ${report.changes.lessons}.`);
