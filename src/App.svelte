@@ -343,7 +343,7 @@
 
 <input type="file" accept={MIDI_ACCEPT} hidden bind:this={midiInput} onchange={onMidiChosen} />
 
-<header bind:offsetHeight={headerHeight}>
+<header bind:offsetHeight={headerHeight} class:focus={route.page === 'round' || route.page === 'lesson'}>
 	<div class="title">
 		<h1><a href="#/" onclick={(e) => (e.preventDefault(), openTab('learn'))}>Clavile</a></h1>
 	</div>
@@ -513,6 +513,11 @@
 		header {
 			grid-template-columns: minmax(0, 1fr) auto;
 			grid-template-areas: 'title tools' 'nav nav';
+		}
+		/* (a round or lesson fits the screen: without the tabs' row it does on a 320×568 phone; their
+		   ‹ leads back like the Learn tab would) */
+		header.focus nav {
+			display: none;
 		}
 	}
 	.tools {
