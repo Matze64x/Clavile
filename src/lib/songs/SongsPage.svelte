@@ -1,6 +1,6 @@
 <!--
 	The songs: each one to play along with (the main action, also on a phone) or to edit (the note
-	editor, made for a computer), and a new one. Without songs, an example to try things out.
+	editor, made for a computer), a new one, and one from a MIDI file. Without songs, an example to try things out.
 -->
 <script lang="ts">
 	import type { Song } from '../../core';
@@ -8,7 +8,7 @@
 	import PlayIcon from '../ui/PlayIcon.svelte';
 	import { songTitle } from './display';
 
-	let { songs, busy, onplay, onedit, onnew, onexample }: { songs: readonly Song[]; busy: boolean; onplay: (song: Song) => void; onedit: (song: Song) => void; onnew: () => void; onexample: () => void } = $props();
+	let { songs, busy, onplay, onedit, onnew, onexample, onimport }: { songs: readonly Song[]; busy: boolean; onplay: (song: Song) => void; onedit: (song: Song) => void; onnew: () => void; onexample: () => void; onimport: () => void } = $props();
 
 	// the latest edited first: the song being learned is on top
 	const sorted = $derived([...songs].sort((a, b) => b.edited - a.edited));
@@ -17,12 +17,15 @@
 <div class="page">
 	<div class="head">
 		<h2>Songs</h2>
-		<button class="primary" disabled={busy} onclick={onnew}>New song</button>
+		<div class="actions">
+			<button disabled={busy} onclick={onimport}>Import MIDI…</button>
+			<button class="primary" disabled={busy} onclick={onnew}>New song</button>
+		</div>
 	</div>
 	{#if !songs.length}
 		<div class="empty">
 			<p>Write down a song in the note editor, then play along with it at your own speed, a few measures at a time if you like.</p>
-			<p class="muted">The editor is easiest on a computer; playing along works on the phone too. Songs sync to your other devices.</p>
+			<p class="muted">The editor is easiest on a computer; playing along works on the phone too. Songs sync to your other devices. A song from another program can come in as a MIDI file (Import MIDI).</p>
 			<button disabled={busy} onclick={onexample}>Add an example song</button>
 		</div>
 	{:else}
@@ -57,6 +60,10 @@
 		justify-content: space-between;
 		gap: 0.5rem;
 		min-height: var(--tap);
+	}
+	.actions {
+		display: flex;
+		gap: 0.5rem;
 	}
 	h2 {
 		margin: 0;

@@ -17,6 +17,8 @@ const BACKUP = '/home/user/Backups/clavile-backup.json';
 
 interface Fake {
 	disk: Record<string, string>;
+	/** Binary files (MIDI), as byte values */
+	bytes: Record<string, number[]>;
 	writes: string[];
 	dialogPath: string | null;
 	/** How many file dialogs were shown */
@@ -39,6 +41,7 @@ async function installFakeTauri(page: Page) {
 			let nextId = 1;
 			const fake = {
 				disk: { [file]: content } as Record<string, string>,
+				bytes: {} as Record<string, number[]>,
 				writes: [] as string[],
 				dialogPath: file as string | null,
 				dialogs: 0,
@@ -50,7 +53,7 @@ async function installFakeTauri(page: Page) {
 				fire: (event: string) => listeners.forEach((name, id) => name === event && callbacks[id]?.({ event, id, payload: null })),
 				save: () => sessionStorage.setItem('fake', JSON.stringify(fake)),
 			};
-			const commands: Record<string, (args: Record<string, unknown>) => unknown> = {
+			const commands: Record<string, (args: Record<string, unknown>, options?: { headers?: Record<string, string> }) => unknown> = {
 				'plugin:dialog|open': () => (fake.dialogs++, fake.save(), fake.dialogPath),
 				'plugin:dialog|save': () => (fake.dialogs++, fake.save(), fake.dialogPath),
 				// `ask` (Yes/No buttons)
@@ -59,7 +62,17 @@ async function installFakeTauri(page: Page) {
 					fake.save();
 					return fake.replace ? 'Yes' : 'No';
 				},
-				file_exists: ({ path }) => fake.disk[path as string] !== undefined,
+				file_exists: ({ path }) => fake.disk[path as string] !== undefined || fake.bytes[path as string] !== undefined,
+				// as the Rust side: raw bytes both ways (a raw response is an ArrayBuffer in the page; the path in a header)
+				read_file_bytes: ({ path }) => {
+					const bytes = fake.bytes[path as string];
+					if (bytes === undefined) throw `Can't read ${path}: No such file or directory`;
+					return new Uint8Array(bytes).buffer;
+				},
+				write_file_bytes: (body, options) => {
+					fake.bytes[decodeURIComponent(options!.headers!['path']!)] = [...(body as unknown as Uint8Array)];
+					fake.save();
+				},
 				read_file: ({ path }) => {
 					const text = fake.disk[path as string];
 					if (text === undefined) throw `Can't read ${path}: No such file or directory`;
@@ -83,10 +96,10 @@ async function installFakeTauri(page: Page) {
 				fake,
 				__TAURI_INTERNALS__: {
 					metadata: { currentWindow: { label: 'main' }, currentWebview: { windowLabel: 'main', label: 'main' } },
-					invoke: async (cmd: string, args: Record<string, unknown>) => {
+					invoke: async (cmd: string, args: Record<string, unknown>, options?: { headers?: Record<string, string> }) => {
 						const command = commands[cmd];
 						if (!command) throw `unknown command ${cmd}`;
-						return command(args);
+						return command(args, options);
 					},
 					transformCallback: (callback: (payload: unknown) => void) => {
 						const id = nextId++;
@@ -336,4 +349,26 @@ test('clearing the data leaves the backup file as it was', async ({ page }) => {
 	await startRound(page, 'The keyboard');
 	const rounds = async () => (JSON.parse((await fakeState(page)).disk[BACKUP]!) as { rounds: unknown[] }).rounds.length;
 	await expect.poll(rounds, { timeout: 8000 }).toBe(1);
+});
+
+test('songs as MIDI files: exported where the user chooses (.mid added), imported from a chosen file', async ({ page }) => {
+	await installFakeTauri(page);
+	await page.goto('/#/songs');
+	await waitForApp(page);
+	await page.getByRole('button', { name: 'Add an example song' }).click();
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await onFake(page, 'fake.dialogPath = arg', '/home/user/Music/ode');
+	await page.getByRole('button', { name: 'More', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Export as MIDI file' }).click();
+	await expect(page.getByText('Exported.')).toBeVisible();
+	const written = (await fakeState(page)).bytes['/home/user/Music/ode.mid']!;
+	expect(String.fromCharCode(...written.slice(0, 4))).toBe('MThd');
+
+	await page.getByRole('button', { name: 'Back to the songs' }).click();
+	await onFake(page, 'fake.dialogPath = arg', '/home/user/Music/ode.mid');
+	await page.getByRole('button', { name: 'Import MIDI…' }).click();
+	await expect(page).toHaveURL(/#\/song\/\d+$/);
+	await expect(page.getByText('Imported “Ode to Joy (example)”.')).toBeVisible();
+	await page.getByRole('button', { name: 'Back to the songs' }).click();
+	await expect(page.getByRole('button', { name: /^Play along with Ode to Joy/ })).toHaveCount(2);
 });

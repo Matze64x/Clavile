@@ -7,6 +7,9 @@
 	import SongsPage from './lib/songs/SongsPage.svelte';
 	import SongPlay from './lib/songs/SongPlay.svelte';
 	import SongEditor from './lib/songs/SongEditor.svelte';
+	import { chooseMidi, importReport, MIDI_ACCEPT } from './lib/songs/midi-files';
+	import { songTitle } from './lib/songs/display';
+	import { MidiError, midiToSong, type MidiImport } from './songs/midi';
 	import { topicInfo, type TopicKind, type Level } from './course/catalog';
 	import type { CourseStep } from './course/plan';
 	import Plan from './lib/screens/Plan.svelte';
@@ -245,6 +248,45 @@
 		}
 	}
 
+	let midiInput: HTMLInputElement;
+
+	function onMidiChosen() {
+		const file = midiInput.files?.[0];
+		midiInput.value = '';
+		if (file) void file.arrayBuffer().then((buffer) => importMidi(file.name, new Uint8Array(buffer)), (e: unknown) => notices.error(`Can’t read the file: ${errorMessage(e)}`));
+	}
+
+	/** Songs from MIDI files: chosen with the file input in the browser, with a dialog in the desktop app */
+	function chooseMidiFile() {
+		if (!workspace.isDesktop) return midiInput.click();
+		void run(async () => {
+			const chosen = await chooseMidi();
+			if (chosen) importMidi(chosen.name, chosen.bytes);
+			return null;
+		});
+	}
+
+	/** Adds the song a MIDI file holds and opens it to play along */
+	function importMidi(fileName: string, bytes: Uint8Array) {
+		let song: MidiImport;
+		try {
+			song = midiToSong(bytes, fileName);
+		} catch (e) {
+			notices.error(e instanceof MidiError ? e.message : `Can’t read the file: ${errorMessage(e)}`);
+			return;
+		}
+		void run(async () => {
+			let id: Id | null = null;
+			await workspace.edit('Import a MIDI file', (d, now) => {
+				const added = addSong(d, song, now);
+				id = added.id;
+				return added.data;
+			});
+			go(`#/song/${id}`);
+			return importReport(song, songTitle(song));
+		});
+	}
+
 	/** The browser picks the file with the file input; the desktop app with its own dialog */
 	function importFile() {
 		if (!workspace.isDesktop) return fileInput.click();
@@ -288,6 +330,8 @@
 
 <!-- iOS grays out files for a strict filter on some versions, so text files are allowed too -->
 <input type="file" accept=".json,application/json,text/plain" hidden bind:this={fileInput} onchange={onFileChosen} />
+
+<input type="file" accept={MIDI_ACCEPT} hidden bind:this={midiInput} onchange={onMidiChosen} />
 
 <header bind:offsetHeight={headerHeight}>
 	<div class="title">
@@ -333,7 +377,7 @@
 				{/if}
 			{/key}
 		{:else if route.page === 'songs'}
-			<SongsPage songs={workspace.data.songs} busy={busy} onplay={(s) => go(`#/song/${s.id}`)} onedit={(s) => go(`#/song/${s.id}/edit`)} onnew={() => newSong(false)} onexample={() => newSong(true)} />
+			<SongsPage songs={workspace.data.songs} busy={busy} onplay={(s) => go(`#/song/${s.id}`)} onedit={(s) => go(`#/song/${s.id}/edit`)} onnew={() => newSong(false)} onexample={() => newSong(true)} onimport={chooseMidiFile} />
 		{:else if route.page === 'stats'}
 			<Stats data={workspace.data} onexit={() => router.back('')} />
 		{:else if route.page === 'plan'}

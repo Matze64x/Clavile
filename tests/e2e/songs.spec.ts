@@ -1,4 +1,5 @@
 /** Songs: the example, playing along (speed, loop, options kept per song), the note editor. */
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { waitForApp } from './app';
 
@@ -153,4 +154,37 @@ test('drawing, moving, stretching and deleting notes with the mouse', async ({ p
 	]);
 	await page.keyboard.press('Delete');
 	await expect.poll(async () => (await songs(page))[0]?.notes).toEqual([]);
+});
+
+test('a song exported as a MIDI file comes back from it as it was; a file that isn’t one is refused', async ({ page }, testInfo) => {
+	test.skip(testInfo.project.use.hasTouch === true, 'touch screens share the file instead of downloading it');
+	await openSongs(page);
+	await page.getByRole('button', { name: 'Add an example song' }).click();
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await expect(page).toHaveURL(/#\/song\/\d+\/edit$/);
+	const download = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'More', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Export as MIDI file' }).click();
+	const file = await download;
+	expect(file.suggestedFilename()).toBe('Ode to Joy (example).mid');
+	const exported = testInfo.outputPath('ode.mid');
+	await file.saveAs(exported);
+	expect(readFileSync(exported).subarray(0, 4).toString('latin1')).toBe('MThd');
+
+	await page.getByRole('button', { name: 'Back to the songs' }).click();
+	const chooser = page.waitForEvent('filechooser');
+	await page.getByRole('button', { name: 'Import MIDI…' }).click();
+	await (await chooser).setFiles(exported);
+	await expect(page).toHaveURL(/#\/song\/\d+$/);
+	await expect(page.getByRole('heading', { name: 'Ode to Joy (example)' })).toBeVisible();
+	await expect(page.getByText('Imported “Ode to Joy (example)”.')).toBeVisible();
+	const [first, second] = await songs(page);
+	expect(second).toEqual(first);
+
+	await page.goto('/#/songs');
+	const refused = page.waitForEvent('filechooser');
+	await page.getByRole('button', { name: 'Import MIDI…' }).click();
+	await (await refused).setFiles({ name: 'notes.mid', mimeType: 'audio/midi', buffer: Buffer.from('{"version": 2}') });
+	await expect(page.getByText('This isn’t a MIDI file.')).toBeVisible();
+	expect(await songs(page)).toHaveLength(2);
 });

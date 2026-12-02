@@ -9,7 +9,7 @@
 -->
 <script lang="ts">
 	import { onDestroy, onMount, untrack } from 'svelte';
-	import { Modal, attempt, notices, shortcuts, touchFirst } from 'keel/ui';
+	import { Modal, attempt, errorMessage, notices, shortcuts, touchFirst } from 'keel/ui';
 	import { deleteSong, updateSong, type Song } from '../../core';
 	import NoteIcon from './NoteIcon.svelte';
 	import { GRIDS, keyRange, LENGTHS, maxTick, measureCount, measureTicks, MAX_TEMPO, MAX_TITLE, MIN_TEMPO, PPQ } from '../../songs/song';
@@ -24,6 +24,7 @@
 	import { NOTE_COLORS } from './colors';
 	import { SongPlayer } from './player.svelte';
 	import { songTitle } from './display';
+	import { exportMidi } from './midi-files';
 	import type { Workspace } from '../workspace.svelte';
 
 	let { workspace, song, onexit, onplay }: { workspace: Workspace; song: Song; onexit: () => void; onplay: () => void } = $props();
@@ -66,6 +67,16 @@
 			document.removeEventListener('pointerdown', onDown, true);
 			document.removeEventListener('keydown', onKey, true);
 		};
+	}
+
+	/** Hands the song as it's shown (also what isn't saved yet) to the user as a MIDI file */
+	function exportFile() {
+		menuOpen = false;
+		// (no await before it: the browser allows the download or share sheet only right after the click)
+		exportMidi({ title: draft.title.trim(), tempo: draft.tempo, meter: draft.meter, notes: withoutIds(draft.notes) }).then(
+			(done) => done && notices.info('Exported.'),
+			(e: unknown) => notices.error(`Can’t export the song: ${errorMessage(e)}`),
+		);
 	}
 
 	/** The delete question is open */
@@ -420,6 +431,7 @@
 				</button>
 				{#if menuOpen}
 					<div class="menu" role="menu" {@attach closeOutside}>
+						<button role="menuitem" onclick={exportFile}>Export as MIDI file</button>
 						<button role="menuitem" class="danger-text" onclick={() => ((menuOpen = false), (confirmDelete = true))}>Delete this song…</button>
 					</div>
 				{/if}

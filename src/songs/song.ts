@@ -18,6 +18,8 @@ export const HIGHEST_KEY: Midi = 108;
 
 /** Colors a note can have (indices into the palette, `lib/songs/colors.ts`) */
 export const COLOR_COUNT = 8;
+/** The colors' names (the editor's, and the tracks' in MIDI files: `midi.ts`) */
+export const COLOR_NAMES: readonly string[] = ['Gold', 'Blue', 'Green', 'Red', 'Purple', 'Teal', 'Orange', 'Gray'];
 /** Limits that keep a song sane (and its data small enough to sync) */
 export const MAX_NOTES = 20_000;
 export const MAX_MEASURES = 2_000;
