@@ -38,6 +38,16 @@
 	const go = (hash: string) => router.go(hash);
 	/** The header's tabs: learning (the course, topics, statistics) and the songs */
 	const section = $derived(route.page === 'songs' || route.page === 'song' ? 'songs' : 'learn');
+	/**
+	 * A tab opens fresh, at its start page (user 2026-12-02): switching to it, and tapping it again
+	 * while it's open (from a page deeper in, back to the start; at the start, up to the top).
+	 */
+	function openTab(tab: 'learn' | 'songs') {
+		const start = tab === 'learn' ? 'home' : 'songs';
+		if (route.page === start) window.scrollTo({ top: 0, behavior: 'smooth' });
+		else if (tab === 'learn') router.home();
+		else go('#/songs');
+	}
 
 	/**
 	 * Where a lesson's ‹ leads: the page it was opened from (the menu, the learning plan or its
@@ -335,11 +345,11 @@
 
 <header bind:offsetHeight={headerHeight}>
 	<div class="title">
-		<h1><a href="#/" onclick={(e) => (e.preventDefault(), router.home())}><img class="logo" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" /><span class="name">Clavile</span></a></h1>
+		<h1><a href="#/" onclick={(e) => (e.preventDefault(), openTab('learn'))}>Clavile</a></h1>
 	</div>
 	<nav aria-label="Sections">
-		<button class="tab" aria-current={section === 'learn' ? 'page' : undefined} onclick={() => section !== 'learn' && router.home()}>Learn</button>
-		<button class="tab" aria-current={section === 'songs' ? 'page' : undefined} onclick={() => route.page !== 'songs' && go('#/songs')}>Songs</button>
+		<button class="tab" aria-current={section === 'learn' ? 'page' : undefined} onclick={() => openTab('learn')}>Learn</button>
+		<button class="tab" aria-current={section === 'songs' ? 'page' : undefined} onclick={() => openTab('songs')}>Songs</button>
 	</nav>
 	<div class="tools">
 		<SyncSwitch {sync} />
@@ -481,19 +491,9 @@
 		margin: 0;
 		font-size: 1.25rem;
 	}
-	/* the app's icon beside its name (the favicon drawing: it reads at this size) */
-	.logo {
-		width: 1.75rem;
-		height: 1.75rem;
-		border-radius: 0.4rem;
-		flex: none;
-	}
 	h1 a {
 		color: inherit;
 		text-decoration: none;
-		display: flex;
-		align-items: center;
-		gap: 0.55rem;
 	}
 	nav {
 		grid-area: nav;
@@ -508,19 +508,11 @@
 		background: var(--accent-soft);
 		font-weight: 600;
 	}
-	/* phones: the logo stands for the name, so the tabs fit beside it */
-	@media (max-width: 30rem) {
-		.name {
-			display: none;
-		}
+	/* phones (as CashGuard): the tools go next to the name, the tabs in a row of their own below */
+	@media (max-width: 40rem) {
 		header {
-			column-gap: 0.5rem;
-		}
-		nav {
-			gap: 0.1rem;
-		}
-		nav .tab {
-			padding: 0.4rem 0.45rem;
+			grid-template-columns: minmax(0, 1fr) auto;
+			grid-template-areas: 'title tools' 'nav nav';
 		}
 	}
 	.tools {

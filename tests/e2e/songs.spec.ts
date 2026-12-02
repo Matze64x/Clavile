@@ -188,3 +188,22 @@ test('a song exported as a MIDI file comes back from it as it was; a file that i
 	await expect(page.getByText('This isn’t a MIDI file.')).toBeVisible();
 	expect(await songs(page)).toHaveLength(2);
 });
+
+test('a tab opens fresh: tapping the open tab goes back to its start, and tabs start there', async ({ page }) => {
+	await openSongs(page);
+	const tabs = page.getByRole('navigation', { name: 'Sections' });
+	await page.getByRole('button', { name: 'Add an example song' }).click();
+	await expect(page).toHaveURL(/#\/song\/\d+$/);
+	// the open tab, tapped from a song: back to the songs
+	await tabs.getByRole('button', { name: 'Songs' }).click();
+	await expect(page).toHaveURL(/#\/songs$/);
+	await page.getByRole('button', { name: /^Play along with/ }).click();
+	// switching: Learn starts at the menu, Songs at the list (not the song left open)
+	await tabs.getByRole('button', { name: 'Learn' }).click();
+	await expect(page).not.toHaveURL(/#/);
+	await tabs.getByRole('button', { name: 'Songs' }).click();
+	await expect(page).toHaveURL(/#\/songs$/);
+	// the name leads to the menu too
+	await page.getByRole('link', { name: 'Clavile' }).click();
+	await expect(page).not.toHaveURL(/#/);
+});
