@@ -22,6 +22,8 @@ test('points from practice rounds show on the menu and in the statistics', async
 	// the fixture's finished 1-point keyboard round is from an earlier day: 1 point in total, none today
 	await summary.click();
 	await expect(page).toHaveURL(/#\/stats$/);
+	const tabs = page.getByRole('navigation', { name: 'Sections' });
+	await expect(tabs.getByRole('button', { name: 'Stats' })).toHaveAttribute('aria-current', 'page');
 	const tiles = page.getByRole('region', { name: 'Points', exact: true });
 	await expect(tiles).toContainText('0 today');
 	await expect(tiles).toContainText('1 in total');
@@ -32,8 +34,12 @@ test('points from practice rounds show on the menu and in the statistics', async
 	await expect(chart).toContainText('Today: 0 points, 0 rounds');
 	await chart.getByRole('button').first().click();
 	await expect(chart).not.toContainText('Today:');
-	await page.getByRole('button', { name: 'Back to the menu' }).click();
+	// a tab of its own: no ‹ back; Learn leads to the menu, Stats opens it again
+	await expect(page.getByRole('button', { name: 'Back to the menu' })).toHaveCount(0);
+	await tabs.getByRole('button', { name: 'Learn' }).click();
 	await expect(summary).toBeVisible();
+	await tabs.getByRole('button', { name: 'Stats' }).click();
+	await expect(page).toHaveURL(/#\/stats$/);
 });
 
 test('the day and week start are set in Settings and come with the data', async ({ page }) => {

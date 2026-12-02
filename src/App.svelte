@@ -36,17 +36,17 @@
 	const route = $derived(router.route);
 	$effect(() => router.start());
 	const go = (hash: string) => router.go(hash);
-	/** The header's tabs: learning (the course, topics, statistics) and the songs */
-	const section = $derived(route.page === 'songs' || route.page === 'song' ? 'songs' : 'learn');
+	/** The header's tabs: learning (the course and topics), the songs and the statistics */
+	const section = $derived(route.page === 'songs' || route.page === 'song' ? 'songs' : route.page === 'stats' ? 'stats' : 'learn');
 	/**
 	 * A tab opens fresh, at its start page (user 2026-12-02): switching to it, and tapping it again
 	 * while it's open (from a page deeper in, back to the start; at the start, up to the top).
 	 */
-	function openTab(tab: 'learn' | 'songs') {
-		const start = tab === 'learn' ? 'home' : 'songs';
+	function openTab(tab: 'learn' | 'songs' | 'stats') {
+		const start = tab === 'learn' ? 'home' : tab;
 		if (route.page === start) window.scrollTo({ top: 0, behavior: 'smooth' });
 		else if (tab === 'learn') router.home();
-		else go('#/songs');
+		else go(`#/${tab}`);
 	}
 
 	/**
@@ -350,6 +350,7 @@
 	<nav aria-label="Sections">
 		<button class="tab" aria-current={section === 'learn' ? 'page' : undefined} onclick={() => openTab('learn')}>Learn</button>
 		<button class="tab" aria-current={section === 'songs' ? 'page' : undefined} onclick={() => openTab('songs')}>Songs</button>
+		<button class="tab" aria-current={section === 'stats' ? 'page' : undefined} onclick={() => openTab('stats')}>Stats</button>
 	</nav>
 	<div class="tools">
 		<SyncSwitch {sync} />
@@ -389,7 +390,7 @@
 		{:else if route.page === 'songs'}
 			<SongsPage songs={workspace.data.songs} busy={busy} onplay={(s) => go(`#/song/${s.id}`)} onedit={(s) => go(`#/song/${s.id}/edit`)} onnew={() => newSong(false)} onexample={() => newSong(true)} onimport={chooseMidiFile} />
 		{:else if route.page === 'stats'}
-			<Stats data={workspace.data} onexit={() => router.back('')} />
+			<Stats data={workspace.data} />
 		{:else if route.page === 'plan'}
 			<Plan data={workspace.data} onexit={() => router.back('')} onstep={takeStep} />
 		{:else if route.page === 'learn'}
