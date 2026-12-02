@@ -8,7 +8,15 @@ test('"Copy log" in Settings copies the log: a header and the lines logged', asy
 	await page.evaluate(() => (window as unknown as { __clavileTest: { log: { info(area: string, message: string): void } } }).__clavileTest.log.info('test', 'On the clipboard'));
 	const settings = await openSettings(page);
 	await settings.getByRole('button', { name: 'Copy log' }).click();
-	await expect(page.getByText('Log copied. Paste it into a message.')).toBeVisible();
+	const notice = page.getByText('Log copied. Paste it into a message.');
+	await expect(notice).toBeVisible();
+	// really on screen, not under the open dialog (a modal is in the top layer)
+	await expect(notice).toBeInViewport();
+	await expect.poll(() => notice.evaluate((el) => {
+		const r = el.getBoundingClientRect();
+		const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+		return !!top && (el.contains(top) || top.contains(el));
+	})).toBe(true);
 	// (WebKit doesn't let a page read the clipboard)
 	if (testInfo.project.name === 'iphone') return;
 	const clipboard = await page.evaluate(() => navigator.clipboard.readText());

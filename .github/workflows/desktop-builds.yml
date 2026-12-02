@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 jobs:
   app:
-    uses: Matze64x/Keel/.github/workflows/app-desktop-builds.yml@b2910eed8c88068b92727f63be6c4c197373f245
+    uses: Matze64x/Keel/.github/workflows/app-desktop-builds.yml@f0ad85c919a57bf761bc57531d59c89f18a0933d
     with:
       name: Clavile
     permissions:
