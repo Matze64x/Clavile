@@ -6,11 +6,10 @@
 -->
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
-	import { Modal, shortcuts } from 'keel/ui';
+	import { Modal, PageBar, shortcuts } from 'keel/ui';
 	import type { Song } from '../../core';
 	import { keyRange, measureCount, measureTicks } from '../../songs/song';
 	import Piano from '../piano/Piano.svelte';
-	import PageBar from '../ui/PageBar.svelte';
 	import PlayIcon from '../ui/PlayIcon.svelte';
 	import GearIcon from '../ui/GearIcon.svelte';
 	import FallingNotes from './FallingNotes.svelte';

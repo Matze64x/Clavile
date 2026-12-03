@@ -13,7 +13,7 @@
 	import { topicInfo, type TopicKind, type Level } from './course/catalog';
 	import type { CourseStep } from './course/plan';
 	import Plan from './lib/screens/Plan.svelte';
-	import { errorMessage, NoticeMessage, Notices, notices, ShortcutHelp, shortcuts } from 'keel/ui';
+	import { AppHeader, errorMessage, NoticeMessage, Notices, notices, ShortcutHelp, shortcuts, type Shortcut } from 'keel/ui';
 	import { log } from 'keel/log';
 	import Stats from './lib/stats/Stats.svelte';
 	import { router } from './lib/router.svelte';
@@ -24,7 +24,6 @@
 	import Home from './lib/Home.svelte';
 	import ImportDialog from './lib/ImportDialog.svelte';
 	import SettingsDialog from './lib/SettingsDialog.svelte';
-	import GearIcon from './lib/ui/GearIcon.svelte';
 	import { Workspace, type ImportCandidate } from './lib/workspace.svelte';
 	import { SyncManager, SyncSwitch } from 'keel/sync';
 	import { makeSync, SYNC_NAMES } from './lib/sync';
@@ -42,7 +41,13 @@
 	 * A tab opens fresh, at its start page (user 2026-12-02): switching to it, and tapping it again
 	 * while it's open (from a page deeper in, back to the start; at the start, up to the top).
 	 */
-	function openTab(tab: 'learn' | 'songs' | 'stats') {
+	type Section = 'learn' | 'songs' | 'stats';
+	const TABS = [
+		{ id: 'learn', label: 'Learn', keys: 'g l' },
+		{ id: 'songs', label: 'Songs', keys: 'g m' },
+		{ id: 'stats', label: 'Stats', keys: 'g s' },
+	] as const;
+	function openTab(tab: Section) {
 		const start = tab === 'learn' ? 'home' : tab;
 		if (route.page === start) window.scrollTo({ top: 0, behavior: 'smooth' });
 		else if (tab === 'learn') router.home();
@@ -205,6 +210,36 @@
 		return () => window.removeEventListener('keydown', shortcuts.handle);
 	});
 
+	/** Where a screen below a tab goes back to (its ‹), or null for a tab's start page */
+	function goBack(): boolean {
+		const r = route;
+		if (r.page === 'round' || r.page === 'plan' || r.page === 'learn') router.back('');
+		else if (r.page === 'lesson') router.back(lessonFrom ?? `#/learn/${r.kind}`);
+		else if (r.page === 'song' && !r.edit) router.back('#/songs');
+		else return false;
+		return true;
+	}
+	/** The song editor has its own undo (its notes) and Escape (select nothing) */
+	const inEditor = () => route.page === 'song' && route.edit;
+
+	// the app's keyboard shortcuts, the same in every app (Keel's "shared look and flows")
+	$effect(() => {
+		const general = 'General';
+		const list: Shortcut[] = [
+			{ keys: ['?'], description: 'Show the keyboard shortcuts', group: general, run: () => (shortcuts.helpOpen = true) },
+			{ keys: ['Mod+,'], description: 'Settings', group: general, run: () => (settingsOpen = true) },
+			...TABS.map((t): Shortcut => ({ keys: [t.keys], description: `${t.label} tab`, group: general, run: () => openTab(t.id) })),
+			{ keys: ['Escape'], description: 'Back', group: general, when: () => !inEditor() && goBackable(), run: () => void goBack() },
+			{ keys: ['Mod+z'], description: 'Undo', group: general, when: () => !inEditor() && !busy, run: undo },
+			{ keys: ['Mod+Shift+z', 'Mod+y'], description: 'Redo', group: general, when: () => !inEditor() && !busy, run: redo },
+			{ keys: ['Mod+o'], description: 'Import a file', group: general, when: () => !busy, run: importFile },
+			{ keys: ['Mod+s'], description: 'Export to a file', group: general, when: () => !busy, run: exportFile },
+			{ keys: ['n'], description: 'New song', group: 'Songs', when: () => route.page === 'songs' && !busy, run: () => newSong(false) },
+		];
+		return shortcuts.add(list);
+	});
+	const goBackable = () => ['round', 'plan', 'learn', 'lesson'].includes(route.page) || (route.page === 'song' && !route.edit);
+
 	// ---------------------------------------------------------------- import, export, settings
 
 	// raw: a proxy would break the identity check of `candidate.from` in the workspace
@@ -224,6 +259,13 @@
 		void run(async () => {
 			const label = await workspace.undo();
 			return label ? `Undone: ${label}` : 'Nothing to undo.';
+		});
+	}
+
+	function redo() {
+		void run(async () => {
+			const label = await workspace.redo();
+			return label ? `Redone: ${label}` : 'Nothing to redo.';
 		});
 	}
 
@@ -343,22 +385,19 @@
 
 <input type="file" accept={MIDI_ACCEPT} hidden bind:this={midiInput} onchange={onMidiChosen} />
 
-<header bind:offsetHeight={headerHeight} class:focus={route.page === 'round' || route.page === 'lesson'}>
-	<div class="title">
-		<h1><a href="#/" onclick={(e) => (e.preventDefault(), openTab('learn'))}>Clavile</a></h1>
-	</div>
-	<nav aria-label="Sections">
-		<button class="tab" aria-current={section === 'learn' ? 'page' : undefined} onclick={() => openTab('learn')}>Learn</button>
-		<button class="tab" aria-current={section === 'songs' ? 'page' : undefined} onclick={() => openTab('songs')}>Songs</button>
-		<button class="tab" aria-current={section === 'stats' ? 'page' : undefined} onclick={() => openTab('stats')}>Stats</button>
-	</nav>
-	<div class="tools">
-		<SyncSwitch {sync} />
-		<button class="tab icon" aria-label="Settings" title="Settings" onclick={() => (settingsOpen = true)}>
-			<GearIcon />
-		</button>
-	</div>
-</header>
+<AppHeader
+	title="Clavile"
+	tabs={TABS}
+	current={section}
+	ontab={(id) => openTab(id as Section)}
+	focus={route.page === 'round' || route.page === 'lesson'}
+	onhelp={() => (shortcuts.helpOpen = true)}
+	onsettings={() => (settingsOpen = true)}
+	settingsKeys="Mod+,"
+	bind:height={headerHeight}
+>
+	{#snippet tools()}<SyncSwitch {sync} />{/snippet}
+</AppHeader>
 
 <!-- (pages that fit the screen, like a round, size themselves by the header's height) -->
 <main style:--header-height={`${headerHeight}px`}>
@@ -467,97 +506,9 @@
 {/if}
 
 <style>
-	header {
-		position: sticky;
-		top: 0;
-		display: grid;
-		grid-template-columns: auto minmax(0, 1fr) auto;
-		grid-template-areas: 'title nav tools';
-		column-gap: 1.25rem;
-		gap: 0.5rem;
-		align-items: center;
-		padding: max(0.75rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0.75rem max(1rem, env(safe-area-inset-left));
-		background: var(--surface);
-		border-bottom: 1px solid var(--border);
-		z-index: 1;
-	}
-	.title {
-		grid-area: title;
-		display: flex;
-		align-items: baseline;
-		gap: 0.75rem;
-		min-width: 0;
-	}
-	h1 {
-		margin: 0;
-		font-size: 1.25rem;
-	}
-	h1 a {
-		color: inherit;
-		text-decoration: none;
-	}
-	nav {
-		grid-area: nav;
-		display: flex;
-		gap: 0.25rem;
-	}
-	nav .tab {
-		padding: 0.4rem 0.75rem;
-	}
-	.tab[aria-current='page'] {
-		color: var(--text);
-		background: var(--accent-soft);
-		font-weight: 600;
-	}
-	/* phones (as CashGuard): the tools go next to the name, the tabs in a row of their own below */
-	@media (max-width: 40rem) {
-		header {
-			grid-template-columns: minmax(0, 1fr) auto;
-			grid-template-areas: 'title tools' 'nav nav';
-		}
-		/* (a round or lesson fits the screen: without the tabs' row it does on a 320×568 phone; their
-		   ‹ leads back like the Learn tab would) */
-		header.focus nav {
-			display: none;
-		}
-	}
-	.tools {
-		grid-area: tools;
-		justify-self: end;
-		display: flex;
-		gap: 0.4rem;
-		align-items: center;
-	}
 	main {
 		margin: 0 auto;
 		padding: 0 env(safe-area-inset-right) max(1rem, env(safe-area-inset-bottom)) env(safe-area-inset-left);
-	}
-	.tab {
-		border: none;
-		border-radius: 0.5rem;
-		background: none;
-		color: var(--muted);
-		min-height: var(--tap);
-	}
-	.tab.icon {
-		min-width: var(--tap);
-		display: grid;
-		place-items: center;
-	}
-	/* (framed, so it's clear they can be clicked or tapped) */
-	.tools .tab.icon {
-		border: 1px solid var(--control-border);
-		padding: 0;
-	}
-	@media (hover: hover) {
-		.tools .tab.icon:hover {
-			border-color: var(--accent);
-			color: var(--text);
-		}
-	}
-	.tab :global(svg) {
-		width: 1.15rem;
-		height: 1.15rem;
 	}
 	/* the in-page error (the data can't be loaded) */
 	.notice {

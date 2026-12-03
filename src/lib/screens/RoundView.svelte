@@ -11,9 +11,8 @@
 	import { PASS_MARK } from '../../course/plan';
 	import { isComplete, parseQuestions, rightFirstTime } from '../../course/quiz';
 	import type { KeyLabels } from '../../course/topic';
-	import { attempt, notices } from 'keel/ui';
+	import { attempt, notices, PageBar } from 'keel/ui';
 	import { levelText } from '../display';
-	import PageBar from '../ui/PageBar.svelte';
 	import RoundDonePanel from '../ui/RoundDonePanel.svelte';
 	import type { Workspace } from '../workspace.svelte';
 	import Question from './Question.svelte';

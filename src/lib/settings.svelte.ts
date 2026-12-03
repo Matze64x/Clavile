@@ -4,6 +4,8 @@
  * defaults apply and changes last until the page is closed. Other tabs pick up changes through the
  * `storage` event.
  */
+import { isThemeChoice, type ThemeChoice } from 'keel/ui';
+
 const KEY = 'clavile-settings-v1';
 
 interface Values {
@@ -13,9 +15,11 @@ interface Values {
 	backupPath: string | null;
 	/** The piano sounds (off: silent practice, e.g. in public) */
 	sound: boolean;
+	/** Light or dark: Automatic (the system's), Light or Dark */
+	theme: ThemeChoice;
 }
 
-const DEFAULTS: Values = { updates: 'auto', backupPath: null, sound: true };
+const DEFAULTS: Values = { updates: 'auto', backupPath: null, sound: true, theme: 'auto' };
 
 function load(): Values {
 	try {
@@ -24,6 +28,7 @@ function load(): Values {
 			updates: raw.updates === 'ask' ? 'ask' : 'auto',
 			backupPath: typeof raw.backupPath === 'string' && raw.backupPath !== '' ? raw.backupPath : null,
 			sound: raw.sound !== false,
+			theme: isThemeChoice(raw.theme) ? raw.theme : 'auto',
 		};
 	} catch {
 		return { ...DEFAULTS };
@@ -56,6 +61,13 @@ class Settings {
 	}
 	set sound(sound: boolean) {
 		this.#set({ sound });
+	}
+
+	get theme(): ThemeChoice {
+		return this.#values.theme;
+	}
+	set theme(theme: ThemeChoice) {
+		this.#set({ theme });
 	}
 
 	#set(changes: Partial<Values>) {

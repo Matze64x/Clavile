@@ -1,11 +1,12 @@
 <!--
-	The app's settings: how days are counted (part of the data: the same on every synced device), the
+	The app's settings (sections in every app's order: Appearance, the app's own, Devices, Data, App):
+	light or dark, how days are counted (part of the data: the same on every synced device), the
 	devices this one syncs with, importing and exporting the data file, the backup file and updates.
 	Each topic's own settings are on its card and practice screen.
 -->
 <script lang="ts">
 	import { DAY_STARTS, setPreferences, type Preferences } from '../core';
-	import { attempt, Modal, notices, Segmented } from 'keel/ui';
+	import { attempt, Modal, notices, Segmented, ThemeSetting } from 'keel/ui';
 	import { log } from 'keel/log';
 	import { dataLocation, isDesktop } from 'keel/desktop';
 	import { files } from './desktop';
@@ -70,6 +71,9 @@
 
 <Modal title="Settings" {onclose}>
 	<div class="settings">
+		<h3>Appearance</h3>
+		<ThemeSetting bind:value={() => settings.theme, (v) => (settings.theme = v)} />
+		<hr />
 		<h3>Days</h3>
 		<label for="day-start">New day starts at</label>
 		<select id="day-start" disabled={busy} value={workspace.data.preferences.dayStart} onchange={(e) => setPreference({ dayStart: Number(e.currentTarget.value) })}>
@@ -85,10 +89,17 @@
 		<p class="muted note">For the statistics: a round finished before the new day starts counts for the day before. For all synced devices.</p>
 		{#if preferenceFailure}<p class="error" role="alert">{preferenceFailure}</p>{/if}
 		<hr />
+		<h3>Piano</h3>
+		<label class="switch-row">
+			<input type="checkbox" role="switch" bind:checked={() => settings.sound, (v) => (settings.sound = v)} />
+			<span>Sound</span>
+		</label>
+		<p class="muted note">On this device only. iPhones play it even with the ring switch on silent.</p>
+		<hr />
 		<Devices {sync} />
 		<hr />
 		<h3>Data</h3>
-		<div class="row">
+		<div class="button-row">
 			<button type="button" disabled={busy} onclick={onimport}>Import</button>
 			<button type="button" disabled={busy} onclick={onexport}>Export</button>
 			{#if workspace.canUndoImport}<button type="button" disabled={busy} onclick={onundoimport}>Undo import</button>{/if}
@@ -124,13 +135,6 @@
 				{/if}
 			{/await}
 		{/if}
-		<hr />
-		<h3>Piano</h3>
-		<label class="switch-row">
-			<input type="checkbox" role="switch" bind:checked={() => settings.sound, (v) => (settings.sound = v)} />
-			<span>Sound</span>
-		</label>
-		<p class="muted note">On this device only. iPhones play it even with the ring switch on silent.</p>
 		<hr />
 		<h3>App</h3>
 		<p class="muted version">Version {APP_VERSION}</p>
@@ -251,11 +255,6 @@
 	}
 	.ask {
 		margin: 0;
-	}
-	.primary.danger {
-		background: var(--negative);
-		border-color: var(--negative);
-		color: var(--accent-text);
 	}
 	.buttons {
 		display: flex;

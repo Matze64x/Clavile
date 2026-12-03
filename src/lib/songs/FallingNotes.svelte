@@ -43,15 +43,16 @@
 
 	$effect(() => {
 		readTheme();
-		const dark = matchMedia('(prefers-color-scheme: dark)');
-		dark.addEventListener('change', readTheme);
+		// (keel's followTheme sets the theme in effect on <html>)
+		const themes = new MutationObserver(readTheme);
+		themes.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 		const observer = new ResizeObserver(([entry]) => {
 			width = entry!.contentRect.width;
 			height = entry!.contentRect.height;
 		});
 		observer.observe(canvas);
 		return () => {
-			dark.removeEventListener('change', readTheme);
+			themes.disconnect();
 			observer.disconnect();
 		};
 	});

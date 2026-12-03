@@ -9,7 +9,7 @@
 -->
 <script lang="ts">
 	import { onDestroy, onMount, untrack } from 'svelte';
-	import { Modal, attempt, errorMessage, notices, shortcuts, touchFirst } from 'keel/ui';
+	import { attempt, errorMessage, notices, PageBar, shortcuts, touchFirst } from 'keel/ui';
 	import { deleteSong, updateSong, type Song } from '../../core';
 	import NoteIcon from './NoteIcon.svelte';
 	import { GRIDS, keyRange, LENGTHS, maxTick, measureCount, measureTicks, MAX_TEMPO, MAX_TITLE, MIN_TEMPO, PPQ } from '../../songs/song';
@@ -18,7 +18,6 @@
 	import type { TimeSignature } from '../../music/rhythm';
 	import { piano } from '../audio';
 	import Piano from '../piano/Piano.svelte';
-	import PageBar from '../ui/PageBar.svelte';
 	import PlayIcon from '../ui/PlayIcon.svelte';
 	import PianoRoll from './PianoRoll.svelte';
 	import { NOTE_COLORS } from './colors';
@@ -79,8 +78,6 @@
 		);
 	}
 
-	/** The delete question is open */
-	let confirmDelete = $state(false);
 	/** The song is being deleted: nothing more to save */
 	let deleting = false;
 	let roll: PianoRoll;
@@ -311,9 +308,12 @@
 		commit({ ...draft, meter, notes: draft.notes.filter((n) => n.start + n.length <= maxTick(meter)) });
 	}
 
+	/** Deletes the song at once (as every app: no question; the notice offers Undo, which brings back its last edits too) */
 	function deleteThisSong() {
-		deleting = true;
+		menuOpen = false;
 		void attempt(notices.error.bind(notices), async () => {
+			await save();
+			deleting = true;
 			await workspace.edit(`Delete “${songTitle(draft)}”`, (d) => deleteSong(d, id));
 			notices.info(`Deleted “${songTitle(draft)}”.`, true);
 			onexit();
@@ -365,7 +365,6 @@
 			{ keys: ['.'], description: 'Dotted length on or off', group: 'Note editor', run: toggleDotted },
 			{ keys: ['Mod+=', 'Mod++'], description: 'Zoom in', group: 'Note editor', repeat: true, run: () => roll.zoom(1.25) },
 			{ keys: ['Mod+-'], description: 'Zoom out', group: 'Note editor', repeat: true, run: () => roll.zoom(0.8) },
-			{ keys: ['?'], description: 'Show the keyboard shortcuts', group: 'Note editor', run: () => (shortcuts.helpOpen = true) },
 		]),
 	);
 
@@ -428,7 +427,6 @@
 		<div class="group end">
 			<button class="square" aria-label="Zoom out" title="Zoom out (Ctrl+−, Ctrl+wheel)" onclick={() => roll.zoom(0.8)}>−</button>
 			<button class="square" aria-label="Zoom in" title="Zoom in (Ctrl+=, Ctrl+wheel)" onclick={() => roll.zoom(1.25)}>+</button>
-			{#if !touchFirst}<button class="square" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" onclick={() => (shortcuts.helpOpen = true)}>?</button>{/if}
 			<div class="menu-anchor">
 				<button class="square" aria-label="More" title="More" aria-haspopup="menu" aria-expanded={menuOpen} onclick={() => (menuOpen = !menuOpen)}>
 					<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></svg>
@@ -436,7 +434,7 @@
 				{#if menuOpen}
 					<div class="menu" role="menu" {@attach closeOutside}>
 						<button role="menuitem" onclick={exportFile}>Export as MIDI file</button>
-						<button role="menuitem" class="danger-text" onclick={() => ((menuOpen = false), (confirmDelete = true))}>Delete this song…</button>
+						<button role="menuitem" class="danger-text" onclick={deleteThisSong}>Delete this song</button>
 					</div>
 				{/if}
 			</div>
@@ -471,16 +469,6 @@
 		<Piano low={entryLow} high={entryLow + 24} labels="c" sound={true} onpress={enter} />
 	</div>
 </div>
-
-{#if confirmDelete}
-	<Modal title="Delete this song?" compact onclose={() => (confirmDelete = false)}>
-		<p>“{songTitle(draft)}” and its {draft.notes.length} {draft.notes.length === 1 ? 'note' : 'notes'} are deleted on all synced devices. Right after, Undo brings it back.</p>
-		<div class="buttons">
-			<button onclick={() => (confirmDelete = false)}>Cancel</button>
-			<button class="danger" onclick={deleteThisSong}>Delete</button>
-		</div>
-	</Modal>
-{/if}
 
 <style>
 	.editor {
@@ -590,12 +578,6 @@
 		border-color: var(--accent);
 		color: var(--accent-text);
 	}
-	.buttons {
-		display: flex;
-		justify-content: flex-end;
-		gap: 0.5rem;
-		margin-top: 1rem;
-	}
 	.menu-anchor {
 		position: relative;
 	}
@@ -626,10 +608,5 @@
 	}
 	.danger-text {
 		color: var(--negative);
-	}
-	.danger {
-		background: var(--negative);
-		border-color: var(--negative);
-		color: #fff;
 	}
 </style>

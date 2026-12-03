@@ -9,9 +9,8 @@
 	import { topicInfo, LABELS_SETTING, lessonDef, MISTAKES_SETTING, type TopicKind } from '../../course/catalog';
 	import { pianoRange } from '../../course/quiz';
 	import type { KeyLabels } from '../../course/topic';
-	import { attempt, notices } from 'keel/ui';
+	import { attempt, notices, PageBar } from 'keel/ui';
 	import Piano from '../piano/Piano.svelte';
-	import PageBar from '../ui/PageBar.svelte';
 	import type { Workspace } from '../workspace.svelte';
 	import Illustration from './Illustration.svelte';
 	import Question from './Question.svelte';

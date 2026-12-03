@@ -4,6 +4,7 @@
 	rounds practiced per topic and level.
 -->
 <script lang="ts">
+	import { EmptyState } from 'keel/ui';
 	import { dateParts, statistics, weekday, type CivilDate, type ClavileData } from '../../core';
 	import { topicInfo } from '../../course/catalog';
 	import { clock } from '../clock.svelte';
@@ -78,7 +79,7 @@
 				</tbody>
 			</table>
 		{:else}
-			<p class="muted">No rounds practiced yet.</p>
+			<EmptyState text="No rounds practiced yet." />
 		{/if}
 	</section>
 </div>

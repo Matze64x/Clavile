@@ -19,6 +19,8 @@
 	--focus: #8a6418;
 	--positive: #15803d;
 	--negative: #c81e1e;
+	/* something to look at, not an error: orange, apart from the gold accent */
+	--warning: #c2410c;
 
 	/* the piano (lib/piano/Piano.svelte): keys, and keys marked by a question, an answer or a hint */
 	--key-white: #fdfcf9;
@@ -36,28 +38,28 @@
 	--staff-ink: #121110;
 }
 
-@media (prefers-color-scheme: dark) {
-	:root {
-		/* the icon's black, its rich gold as the accent (black text on it reads at 11.8:1) */
-		--bg: #000000;
-		--surface: #0f0e11;
-		--text: #ffffff;
-		--muted: #a8a29a;
-		--border: #24221f;
-		--control-border: #6a645b;
-		--accent: #e6bd5c;
-		--accent-text: #000000;
-		--accent-soft: rgb(230 189 92 / 0.18);
-		--focus: #e6bd5c;
-		--positive: #6fdc8c;
-		--negative: #ff6b63;
-		--key-white: #e9e6df;
-		--key-white-down: #c9c3b6;
-		--key-black: #0a090c;
-		--key-black-down: #3a3640;
-		--key-edge: #2a2731;
-		--key-label: #6a645a;
-		--staff-line: #8f8a98;
-		--staff-ink: #f2f0f5;
-	}
+/* dark: set by keel's followTheme (Settings → Appearance; Automatic follows the system) */
+:root[data-theme='dark'] {
+	/* the icon's black, its rich gold as the accent (black text on it reads at 11.8:1) */
+	--bg: #000000;
+	--surface: #0f0e11;
+	--text: #ffffff;
+	--muted: #a8a29a;
+	--border: #24221f;
+	--control-border: #6a645b;
+	--accent: #e6bd5c;
+	--accent-text: #000000;
+	--accent-soft: rgb(230 189 92 / 0.18);
+	--focus: #e6bd5c;
+	--positive: #6fdc8c;
+	--negative: #ff6b63;
+	--warning: #fb923c;
+	--key-white: #e9e6df;
+	--key-white-down: #c9c3b6;
+	--key-black: #0a090c;
+	--key-black-down: #3a3640;
+	--key-edge: #2a2731;
+	--key-label: #6a645a;
+	--staff-line: #8f8a98;
+	--staff-ink: #f2f0f5;
 }

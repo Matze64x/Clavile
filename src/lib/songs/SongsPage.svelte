@@ -3,6 +3,7 @@
 	editor, made for a computer), a new one, and one from a MIDI file. Without songs, an example to try things out.
 -->
 <script lang="ts">
+	import { EmptyState } from 'keel/ui';
 	import type { Song } from '../../core';
 	import { measureCount } from '../../songs/song';
 	import PlayIcon from '../ui/PlayIcon.svelte';
@@ -24,9 +25,8 @@
 	</div>
 	{#if !songs.length}
 		<div class="empty">
-			<p>Write down a song in the note editor, then play along with it at your own speed, a few measures at a time if you like.</p>
+			<EmptyState text="No songs yet. Write one down in the note editor, then play along with it at your own speed." action="Add an example song" onaction={busy ? undefined : onexample} />
 			<p class="muted">The editor is easiest on a computer; playing along works on the phone too. Songs sync to your other devices. A song from another program can come in as a MIDI file (Import MIDI).</p>
-			<button disabled={busy} onclick={onexample}>Add an example song</button>
 		</div>
 	{:else}
 		<ul class="songs">
@@ -72,14 +72,14 @@
 	.empty {
 		display: grid;
 		gap: 0.75rem;
-		justify-items: start;
 		background: var(--surface);
 		border: 1px solid var(--border);
 		border-radius: 0.75rem;
 		padding: 1rem;
 	}
-	.empty p {
-		margin: 0;
+	.empty > p {
+		margin: 0 0 0.5rem;
+		text-align: center;
 	}
 	.songs {
 		list-style: none;

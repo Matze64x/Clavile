@@ -15,8 +15,8 @@
 </script>
 
 <script lang="ts">
+	import { PageBar } from 'keel/ui';
 	import type { Snippet } from 'svelte';
-	import PageBar from './PageBar.svelte';
 
 	let {
 		title,

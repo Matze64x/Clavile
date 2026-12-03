@@ -99,9 +99,10 @@ test('notes entered from the piano are saved; undo, title, deleting the song wit
 	await expect(page.getByRole('button', { name: 'Play along with Arpeggio' })).toContainText('4/4 · ♩ = 72 · 1 measure · 4 notes');
 	await page.getByRole('button', { name: 'Edit Arpeggio' }).click();
 	await page.getByRole('button', { name: 'More', exact: true }).click();
-	await page.getByRole('menuitem', { name: 'Delete this song…' }).click();
-	await page.getByRole('dialog', { name: 'Delete this song?' }).getByRole('button', { name: 'Delete' }).click();
+	// deleted at once (as in every app), the notice offers Undo
+	await page.getByRole('menuitem', { name: 'Delete this song' }).click();
 	await expect(page).toHaveURL(/#\/songs$/);
+	await expect(page.getByText('Deleted “Arpeggio”.')).toBeVisible();
 	await expect.poll(async () => (await songs(page)).length).toBe(0);
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(page.getByRole('button', { name: 'Play along with Arpeggio' })).toBeVisible();
@@ -210,7 +211,4 @@ test('a tab opens fresh: tapping the open tab goes back to its start, and tabs s
 	await expect(page).not.toHaveURL(/#/);
 	await tabs.getByRole('button', { name: 'Songs' }).click();
 	await expect(page).toHaveURL(/#\/songs$/);
-	// the name leads to the menu too
-	await page.getByRole('link', { name: 'Clavile' }).click();
-	await expect(page).not.toHaveURL(/#/);
 });
