@@ -147,8 +147,9 @@ test('two devices sync new rounds, answers, topic settings and replaced rounds b
 
 	// after a restart (offline meanwhile), a replaced round on the phone still carries over: the base
 	// was stored; and an answer on the PC meanwhile arrives
-	await phone.page.reload();
-	await pc.page.reload();
+	// (not waiting for "load": on a busy machine the dev server held it up past the timeout; the app's own ready state counts)
+	await phone.page.reload({ waitUntil: 'domcontentloaded' });
+	await pc.page.reload({ waitUntil: 'domcontentloaded' });
 	await waitForApp(phone.page);
 	await waitForApp(pc.page);
 	await startRound(phone.page, 'The keyboard', 3);
@@ -183,8 +184,10 @@ test('clearing the data on one device deletes nothing elsewhere: the next sync b
 	const all = await rounds(pc.page);
 
 	// apart (restarted), the phone clears its data; its base for the PC goes with it
-	await phone.page.reload();
-	await pc.page.reload();
+	await phone.page.reload({ waitUntil: 'domcontentloaded' });
+	await pc.page.reload({ waitUntil: 'domcontentloaded' });
+	await waitForApp(phone.page);
+	await waitForApp(pc.page);
 	await openCard(phone.page, 'Scales');
 	await expect(continueButton(phone.page, 'Scales')).toBeVisible();
 	const settings = await openSettings(phone.page);
