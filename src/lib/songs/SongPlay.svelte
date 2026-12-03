@@ -132,7 +132,7 @@
 </div>
 
 {#if optionsOpen}
-	<Modal title="Playing along" onclose={() => (optionsOpen = false)}>
+	<Modal title="Playing along" closeButton onclose={() => (optionsOpen = false)}>
 		<div class="options">
 			<label class="row"><span>Count in a measure before playing</span><input type="checkbox" role="switch" bind:checked={player.countIn} /></label>
 			<label class="row"><span>Metronome</span><input type="checkbox" role="switch" bind:checked={player.metronome} /></label>
