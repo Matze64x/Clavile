@@ -87,6 +87,13 @@ test('notes entered from the piano are saved; undo, title, deleting the song wit
 	await page.getByLabel('Tempo (quarter notes per minute)').fill('72');
 	await page.getByLabel('Tempo (quarter notes per minute)').press('Enter');
 	await expect.poll(async () => (await songs(page))[0]).toMatchObject({ title: 'Arpeggio', tempo: 72 });
+	// a change still waiting to be saved is saved at once when the app needs everything saved
+	// (an update's reload, the desktop window closing): no wait for the pause after typing
+	await piano.getByRole('button', { name: 'C5', exact: true }).click();
+	await page.evaluate(() => (window as unknown as { __clavileTest: { workspace: { settled(): Promise<void> } } }).__clavileTest.workspace.settled());
+	expect((await songs(page))[0]?.notes).toHaveLength(5);
+	await page.getByRole('button', { name: 'Undo' }).click();
+	await expect.poll(async () => (await songs(page))[0]?.notes.length).toBe(4);
 
 	await page.getByRole('button', { name: 'Back to the songs' }).click();
 	await expect(page.getByRole('button', { name: 'Play along with Arpeggio' })).toContainText('4/4 · ♩ = 72 · 1 measure · 4 notes');

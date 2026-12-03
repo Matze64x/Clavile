@@ -148,10 +148,11 @@
 
 	function scheduleSave() {
 		if (saveTimer) clearTimeout(saveTimer);
-		saveTimer = setTimeout(save, 500);
+		saveTimer = setTimeout(() => void save(), 500);
 	}
 
-	function save() {
+	/** Saves the draft now if it changed; resolves once saved (a failure shows as a notice) */
+	async function save(): Promise<void> {
 		if (saveTimer) clearTimeout(saveTimer);
 		saveTimer = null;
 		if (deleting) return;
@@ -159,11 +160,14 @@
 		const text = storedText(fields);
 		if (text === saved) return;
 		saved = text;
-		void attempt(notices.error.bind(notices), () => workspace.edit('Edit the song', (d, now) => (d.songs.some((s) => s.id === id) ? updateSong(d, id, fields, now) : d), { undoable: false }));
+		await attempt(notices.error.bind(notices), () => workspace.edit('Edit the song', (d, now) => (d.songs.some((s) => s.id === id) ? updateSong(d, id, fields, now) : d), { undoable: false }));
 	}
+	// an update's reload, the desktop window closing or its backup save what's still waiting first
+	const releasePending = untrack(() => workspace.holdPending(save));
 
 	onDestroy(() => {
-		save();
+		releasePending();
+		void save();
 		player.destroy();
 	});
 
@@ -378,7 +382,7 @@
 		{#snippet title()}
 			<input class="title-field" type="text" aria-label="Title" placeholder="Untitled song" maxlength={MAX_TITLE} value={draft.title} onchange={(e) => setTitle(e.currentTarget.value)} />
 		{/snippet}
-		<button class="primary play-along" onclick={() => (save(), onplay())}><PlayIcon /><span>Play along</span></button>
+		<button class="primary play-along" onclick={() => (void save(), onplay())}><PlayIcon /><span>Play along</span></button>
 	</PageBar>
 
 	<div class="tools">
