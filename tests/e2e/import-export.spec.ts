@@ -323,7 +323,8 @@ test('data stored under the literal keys (head, rounds, before import, a base) l
 	await fileAction(page, 'Undo import');
 	await expectEmpty(page);
 	const after = await stored(page);
-	expect(Object.keys(after).sort()).toEqual(['clavile-base-v1:peer-1', 'clavile-workspace-v1']);
+	// (keel/log stores its lines under clavile-log-v1 2 s after one: there or not yet, by timing)
+	expect(Object.keys(after).filter((k) => k !== 'clavile-log-v1').sort()).toEqual(['clavile-base-v1:peer-1', 'clavile-workspace-v1']);
 	expect(after['clavile-workspace-v1']).toEqual({ withoutRounds: serializeWithoutRounds(EMPTY_DATA), fileName: null, revision: 6 });
 	await page.reload();
 	await expectEmpty(page);
