@@ -19,7 +19,7 @@
 	}
 </script>
 
-<Modal title={`${info.name} settings`} closeButton {onclose}>
+<Modal title={`${info.name} settings`} {onclose}>
 	<div class="settings">
 		{#each info.settings as def (def.key)}
 			<div class="setting">

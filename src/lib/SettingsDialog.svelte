@@ -68,7 +68,7 @@
 	}
 </script>
 
-<Modal title="Settings" closeButton {onclose}>
+<Modal title="Settings" {onclose}>
 	<div class="settings">
 		<h3>Days</h3>
 		<label for="day-start">New day starts at</label>
