@@ -13,7 +13,7 @@
 	import { topicInfo, type TopicKind, type Level } from './course/catalog';
 	import type { CourseStep } from './course/plan';
 	import Plan from './lib/screens/Plan.svelte';
-	import { AppHeader, errorMessage, NoticeMessage, Notices, notices, ShortcutHelp, shortcuts, type Shortcut } from 'keel/ui';
+	import { AppHeader, errorMessage, NoticeMessage, Notices, notices, ShortcutHelp, shortcuts, UndoImportNotice, type Shortcut } from 'keel/ui';
 	import { log } from 'keel/log';
 	import Stats from './lib/stats/Stats.svelte';
 	import { router } from './lib/router.svelte';
@@ -354,16 +354,10 @@
 		if (chosen?.ok) {
 			void run(async () => {
 				await workspace.applyImport(chosen);
-				return 'Imported.';
+				// (the banner says so and offers Undo import: UndoImportNotice)
+				return null;
 			});
 		}
-	}
-
-	function undoImport() {
-		void run(async () => {
-			await workspace.undoImport();
-			return 'Import undone.';
-		});
 	}
 
 	function exportFile() {
@@ -450,6 +444,7 @@
 <!-- (over a practice round or lesson: over the app's header, so they cover neither the piano nor the
      page's ‹ back button below the header) -->
 <Notices position={route.page === 'round' || route.page === 'lesson' ? 'top' : 'bottom'} undo={{ available: !!workspace.undoLabel, run: undo }}>
+	<UndoImportNotice {workspace} />
 	{#if workspace.backupError}
 		<NoticeMessage error ondismiss={() => (workspace.backupError = null)}>The backup file couldn't be written: {workspace.backupError} It's tried again with the next change.</NoticeMessage>
 	{/if}
@@ -477,10 +472,6 @@
 		onexport={() => {
 			settingsOpen = false;
 			exportFile();
-		}}
-		onundoimport={() => {
-			settingsOpen = false;
-			undoImport();
 		}}
 		onclear={() => {
 			settingsOpen = false;

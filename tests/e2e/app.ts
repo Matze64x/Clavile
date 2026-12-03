@@ -26,8 +26,11 @@ export async function closeSettings(page: Page) {
 	await expect(dialog).toBeHidden();
 }
 
+/** The banner after an import (keel's UndoImportNotice): "Imported." with Undo import */
+export const undoImportButton = (page: Page) => page.getByRole('button', { name: 'Undo import', exact: true });
+
 /** Clicks one of the file actions, which are in the settings (the dialog closes) */
-export async function fileAction(page: Page, name: 'Import' | 'Export' | 'Undo import') {
+export async function fileAction(page: Page, name: 'Import' | 'Export') {
 	const dialog = await openSettings(page);
 	await dialog.getByRole('button', { name, exact: true }).click();
 }

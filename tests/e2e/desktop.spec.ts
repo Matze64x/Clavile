@@ -6,7 +6,7 @@
  * plugin:event|listen, plugin:dialog|open/save/message, plugin:window|destroy).
  */
 import { expect, test, type Page } from '@playwright/test';
-import { answerCurrent, closeSettings, continueButton, fileAction, openCard, openSettings, pianoKey, prompt, shownRound, startRound, waitForApp } from './app';
+import { answerCurrent, closeSettings, continueButton, fileAction, openCard, pianoKey, prompt, shownRound, startRound, undoImportButton, waitForApp } from './app';
 import { octaveOf, pianoKeyName } from '../../src/music/notes';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -176,8 +176,7 @@ test.beforeEach(async ({ page }) => {
 
 test('import with a preview, and export where the user chooses', async ({ page }) => {
 	await importFile(page);
-	await expect((await openSettings(page)).getByRole('button', { name: 'Undo import' })).toBeVisible();
-	await closeSettings(page);
+	await expect(undoImportButton(page)).toBeVisible();
 
 	await move(page);
 	await onFake(page, 'fake.dialogPath = arg', '/home/user/export');

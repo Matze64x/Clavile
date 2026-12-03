@@ -33,12 +33,12 @@
 	let width = $state(0);
 	let height = $state(0);
 	/** The theme's colors, read from CSS (again when the theme changes) */
-	let theme = $state({ line: '#888', text: '#888', lane: 'rgba(0,0,0,0.05)', accent: '#8a6418' });
+	let theme = $state({ line: '#888', text: '#888', lane: 'rgba(0,0,0,0.05)', accent: '#e6bd5c' });
 
 	function readTheme() {
 		const style = getComputedStyle(canvas);
 		const get = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
-		theme = { line: get('--border', '#888'), text: get('--muted', '#888'), lane: 'rgba(128, 128, 128, 0.1)', accent: get('--accent', '#8a6418') };
+		theme = { line: get('--border', '#888'), text: get('--muted', '#888'), lane: 'rgba(128, 128, 128, 0.1)', accent: get('--accent', '#e6bd5c') };
 	}
 
 	$effect(() => {

@@ -1,10 +1,11 @@
-/* (base styles, the switch, buttons and fields: keel/ui/base.css and mobile-first.css, imported
+/* (base styles, the switch, buttons and fields: keel/ui/base.css and adaptive.css, imported
    first in main.ts; --tap is set there) */
 
 :root {
 	/* Clavile's colors, from its icon (2026-11-30): black and rich gold (the brush ensō's #e6bd5c),
-	   grays tinted warm toward the gold. Light mode uses a deep gold, so white text on it and gold
-	   text on white stay readable (5.4:1). */
+	   grays tinted warm toward the gold. The gold is the accent in light mode too, for fills and text
+	   alike (user 2026-12-03: the deep gold was ugly; gold text on white reads at only ~1.8:1, chosen
+	   anyway): black text on gold fills. */
 	--bg: #f7f5ef;
 	--surface: #ffffff;
 	--text: #121110;
@@ -12,10 +13,10 @@
 	--border: #e6e1d6;
 	/* borders of controls need 3:1 contrast against the surface */
 	--control-border: #8a8478;
-	--accent: #8a6418;
-	--accent-text: #ffffff;
-	--accent-soft: rgb(138 100 24 / 0.12);
-	/* keyboard focus outlines */
+	--accent: #e6bd5c;
+	--accent-text: #000000;
+	--accent-soft: rgb(230 189 92 / 0.22);
+	/* keyboard focus outlines: a darker gold, a ring the gold would lose on white (not the accent) */
 	--focus: #8a6418;
 	--positive: #15803d;
 	--negative: #c81e1e;
