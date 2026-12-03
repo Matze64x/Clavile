@@ -34,6 +34,10 @@ test('points from practice rounds show on the menu and in the statistics', async
 	await expect(chart).toContainText('Today: 0 points, 0 rounds');
 	await chart.getByRole('button').first().click();
 	await expect(chart).not.toContainText('Today:');
+	// no bar is wider than its day's column (a two-digit day label widened its bar on a phone)
+	await page.setViewportSize({ width: 375, height: 700 });
+	const tooWide = await chart.locator('.col').evaluateAll((cols) => cols.filter((c) => c.querySelector('.barline')!.getBoundingClientRect().width > c.getBoundingClientRect().width + 0.5).length);
+	expect(tooWide).toBe(0);
 	// a tab of its own: no ‹ back; Learn leads to the menu, Stats opens it again
 	await expect(page.getByRole('button', { name: 'Back to the menu' })).toHaveCount(0);
 	await tabs.getByRole('button', { name: 'Learn' }).click();
