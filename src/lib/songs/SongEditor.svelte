@@ -473,7 +473,7 @@
 </div>
 
 {#if confirmDelete}
-	<Modal title="Delete this song?" onclose={() => (confirmDelete = false)}>
+	<Modal title="Delete this song?" compact onclose={() => (confirmDelete = false)}>
 		<p>“{songTitle(draft)}” and its {draft.notes.length} {draft.notes.length === 1 ? 'note' : 'notes'} are deleted on all synced devices. Right after, Undo brings it back.</p>
 		<div class="buttons">
 			<button onclick={() => (confirmDelete = false)}>Cancel</button>
