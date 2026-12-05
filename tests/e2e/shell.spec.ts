@@ -91,3 +91,13 @@ test('the keyboard: ? help, Mod+, Settings, g <letter> tabs, Escape back, n new 
 	await page.keyboard.press('Escape');
 	await expect(page).not.toHaveURL(/#\/plan$/);
 });
+
+test('Settings → "Open-source licenses" shows the third-party notices, with the icon clef', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	const settings = await openSettings(page);
+	await settings.getByRole('button', { name: 'Open-source licenses' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Open-source licenses' });
+	await expect(dialog).toContainText('Third-party software in Clavile');
+	await expect(dialog).toContainText('G clef (Wikimedia Commons, File:GClef.svg)');
+});
