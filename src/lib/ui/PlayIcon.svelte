@@ -1,4 +1,4 @@
-<!-- A play triangle (mixed practice's start button), sized by the surrounding button's CSS (shape after Lucide, ISC license) -->
-<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-	<path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z" fill="currentColor" />
+<!-- A play triangle, sized by the surrounding button's CSS (our own drawing: a triangle with rounded corners) -->
+<svg viewBox="0 0 24 24" aria-hidden="true">
+	<path d="M8 5.5 18.5 12 8 18.5Z" fill="currentColor" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" />
 </svg>
