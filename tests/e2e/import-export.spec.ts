@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { answerCurrent, backToMenu, card, closeSettings, continueButton, done, fileAction, openCard, openSettings, openTopicSettings, prompt, shownRound, type TopicName, undoImportButton, waitForApp } from './app';
+import { answerCurrent, backToMenu, card, continueButton, done, fileAction, openCard, openSettings, openTopicSettings, prompt, shownRound, type TopicName, undoImportButton, waitForApp } from './app';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
@@ -65,9 +65,6 @@ test('import, persist, export and undo', async ({ page }) => {
 	await expectImported(page);
 	await expectMistakes(page, 'The keyboard', 'Show the answer');
 	await expectMistakes(page, 'Scales', 'Try again');
-	const global = await openSettings(page);
-	await expect(global).toContainText('Last file: example.json');
-	await done(global);
 
 	// importing the same file again changes nothing
 	await importFile(page, FIXTURE);
@@ -75,7 +72,7 @@ test('import, persist, export and undo', async ({ page }) => {
 	await dialog.getByRole('button', { name: 'Cancel' }).click();
 	await expect(dialog).toBeHidden();
 
-	// export gives back exactly the imported file
+	// export gives back exactly the imported file, under its name (kept across the reload)
 	if (!test.info().project.use.hasTouch) {
 		const download = page.waitForEvent('download');
 		await fileAction(page, 'Export');
@@ -233,8 +230,6 @@ test('clear data: asks first, deletes everything here, with no undo; not while s
 	// it stays cleared after a restart
 	await page.reload();
 	await expectEmpty(page);
-	settings = await openSettings(page);
-	await expect(settings).not.toContainText('Last file:');
 });
 
 test("data from a newer version: update the app, clearing isn't offered", async ({ page }) => {
@@ -313,9 +308,12 @@ test('data stored under the literal keys (head, rounds, before import, a base) l
 	});
 	await page.reload();
 	await expectImported(page);
-	const settings = await openSettings(page);
-	await expect(settings).toContainText('Last file: seeded.json');
-	await closeSettings(page);
+	// the stored file name is what Export suggests
+	if (!test.info().project.use.hasTouch) {
+		const download = page.waitForEvent('download');
+		await fileAction(page, 'Export');
+		expect((await download).suggestedFilename()).toBe('seeded.json');
+	}
 	await expect(undoImportButton(page)).toBeVisible();
 	// the base is read (it's found, parses and its hash matches)
 	const baseHash = await page.evaluate(() =>
