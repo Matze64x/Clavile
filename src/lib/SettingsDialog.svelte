@@ -1,18 +1,13 @@
 <!--
-	The app's settings (sections in every app's order: Appearance, the app's own, Devices, Data, App):
-	light or dark, how days are counted (part of the data: the same on every synced device), the
-	devices this one syncs with, importing and exporting the data file, the backup file and updates.
-	Each topic's own settings are on its card and practice screen.
+	The app's settings: Keel's Settings dialog (Appearance, the app's sections, Devices, Data, App)
+	with Clavile's own sections: how days are counted (part of the data: the same on every synced
+	device) and the piano's sound. Each topic's own settings are on its card and practice screen.
 -->
 <script lang="ts">
-	import { DAY_STARTS, setPreferences, type Preferences } from '../core';
-	import { attempt, Modal, ThemeSetting } from 'keel/ui';
-	import { AppSection } from 'keel/settings';
-	import { dataLocation, isDesktop } from 'keel/desktop';
-	import { files } from './desktop';
+	import { DAY_STARTS, setPreferences } from '../core';
+	import { DaysSection, SettingsDialog, SettingsSection, type DaysChange } from 'keel/settings';
 	import { settings } from './settings.svelte';
 	import { updates } from './updates.svelte';
-	import { Devices } from 'keel/sync';
 	import type { ClavileSync } from './sync';
 	import type { Workspace } from './workspace.svelte';
 
@@ -36,183 +31,49 @@
 		 * (browsers allow a file chooser or download only directly after one) */
 		onimport: () => void;
 		onexport: () => void;
-		/** Deletes the data on this device (asked here first); closes the dialog */
+		/** Deletes the data on this device (confirmed in Keel's dialog); closes the dialog */
 		onclear: () => void;
 		onclose: () => void;
 	} = $props();
-	const location = isDesktop ? dataLocation().catch(() => null) : null;
-	/** Why choosing the backup file failed (shown here: a notice would be behind the dialog) */
-	let failure = $state<string | null>(null);
 
-	const time = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-	let preferenceFailure = $state<string | null>(null);
-	let confirmingClear = $state(false);
-	function setPreference(changes: Partial<Pick<Preferences, 'dayStart' | 'weekStart'>>) {
-		preferenceFailure = null;
-		void attempt(
-			(text) => (preferenceFailure = text),
-			() => workspace.edit(changes.dayStart !== undefined ? 'Change the day start' : 'Change the week start', (d, now) => setPreferences(d, changes, now), { undoable: false }),
-		);
-	}
-
-	async function chooseBackup() {
-		failure = null;
-		await attempt(
-			(text) => (failure = text),
-			async () => {
-				const path = await files.chooseFileToSave('Back up to', settings.backupPath ?? (await files.suggestedBackupPath()));
-				if (path) await workspace.setBackupPath(path);
-			},
-		);
-	}
+	const changeDays = (changes: DaysChange) =>
+		workspace.edit(changes.dayStart !== undefined ? 'Change the day start' : 'Change the week start', (d, now) => setPreferences(d, changes, now), { undoable: false });
 </script>
 
-<Modal title="Settings" {onclose}>
-	<div class="settings">
-		<h3>Appearance</h3>
-		<ThemeSetting bind:value={() => settings.theme, (v) => (settings.theme = v)} />
-		<hr />
-		<h3>Days</h3>
-		<label for="day-start">New day starts at</label>
-		<select id="day-start" disabled={busy} value={workspace.data.preferences.dayStart} onchange={(e) => setPreference({ dayStart: Number(e.currentTarget.value) })}>
-			{#each DAY_STARTS as minutes (minutes)}
-				<option value={minutes}>{time(minutes)}</option>
-			{/each}
-		</select>
-		<label for="week-start">Week starts on</label>
-		<select id="week-start" disabled={busy} value={workspace.data.preferences.weekStart} onchange={(e) => setPreference({ weekStart: e.currentTarget.value === '7' ? 7 : 1 })}>
-			<option value={1}>Monday</option>
-			<option value={7}>Sunday</option>
-		</select>
-		<p class="muted note">For the statistics: a round finished before the new day starts counts for the day before. For all synced devices.</p>
-		{#if preferenceFailure}<p class="error" role="alert">{preferenceFailure}</p>{/if}
-		<hr />
-		<h3>Piano</h3>
+<SettingsDialog
+	bind:theme={() => settings.theme, (v) => (settings.theme = v)}
+	{workspace}
+	{sync}
+	{updates}
+	{busy}
+	{loadFailed}
+	clears="all practice rounds, lessons, songs and settings"
+	{onimport}
+	{onexport}
+	{onclear}
+	{onclose}
+>
+	<DaysSection
+		dayStart={workspace.data.preferences.dayStart}
+		weekStart={workspace.data.preferences.weekStart}
+		dayStarts={DAY_STARTS}
+		disabled={busy}
+		note="For the statistics: a round finished before the new day starts counts for the day before."
+		onchange={changeDays}
+	/>
+	<SettingsSection title="Piano">
 		<label class="switch-row">
 			<input type="checkbox" role="switch" bind:checked={() => settings.sound, (v) => (settings.sound = v)} />
 			<span>Sound</span>
 		</label>
 		<p class="muted note">On this device only. iPhones play it even with the ring switch on silent.</p>
-		<hr />
-		<Devices {sync} />
-		<hr />
-		<h3>Data</h3>
-		<div class="button-row">
-			<button type="button" disabled={busy} onclick={onimport}>Import</button>
-			<button type="button" disabled={busy} onclick={onexport}>Export</button>
-			<button type="button" class="danger" disabled={(busy && !loadFailed) || sync.enabled} onclick={() => (confirmingClear = true)}>Clear data…</button>
-		</div>
-		{#if sync.enabled}<p class="muted file">To clear the data, turn off sync first.</p>{/if}
-		{#if workspace.fileName}<p class="muted file">Last file: <span class="name">{workspace.fileName}</span></p>{/if}
-		{#if isDesktop}
-			<h4>Backup file</h4>
-			<div class="backup">
-				{#if settings.backupPath}
-					<code class="path">{settings.backupPath}</code>
-					<div class="row">
-						<button type="button" onclick={() => void chooseBackup()}>Change…</button>
-						<button type="button" onclick={() => void workspace.setBackupPath(null)}>Turn off</button>
-					</div>
-				{:else}
-					<div class="row"><button type="button" onclick={() => void chooseBackup()}>Choose…</button></div>
-				{/if}
-				{#if failure ?? workspace.backupError}<p class="error" role="alert">{failure ?? workspace.backupError}</p>{/if}
-				<p class="muted">
-					Updated a few seconds after each change. To restore it, import it.
-				</p>
-			</div>
-		{/if}
-		{#if location}
-			{#await location then where}
-				{#if where}
-					<p class="muted where">
-						{where.portable ? 'Data folder (portable):' : 'Data folder:'}
-						<code>{where.path}</code>
-					</p>
-				{/if}
-			{/await}
-		{/if}
-		<hr />
-		<h3>App</h3>
-		<AppSection {updates} />
-		<div class="buttons"><button type="button" class="primary" onclick={onclose}>Done</button></div>
-	</div>
-</Modal>
-
-{#if confirmingClear}
-	<Modal title="Clear data?" compact onclose={() => (confirmingClear = false)}>
-		<p class="ask">Deletes all practice rounds, lessons, songs and settings on this device. Other devices keep theirs{isDesktop && settings.backupPath ? ', and so does the backup file' : ''}. Export first to keep a copy.</p>
-		<div class="buttons">
-			<button type="button" onclick={() => (confirmingClear = false)}>Cancel</button>
-			<button type="button" class="primary danger" onclick={onclear}>Clear data</button>
-		</div>
-	</Modal>
-{/if}
+	</SettingsSection>
+</SettingsDialog>
 
 <style>
 	.switch-row {
 		display: flex;
 		align-items: center;
 		gap: 0.6rem;
-	}
-	.settings {
-		display: grid;
-		gap: 0.5rem;
-	}
-	.muted {
-		font-size: 0.85rem;
-		margin: 0.5rem 0 0;
-	}
-	label {
-		color: var(--muted);
-	}
-	.note {
-		margin: 0 0 0.5rem;
-	}
-	h3 {
-		margin: 0;
-		font-size: 1.1rem;
-	}
-	h4 {
-		margin: 0.75rem 0 0;
-		font-size: 1rem;
-	}
-	.file {
-		margin: 0;
-		overflow-wrap: anywhere;
-	}
-	.backup {
-		display: grid;
-		gap: 0.5rem;
-	}
-	.row {
-		display: flex;
-		gap: 0.5rem;
-	}
-	.path,
-	.where code {
-		overflow-wrap: anywhere;
-	}
-	.error {
-		color: var(--negative);
-		margin: 0;
-	}
-	hr {
-		width: 100%;
-		margin: 0.75rem 0 0.25rem;
-		border: none;
-		border-top: 1px solid var(--border);
-	}
-	.where code {
-		overflow-wrap: anywhere;
-	}
-	.ask {
-		margin: 0;
-	}
-	.buttons {
-		display: flex;
-		gap: 0.5rem;
-		justify-content: flex-end;
-		margin-top: 0.5rem;
 	}
 </style>
