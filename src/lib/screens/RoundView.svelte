@@ -181,6 +181,12 @@
 		justify-content: center;
 		margin-top: 0.25rem;
 	}
+	/* (a phone held sideways: the height goes to the question; "3 / 10" stays) */
+	@media (orientation: landscape) and (max-height: 32rem) {
+		.dots {
+			display: none;
+		}
+	}
 	.dot {
 		width: 0.55rem;
 		height: 0.55rem;

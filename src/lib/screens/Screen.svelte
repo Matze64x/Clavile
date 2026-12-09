@@ -1,7 +1,8 @@
 <!--
 	A screen that fits the viewport without scrolling the page (a drill round, a lesson): a bar on
 	top and the body filling the rest, with the piano at the bottom where thumbs reach it. Below a
-	minimum height (a phone held sideways) the page scrolls after all.
+	minimum height the page scrolls after all; a phone held sideways (landscape, at most 32rem tall:
+	the same query in Question, LessonView and Piano) gets the width and a shorter piano instead.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -30,6 +31,17 @@
 	.top {
 		flex: none;
 		margin-bottom: 0.5rem;
+	}
+	@media (orientation: landscape) and (max-height: 32rem) {
+		.screen {
+			min-height: 0;
+			max-width: 60rem;
+			/* (the app's main already keeps clear of a notch) */
+			padding: 0.25rem 0.75rem 0;
+		}
+		.top {
+			margin-bottom: 0.25rem;
+		}
 	}
 	.body {
 		flex: 1;

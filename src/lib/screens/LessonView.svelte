@@ -84,11 +84,9 @@
 		</PageBar>
 	{/snippet}
 	{#key index}
-		{#if page.text.length}
-			<div class="text" class:short={!!page.task}>
-				{#each page.text as paragraph, i (i)}<p>{@html formatText(paragraph)}</p>{/each}
-			</div>
-		{/if}
+		{#snippet text()}
+			{#each page.text as paragraph, i (i)}<p>{@html formatText(paragraph)}</p>{/each}
+		{/snippet}
 		{#snippet nav()}
 			<div class="nav">
 				<button onclick={() => index--} disabled={index === 0}>Back</button>
@@ -96,33 +94,43 @@
 			</div>
 		{/snippet}
 		{#if page.task}
-			<Question question={page.task} {labels} {mistakes} answered={answered.includes(index)} {onanswered}>
+			<Question question={page.task} {labels} {mistakes} answered={answered.includes(index)} {onanswered} intro={page.text.length ? text : undefined}>
 				{#snippet next()}{@render nav()}{/snippet}
 				{#snippet aside()}<button onclick={() => index--} disabled={index === 0}>Back</button>{/snippet}
 			</Question>
 		{:else}
-			<div class="show">
-				<Illustration display={page} />
+			<div class="page" class:has-piano={!page.noPiano}>
+				{#if page.text.length}<div class="text">{@render text()}</div>{/if}
+				<div class="show">
+					<Illustration display={page} />
+				</div>
+				{@render nav()}
+				{#if !page.noPiano}
+					<div class="keys">
+						<Piano low={range[0]} high={range[1]} marks={new Map((page.marks ?? []).map((k) => [k, 'mark' as const]))} labels={page.labels ?? labels} />
+					</div>
+				{/if}
 			</div>
-			{@render nav()}
-			{#if !page.noPiano}
-				<Piano low={range[0]} high={range[1]} marks={new Map((page.marks ?? []).map((k) => [k, 'mark' as const]))} labels={page.labels ?? labels} />
-			{/if}
 		{/if}
 	{/key}
 </Screen>
 
 <style>
+	.page {
+		flex: 1;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.6rem;
+	}
 	.text {
 		flex: 0 1 auto;
 		min-height: 0;
 		overflow-y: auto;
 	}
-	.text p {
+	/* (the page's text, also where Question shows it as its intro) */
+	p {
 		margin: 0 0 0.6rem;
-	}
-	.text.short {
-		max-height: 40%;
 	}
 	.show {
 		flex: 1 1 auto;
@@ -136,5 +144,31 @@
 		justify-content: space-between;
 		gap: 0.5rem;
 		width: 100%;
+	}
+	/* a phone held sideways: the text left, the drawing and buttons right, the piano below */
+	@media (orientation: landscape) and (max-height: 32rem) {
+		.page {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			grid-template-rows: minmax(0, 1fr) auto;
+			grid-template-areas: 'text show' 'text nav';
+			gap: 0.4rem 1rem;
+		}
+		.page.has-piano {
+			grid-template-rows: minmax(0, 1fr) auto auto;
+			grid-template-areas: 'text show' 'text nav' 'keys keys';
+		}
+		.text {
+			grid-area: text;
+		}
+		.show {
+			grid-area: show;
+		}
+		.nav {
+			grid-area: nav;
+		}
+		.keys {
+			grid-area: keys;
+		}
 	}
 </style>

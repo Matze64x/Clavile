@@ -125,6 +125,12 @@
 		/* keys about 4.6 times as tall as wide, but never taller than a phone can spare */
 		height: min(11rem, 100cqw / var(--whites) * 4.6);
 	}
+	/* a phone held sideways: wide keys, so shorter ones (the question needs the height) */
+	@media (orientation: landscape) and (max-height: 32rem) {
+		.keys {
+			height: min(36dvh, 100cqw / var(--whites) * 4.6);
+		}
+	}
 	button {
 		min-height: 0;
 		padding: 0;

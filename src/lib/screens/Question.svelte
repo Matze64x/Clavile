@@ -26,6 +26,7 @@
 		onhint,
 		next,
 		aside,
+		intro,
 	}: {
 		question: Question;
 		/** The topic's key labels (a question can override them) */
@@ -42,6 +43,8 @@
 		next?: Snippet;
 		/** Shown beside the hint while it isn't answered (e.g. a lesson's Back) */
 		aside?: Snippet;
+		/** Shown first (a lesson page's text); beside the answer area on a phone held sideways */
+		intro?: Snippet;
 	} = $props();
 
 	const answer = $derived(question.answer);
@@ -180,49 +183,52 @@
 	const needsPiano = $derived(!question.noPiano);
 </script>
 
-<div class="question">
+<div class="question" class:has-piano={needsPiano} class:has-intro={!!intro}>
+	{#if intro}<div class="intro">{@render intro()}</div>{/if}
 	<div class="ask">
-		<p class="prompt">{@html formatText(question.prompt)}</p>
+		<p class="prompt" class:brief={question.prompt.length <= 24}>{@html formatText(question.prompt)}</p>
 		<Illustration display={question} />
 	</div>
 
-	<div class="feedback" aria-live="polite">
-		{#if done}
-			<p class:right={!failed} class="result">{failed ? 'The answer:' : revisited ? 'Answered.' : failedOnce || hinted ? 'That’s it.' : 'Right!'} <span class="why">{@html formatText(question.explain)}</span></p>
-		{:else if hinted}
-			<p class="hinted">{@html formatText(question.explain)}</p>
-		{:else if message}
-			<p class="wrong">{message}</p>
-		{/if}
-	</div>
-
-	{#if answer.type === 'choice'}
-		<div class="options" class:many={answer.options.length > 3} class:short={answer.options.every((o) => o.length <= 6)}>
-			{#each answer.options as option, i (i)}
-				<button
-					class="option"
-					class:correct={done && i === answer.correct}
-					class:wrong={wrongOptions.includes(i)}
-					disabled={!done && wrongOptions.includes(i)}
-					onclick={() => choose(i)}>{option}</button
-				>
-			{/each}
-		</div>
-	{/if}
-
-	<div class="actions">
-		{#if !done}
-			{@render aside?.()}
-			<button class="hint" onclick={hint} disabled={hinted}>Hint</button>
-			{#if answer.type === 'chord'}
-				<button onclick={() => (played = [])} disabled={!played.length}>Clear</button>
-				<button class="primary" onclick={check} disabled={!played.length}>Check</button>
-			{:else if answer.type === 'keys' && played.length}
-				<button onclick={() => (played = [])}>Start over</button>
+	<div class="side">
+		<div class="feedback" aria-live="polite">
+			{#if done}
+				<p class:right={!failed} class="result">{failed ? 'The answer:' : revisited ? 'Answered.' : failedOnce || hinted ? 'That’s it.' : 'Right!'} <span class="why">{@html formatText(question.explain)}</span></p>
+			{:else if hinted}
+				<p class="hinted">{@html formatText(question.explain)}</p>
+			{:else if message}
+				<p class="wrong">{message}</p>
 			{/if}
-		{:else}
-			{@render next?.()}
+		</div>
+
+		{#if answer.type === 'choice'}
+			<div class="options" class:many={answer.options.length > 3} class:short={answer.options.every((o) => o.length <= 6)}>
+				{#each answer.options as option, i (i)}
+					<button
+						class="option"
+						class:correct={done && i === answer.correct}
+						class:wrong={wrongOptions.includes(i)}
+						disabled={!done && wrongOptions.includes(i)}
+						onclick={() => choose(i)}>{option}</button
+					>
+				{/each}
+			</div>
 		{/if}
+
+		<div class="actions">
+			{#if !done}
+				{@render aside?.()}
+				<button class="hint" onclick={hint} disabled={hinted}>Hint</button>
+				{#if answer.type === 'chord'}
+					<button onclick={() => (played = [])} disabled={!played.length}>Clear</button>
+					<button class="primary" onclick={check} disabled={!played.length}>Check</button>
+				{:else if answer.type === 'keys' && played.length}
+					<button onclick={() => (played = [])}>Start over</button>
+				{/if}
+			{:else}
+				{@render next?.()}
+			{/if}
+		</div>
 	</div>
 
 	{#if needsPiano}
@@ -249,11 +255,26 @@
 		justify-content: center;
 		gap: 0.6rem;
 	}
+	.intro {
+		flex: 0 1 auto;
+		max-height: 40%;
+		min-height: 0;
+		overflow-y: auto;
+	}
+	.side {
+		display: flex;
+		flex-direction: column;
+		gap: 0.6rem;
+	}
 	.prompt {
 		margin: 0;
 		font-size: 1.15rem;
 		font-weight: 600;
 		text-align: center;
+	}
+	/* (a drill's prompt in symbols: "E ½ ↑", "C major: V7") */
+	.prompt.brief {
+		font-size: 1.6rem;
 	}
 	.feedback {
 		min-height: 1.5rem;
@@ -308,5 +329,43 @@
 	}
 	.keys {
 		flex: none;
+	}
+	/* a phone held sideways: the question (and a lesson's text) left, the answer right, the piano below */
+	@media (orientation: landscape) and (max-height: 32rem) {
+		.question {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			grid-template-rows: minmax(0, 1fr);
+			grid-template-areas: 'ask side';
+			gap: 0.4rem 1rem;
+		}
+		.question.has-intro {
+			grid-template-rows: fit-content(60%) minmax(0, 1fr);
+			grid-template-areas: 'intro side' 'ask side';
+		}
+		.question.has-piano {
+			grid-template-rows: minmax(0, 1fr) auto;
+			grid-template-areas: 'ask side' 'keys keys';
+		}
+		.question.has-intro.has-piano {
+			grid-template-rows: fit-content(60%) minmax(0, 1fr) auto;
+			grid-template-areas: 'intro side' 'ask side' 'keys keys';
+		}
+		.intro {
+			grid-area: intro;
+			max-height: none;
+		}
+		.ask {
+			grid-area: ask;
+		}
+		.side {
+			grid-area: side;
+			justify-content: center;
+			min-height: 0;
+			overflow-y: auto;
+		}
+		.keys {
+			grid-area: keys;
+		}
 	}
 </style>
