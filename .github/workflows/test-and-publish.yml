@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   app:
-    uses: Matze64x/Keel/.github/workflows/app-test-and-publish.yml@0408821ff0138f121e8ea0169e67d4f0fb88a741
+    uses: Matze64x/Keel/.github/workflows/app-test-and-publish.yml@fce3616d67e08a01e0847a1dd24e18ed31393573
     with:
       env-prefix: CLAVILE
     permissions:
@@ -24,7 +24,7 @@ jobs:
   # packages and publishes a GitHub Release with latest.json, which installed copies update from
   release:
     needs: app
-    uses: Matze64x/Keel/.github/workflows/app-release.yml@0408821ff0138f121e8ea0169e67d4f0fb88a741
+    uses: Matze64x/Keel/.github/workflows/app-release.yml@fce3616d67e08a01e0847a1dd24e18ed31393573
     with:
       name: Clavile
     secrets:
