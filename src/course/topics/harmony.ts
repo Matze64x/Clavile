@@ -40,7 +40,7 @@ function playDegree(key: Key, degree: Degree, seventh = false): Question {
 	const chord = diatonicChord(key, degree, seventh, 4);
 	const numeral = diatonicNumeral(key, degree, seventh);
 	const notes = chordNotes(chord)!;
-	return playChord(`Play ${numeral} in ${keyName(key)}.`, notes, {
+	return playChord(`${keyName(key)}: ${numeral}`, notes, {
 		explain: `${numeral} is built on degree ${degree} of ${keyName(key)} (${spellingName(chord.root)}), using the key's notes${key.mode === 'minor' && (degree === 5 || degree === 7) ? ' with the raised 7th' : ''}: ${symbolOf(chord)} = ${spelled(notes)}.`,
 	});
 }
@@ -51,7 +51,7 @@ function nameDegree(key: Key, degree: Degree, random: Random): Question {
 	const notes = chordNotes(chord)!;
 	const right = diatonicNumeral(key, degree);
 	const wrong = DEGREES.filter((d) => d !== degree).map((d) => diatonicNumeral(key, d));
-	return choose(`In ${keyName(key)}, which chord is this?`, right, distractors(random, right, wrong, 3), {
+	return choose(`${keyName(key)}: which chord?`, right, distractors(random, right, wrong, 3), {
 		staff: { clef: 'treble', key: signatureOf(key), notes: [notes.map((x) => noteName(x, 'ascii'))] },
 		marks: notes.map(midiOf),
 		sound: chordSound(notes.map(midiOf)),
@@ -78,7 +78,7 @@ function cadenceQuestion(key: Key, [from, to]: readonly [Degree, Degree], random
 	const [first, second] = [diatonicChord(key, from, false, 3), diatonicChord(key, to, false, 3)];
 	const right = cadence;
 	const extra = { sound: progression(chordNotes(first)!.map(midiOf), chordNotes(second)!.map(midiOf)), range: [48, 71] as const, explain: `${symbolOf(first)} → ${symbolOf(second)} is ${diatonicNumeral(key, from)} → ${diatonicNumeral(key, to)} in ${keyName(key)}: ${withArticle(CADENCE_NAMES[cadence])} cadence.` };
-	const prompt = `A phrase in ${keyName(key)} ends ${symbolOf(first)} → ${symbolOf(second)}. Which cadence is it?`;
+	const prompt = `${keyName(key)}, ending ${symbolOf(first)} → ${symbolOf(second)}: which cadence?`;
 	return random ? choose(prompt, right, distractors(random, right, CADENCES_SHORT, 3), extra, random) : chooseInOrder(prompt, CADENCES_SHORT, right, extra);
 }
 
@@ -87,7 +87,7 @@ function playSecondary(key: Key, target: Degree, seventh: boolean): Question | n
 	if (!plain(chord)) return null;
 	const notes = chordNotes(chord)!;
 	const numeral = secondaryNumeral(key, target, seventh);
-	return playChord(`Play ${numeral} in ${keyName(key)}.`, notes, {
+	return playChord(`${keyName(key)}: ${numeral}`, notes, {
 		explain: `${numeral} is the dominant${seventh ? ' 7th' : ''} of ${numeral.split('/')[1]}: a perfect 5th above its root: ${symbolOf(chord)} = ${spelled(notes)}.`,
 	});
 }
@@ -97,7 +97,7 @@ function playBorrowed(key: Key, index: number): Question | null {
 	const chord = borrowedChord(key, b, 4);
 	if (!plain(chord)) return null;
 	const notes = chordNotes(chord)!;
-	return playChord(`Play ${b.numeral} in ${keyName(key)} (borrowed from ${keyName({ tonic: key.tonic, mode: 'minor' })}).`, notes, {
+	return playChord(`${keyName(key)}: ${b.numeral} (from ${keyName({ tonic: key.tonic, mode: 'minor' })})`, notes, {
 		explain: `${b.numeral} comes from the parallel minor: ${symbolOf(chord)} = ${spelled(notes)}.`,
 	});
 }
@@ -112,7 +112,7 @@ function functionQuestion(key: Key, degree: Degree, random: Random): Question {
 	const numeral = diatonicNumeral(key, degree);
 	const right = functionOf(degree)!;
 	const why = right === 'tonic' ? 'it is home, at rest' : right === 'dominant' ? 'it holds the leading note, which pulls to the tonic' : 'it leads away from the tonic, toward the dominant';
-	return choose(`In ${keyName(key)}, what function does ${numeral} (${symbolOf(diatonicChord(key, degree))}) have?`, right, FUNCTIONS.filter((f) => f !== right), { explain: `${numeral} is ${withArticle(right)}: ${why}.`, noPiano: true }, random);
+	return choose(`${keyName(key)}: function of ${numeral} (${symbolOf(diatonicChord(key, degree))})?`, right, FUNCTIONS.filter((f) => f !== right), { explain: `${numeral} is ${withArticle(right)}: ${why}.`, noPiano: true }, random);
 }
 
 /** Which chord has this function? (one right answer among numerals of other functions) */
@@ -120,7 +120,7 @@ function chordOfFunction(key: Key, wanted: (typeof FUNCTIONS)[number], random: R
 	const of = (f: string) => DEGREES.filter((d) => functionOf(d) === f).map((d) => diatonicNumeral(key, d));
 	const right = random.pick(of(wanted));
 	const wrong = FUNCTIONS.filter((f) => f !== wanted).flatMap(of);
-	return choose(`In ${keyName(key)}, which chord has ${wanted} function?`, right, distractors(random, right, wrong, 3), { explain: `${of(wanted).join(' and ')}: ${wanted}. ${FUNCTIONS.filter((f) => f !== wanted).map((f) => `${of(f).join(', ')}: ${f}`).join('; ')}.`, noPiano: true }, random);
+	return choose(`${keyName(key)}: which is ${wanted}?`, right, distractors(random, right, wrong, 3), { explain: `${of(wanted).join(' and ')}: ${wanted}. ${FUNCTIONS.filter((f) => f !== wanted).map((f) => `${of(f).join(', ')}: ${f}`).join('; ')}.`, noPiano: true }, random);
 }
 
 const TRIAD_FIGURES = ['', '6', '6/4'] as const;
@@ -134,7 +134,7 @@ function playFigure(key: Key, degree: Degree, inversion: number, seventh: boolea
 	if (!notes || !plain(chord)) return null;
 	const numeral = diatonicNumeral(key, degree, seventh);
 	const figured = seventh ? numeral.replace(/7$/, SEVENTH_FIGURES[inversion]!) : numeral + TRIAD_FIGURES[inversion]!;
-	return playChord(`Play ${figured} in ${keyName(key)}.`, notes, {
+	return playChord(`${keyName(key)}: ${figured}`, notes, {
 		bass: true,
 		explain: `${figured}: ${numeral} (${symbolOf(chord)}) with its ${BASS_NAMES[inversion]} in the bass: ${spelled(notes)}.`,
 	});
@@ -143,7 +143,7 @@ function playFigure(key: Key, degree: Degree, inversion: number, seventh: boolea
 /** Name the figure of V7 with a given note in the bass */
 function nameFigure(inversion: number, random: Random): Question {
 	const right = `V${SEVENTH_FIGURES[inversion]}`;
-	return choose(`V7 with its ${BASS_NAMES[inversion]} in the bass is written …`, right, SEVENTH_FIGURES.filter((_, i) => i !== inversion).map((f) => `V${f}`), {
+	return choose(`V7, ${BASS_NAMES[inversion]} in the bass?`, right, SEVENTH_FIGURES.filter((_, i) => i !== inversion).map((f) => `V${f}`), {
 		explain: `${['Root position', 'First inversion', 'Second inversion', 'Third inversion'][inversion]}: ${right}.`,
 		noPiano: true,
 	}, random);
@@ -197,8 +197,8 @@ function nonChordTone(key: Key, kind: (typeof TONES)[number], random: Random): Q
 	const notes = tune.map((t) => scaleTone(key, t));
 	const prompt =
 		kind === 'a suspension'
-			? `In ${keyName(key)}, over ${over}, the tune holds ${spellingName(notes[0]!)} into the second chord, then falls to ${spellingName(notes[2]!)}. What is the held ${spellingName(notes[1]!)}?`
-			: `In ${keyName(key)}, over ${over}, the tune goes ${spelled(notes)}. What is the ${spellingName(notes[1]!)}?`;
+			? `${keyName(key)}, ${over}: ${spellingName(notes[0]!)} held into the 2nd chord, then ${spellingName(notes[2]!)}. The held ${spellingName(notes[1]!)}?`
+			: `${keyName(key)}, over ${over}: ${spelled(notes)}. The ${spellingName(notes[1]!)}?`;
 	return choose(prompt, kind, TONES.filter((x) => x !== kind), {
 		staff: { clef: 'treble', key: signatureOf(key), notes: notes.map((x) => [noteName(x, 'ascii')]) },
 		sound: melody(notes.map(midiOf)),
@@ -212,7 +212,7 @@ function playChromatic(key: Key, italian: boolean): Question | null {
 	if (italian) {
 		const notes = italianSixth(key, 3);
 		if (notes.some((x) => Math.abs(x.acc) > 1)) return null;
-		return playChord(`Play the Italian sixth (It+6) of ${keyName(key)}.`, notes, {
+		return playChord(`${keyName(key)}: It+6`, notes, {
 			bass: true,
 			explain: `♭6 in the bass, the tonic, and ♯4: ${spelled(notes)}. ${spellingName(notes[0]!)} and ${spellingName(notes[2]!)} (an augmented 6th) move out to the dominant's octave.`,
 		});
@@ -220,7 +220,7 @@ function playChromatic(key: Key, italian: boolean): Question | null {
 	const chord = neapolitan(key, 4);
 	const notes = invertedNotes(chord, 1);
 	if (!notes || !plain(chord)) return null;
-	return playChord(`Play the Neapolitan of ${keyName(key)} in first inversion (♭II6).`, notes, {
+	return playChord(`${keyName(key)}: ♭II6 (Neapolitan)`, notes, {
 		bass: true,
 		explain: `A major chord on the lowered 2nd degree, ${symbolOf(chord)}, with its 3rd in the bass: ${spelled(notes)}.`,
 	});

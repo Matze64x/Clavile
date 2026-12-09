@@ -23,12 +23,23 @@ const COLOR: Record<Mode, string> = {
 /** The interval from a mode's tonic down to its parent major's tonic */
 const TO_PARENT: Record<Mode, string> = { ionian: 'P1', dorian: 'M2', phrygian: 'M3', lydian: 'P4', mixolydian: 'P5', aeolian: 'M6', locrian: 'M7' };
 
+/** The same, in symbols, for drill prompts */
+const SHORT_COLOR: Record<Mode, string> = {
+	ionian: 'major',
+	dorian: 'minor with ♯6',
+	phrygian: 'minor with ♭2',
+	lydian: 'major with ♯4',
+	mixolydian: 'major with ♭7',
+	aeolian: 'natural minor',
+	locrian: 'minor with ♭2 ♭5',
+};
+
 const modeName = (m: Mode) => SCALES[m].name;
 
 function playScale(tonic: Note, type: ScaleType, why: string): Question | null {
 	const notes = scaleNotes(tonic, type);
 	if (!notes || notes.some((x) => Math.abs(x.acc) > 1)) return null;
-	return playKeys(`Play ${spellingName(tonic)} ${SCALES[type].name}, going up.`, notes, {
+	return playKeys(`${spellingName(tonic)} ${SCALES[type].name} ↑`, notes, {
 		anyOctave: true,
 		explain: `${spellingName(tonic)} ${SCALES[type].name}: ${spelled(notes)}: ${why}.`,
 	});
@@ -42,7 +53,7 @@ function whiteModeQuestion(mode: Mode, random: Random): Question {
 	const tonic = n(WHITE_TONIC[mode]);
 	const notes = scaleNotes(tonic, mode)!;
 	const right = modeName(mode);
-	return choose(`The white keys from ${spellingName(tonic)} to ${spellingName(tonic)}: which mode is it?`, right, distractors(random, right, MODES.map(modeName), 3), {
+	return choose(`White keys ${spellingName(tonic)} to ${spellingName(tonic)}: which mode?`, right, distractors(random, right, MODES.map(modeName), 3), {
 		marks: notes.map(midiOf),
 		sound: melody(notes.map(midiOf)),
 		explain: `White keys from ${spellingName(tonic)}: ${right} (${COLOR[mode]}).`,
@@ -55,7 +66,7 @@ function parentQuestion(tonic: Note, mode: Mode, random: Random): Question | nul
 	const right = `${spellingName(parent)} major`;
 	const wrong = ['P1', 'M2', 'M3', 'P4', 'P5', 'M6', 'M7'].map((i) => below(tonic, iv(i))).filter((x) => x && Math.abs(x.acc) <= 1).map((x) => `${spellingName(x!)} major`);
 	const degree = ['P1', 'M2', 'M3', 'P4', 'P5', 'M6', 'M7'].indexOf(TO_PARENT[mode]) + 1;
-	return choose(`${spellingName(tonic)} ${modeName(mode)} has the same notes as which major scale?`, right, distractors(random, right, wrong, 3), {
+	return choose(`${spellingName(tonic)} ${modeName(mode)}: notes of which major scale?`, right, distractors(random, right, wrong, 3), {
 		explain: `${modeName(mode)} starts on degree ${degree} of its parent major scale: ${spellingName(tonic)} is degree ${degree} of ${right}.`,
 		noPiano: true,
 	}, random);
@@ -63,7 +74,7 @@ function parentQuestion(tonic: Note, mode: Mode, random: Random): Question | nul
 
 function colorQuestion(mode: Mode, random: Random): Question {
 	const right = modeName(mode);
-	return choose(`Which mode is ${COLOR[mode]}?`, right, distractors(random, right, MODES.filter((m) => m !== 'ionian' && m !== 'aeolian').map(modeName), 3), {
+	return choose(`Which mode: ${SHORT_COLOR[mode]}?`, right, distractors(random, right, MODES.filter((m) => m !== 'ionian' && m !== 'aeolian').map(modeName), 3), {
 		explain: `${right}: ${COLOR[mode]}.`,
 		noPiano: true,
 	}, random);
@@ -212,7 +223,7 @@ const DRILLS: readonly ((random: Random) => Question[])[] = [
 			const tonic = random.pick(TONICS);
 			const notes = scaleNotes(tonic, m)!;
 			const right = `${spellingName(tonic)} ${modeName(m)}`;
-			return choose('Which mode is this?', right, distractors(random, right, COLOR_MODES.map((x) => `${spellingName(tonic)} ${modeName(x)}`), 3), {
+			return choose('Which mode?', right, distractors(random, right, COLOR_MODES.map((x) => `${spellingName(tonic)} ${modeName(x)}`), 3), {
 				staff: { clef: 'treble', notes: notes.map((x) => [noteName(x, 'ascii')]) },
 				sound: melody(notes.map(midiOf)),
 				explain: `${spelled(notes)}: ${COLOR[m]}.`,

@@ -183,12 +183,12 @@ const DRILLS: readonly ((random: Random) => Question[])[] = [
 	(random) =>
 		rounds(random, WHITE, ROUND_LENGTH, (name) => {
 			const x = n(`${name}4`);
-			return playKey(`Play ${name}.`, x, { anyOctave: true, explain: landmarkOf(x.letter), ...pianoC4 });
+			return playKey(name, x, { anyOctave: true, explain: landmarkOf(x.letter), ...pianoC4 });
 		}),
 	(random) =>
 		rounds(random, [...WHITE, ...BLACK_SHARP, ...BLACK_FLAT], ROUND_LENGTH, (name) => {
 			const x = n(`${name}4`);
-			return playKey(`Play ${name}.`, x, { anyOctave: true, explain: accidentalWay(x), ...pianoC4 });
+			return playKey(name, x, { anyOctave: true, explain: accidentalWay(x), ...pianoC4 });
 		}),
 	(random) =>
 		rounds(random, Array.from({ length: 12 }, (_, i) => 60 + i), ROUND_LENGTH, (key) => {
@@ -196,7 +196,7 @@ const DRILLS: readonly ((random: Random) => Question[])[] = [
 			// wrong ones: never another name of the same key
 			const others = [...WHITE, ...BLACK_SHARP, ...BLACK_FLAT].filter((x) => midiOf(n(`${x}4`)) % 12 !== key % 12);
 			const shown = random.pick([key, key + 12]);
-			return choose('Which name fits the marked key?', right, random.shuffle(others).slice(0, 3), { explain: `This key is ${pianoKeyName(key)}.`, marks: [shown], ...pianoC4 }, random);
+			return choose('Which name?', right, random.shuffle(others).slice(0, 3), { explain: `This key is ${pianoKeyName(key)}.`, marks: [shown], ...pianoC4 }, random);
 		}),
 	(random) => {
 		const names = [...WHITE, ...BLACK_SHARP, ...BLACK_FLAT, 'E♯', 'B♯', 'C♭', 'F♭'];
@@ -205,7 +205,7 @@ const DRILLS: readonly ((random: Random) => Question[])[] = [
 			const x = n(`${name}${octave}`);
 			const key = midiOf(x);
 			const crossing = x.letter === 6 && x.acc > 0 ? ` (${noteName(x)} is the same key as C${octave + 1}.)` : x.letter === 0 && x.acc < 0 ? ` (${noteName(x)} is the same key as B${octave - 1}.)` : '';
-			return playKey(`Play ${noteName(x)}.`, x, { explain: `${accidentalWay(x)} Octave ${octave} starts at C${octave} (the Cs show their numbers).${crossing}`, range: pianoWindow(random, key), labels: 'c' });
+			return playKey(noteName(x), x, { explain: `${accidentalWay(x)} Octave ${octave} starts at C${octave} (the Cs show their numbers).${crossing}`, range: pianoWindow(random, key), labels: 'c' });
 		});
 	},
 	(random) =>
@@ -218,7 +218,7 @@ const DRILLS: readonly ((random: Random) => Question[])[] = [
 			const target = (up ? above : below)(startNote, interval) ?? note(0, 0, 4);
 			const size = whole ? 'whole step' : 'half step';
 			const how = whole ? 'two keys (skip one), black or white' : 'the very next key, black or white';
-			return playKey(`Play ${withArticle(size)} ${up ? 'above' : 'below'} the marked key.`, target, {
+			return playKey(`${spellingName(startNote)} ${whole ? '1' : '½'} ${up ? '↑' : '↓'}`, target, {
 				explain: `${withArticle(size).replace(/^a/, 'A')} is ${how}: from ${pianoKeyName(start)} ${up ? 'up' : 'down'} to ${pianoKeyName(midiOf(target))}.`,
 				marks: [start],
 				range: [60, 83],

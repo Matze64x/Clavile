@@ -48,7 +48,7 @@ const SCALE_CHARACTER: Partial<Record<ScaleType, string>> = {
 function hearInterval(i: Interval, low: number, options: readonly Interval[], random: Random): Question {
 	const high = low + semitones(i);
 	const right = intervalName(i);
-	return choose('Which interval do you hear?', right, distractors(random, right, options.map(intervalName), 3), {
+	return choose('Which interval?', right, distractors(random, right, options.map(intervalName), 3), {
 		sound: melody([low, high]),
 		explain: `${withArticle(right).replace(/^a/, 'A')} (${semitones(i)} half step${semitones(i) === 1 ? '' : 's'}): ${CHARACTER[`${i.quality}${i.number}`] ?? ''}.`,
 		range: [48, 83],
@@ -58,7 +58,7 @@ function hearInterval(i: Interval, low: number, options: readonly Interval[], ra
 function hearChord(type: ChordType, root: number, options: readonly ChordType[], random: Random): Question {
 	const keys = chordKeys({ root: spellKey(root), type })!;
 	const right = CHORDS[type].name;
-	return choose('Which chord do you hear?', right, distractors(random, right, options.map((t) => CHORDS[t].name), 3), {
+	return choose('Which chord?', right, distractors(random, right, options.map((t) => CHORDS[t].name), 3), {
 		sound: chordSound(keys),
 		explain: `${right}: ${CHORD_CHARACTER[type] ?? ''}.`,
 	}, random);
@@ -67,7 +67,7 @@ function hearChord(type: ChordType, root: number, options: readonly ChordType[],
 function hearScale(type: ScaleType, tonic: number, options: readonly ScaleType[], random: Random): Question {
 	const keys = scaleKeys(spellKey(tonic), type)!;
 	const right = SCALES[type].name;
-	return choose('Which scale do you hear?', right, distractors(random, right, options.map((t) => SCALES[t].name), 3), {
+	return choose('Which scale?', right, distractors(random, right, options.map((t) => SCALES[t].name), 3), {
 		sound: melody(keys),
 		explain: `${right}: ${SCALE_CHARACTER[type] ?? ''}.`,
 	}, random);
@@ -78,7 +78,7 @@ function higherLower(random: Random): Question {
 	let b = a;
 	while (b === a) b = a - 7 + random.int(15);
 	const right = b > a ? 'Higher' : 'Lower';
-	return chooseInOrder('Is the second note higher or lower?', ['Lower', 'Higher'], right, {
+	return chooseInOrder('2nd note: higher or lower?', ['Lower', 'Higher'], right, {
 		sound: melody([a, b]),
 		explain: `It went ${b > a ? 'up' : 'down'} ${Math.abs(b - a)} half step${Math.abs(b - a) === 1 ? '' : 's'}.`,
 		noPiano: true,
@@ -87,7 +87,7 @@ function higherLower(random: Random): Question {
 
 function playBack(random: Random): Question {
 	const key = 60 + random.int(12);
-	return playKey('Listen, then find the note on the piano (C is played first, for reference).', spellKey(key), {
+	return playKey('Find the note (C first)', spellKey(key), {
 		sound: melody([60, key]),
 		explain: `The note was ${pianoKeyName(key)}${key === 60 ? ' (the same C)' : `, ${key - 60} half step${key - 60 === 1 ? '' : 's'} above C`}.`,
 		range: [60, 71],
@@ -99,7 +99,7 @@ function stepOrLeap(random: Random): Question {
 	const size = random.pick([1, 2, 3, 4, 5, 7]);
 	const b = a + (random.int(2) ? size : -size);
 	const right = size === 1 ? 'Half step' : size === 2 ? 'Whole step' : 'Leap';
-	return chooseInOrder('A half step, a whole step, or a leap?', ['Half step', 'Whole step', 'Leap'], right, {
+	return chooseInOrder('Step or leap?', ['Half step', 'Whole step', 'Leap'], right, {
 		sound: melody([a, b]),
 		explain: `${size} half step${size === 1 ? '' : 's'}: ${right.toLowerCase()}.`,
 		noPiano: true,
@@ -116,7 +116,7 @@ const EAR_SCALES: readonly ScaleType[] = ['major', 'natural-minor', 'harmonic-mi
 const lessonInterval = (s: string, options: string): Question => {
 	const i = iv(s);
 	const right = intervalName(i);
-	return choose('Which interval do you hear?', right, ivs(options).map(intervalName).filter((x) => x !== right), {
+	return choose('Which interval?', right, ivs(options).map(intervalName).filter((x) => x !== right), {
 		sound: melody([60, 60 + semitones(i)]),
 		explain: `${withArticle(right).replace(/^a/, 'A')}: ${CHARACTER[s]}.`,
 		range: [60, 83],
@@ -140,8 +140,8 @@ export const EAR: TopicDef = {
 					sound: melody([60, 67]),
 					range: [60, 83],
 				},
-				{ text: [], task: chooseInOrder('Is the second note higher or lower?', ['Lower', 'Higher'], 'Higher', { sound: melody([62, 69]), explain: 'It went up from D to A.', noPiano: true }) },
-				{ text: [], task: chooseInOrder('Is the second note higher or lower?', ['Lower', 'Higher'], 'Lower', { sound: melody([67, 64]), explain: 'It went down from G to E.', noPiano: true }) },
+				{ text: [], task: chooseInOrder('2nd note: higher or lower?', ['Lower', 'Higher'], 'Higher', { sound: melody([62, 69]), explain: 'It went up from D to A.', noPiano: true }) },
+				{ text: [], task: chooseInOrder('2nd note: higher or lower?', ['Lower', 'Higher'], 'Lower', { sound: melody([67, 64]), explain: 'It went down from G to E.', noPiano: true }) },
 				{ text: ['Now find a note by ear: try keys until one matches.'], task: playKey('Listen, then find the note on the piano (C is played first).', 'E4', { sound: melody([60, 64]), explain: 'It was E, four half steps above C.', range: [60, 71] }) },
 			],
 		},
@@ -155,8 +155,8 @@ export const EAR: TopicDef = {
 					sound: melody([64, 65, 67]),
 					range: [60, 83],
 				},
-				{ text: [], task: chooseInOrder('A half step, a whole step, or a leap?', ['Half step', 'Whole step', 'Leap'], 'Half step', { sound: melody([64, 65]), explain: 'E to F: a half step.', noPiano: true }) },
-				{ text: [], task: chooseInOrder('A half step, a whole step, or a leap?', ['Half step', 'Whole step', 'Leap'], 'Leap', { sound: melody([60, 67]), explain: 'C to G: a leap of a 5th.', noPiano: true }) },
+				{ text: [], task: chooseInOrder('Step or leap?', ['Half step', 'Whole step', 'Leap'], 'Half step', { sound: melody([64, 65]), explain: 'E to F: a half step.', noPiano: true }) },
+				{ text: [], task: chooseInOrder('Step or leap?', ['Half step', 'Whole step', 'Leap'], 'Leap', { sound: melody([60, 67]), explain: 'C to G: a leap of a 5th.', noPiano: true }) },
 			],
 		},
 		{
@@ -187,8 +187,8 @@ export const EAR: TopicDef = {
 					sound: progression([60, 64, 67], [60, 63, 67], [60, 63, 66], [60, 64, 68]),
 					range: [60, 83],
 				},
-				{ text: [], task: choose('Which chord do you hear?', 'minor', ['major', 'diminished', 'augmented'], { sound: chordSound([57, 60, 64]), explain: 'A minor (A C E): dark.' }) },
-				{ text: [], task: choose('Which chord do you hear?', 'major', ['minor', 'diminished', 'augmented'], { sound: chordSound([65, 69, 72]), explain: 'F major (F A C): bright.' }) },
+				{ text: [], task: choose('Which chord?', 'minor', ['major', 'diminished', 'augmented'], { sound: chordSound([57, 60, 64]), explain: 'A minor (A C E): dark.' }) },
+				{ text: [], task: choose('Which chord?', 'major', ['minor', 'diminished', 'augmented'], { sound: chordSound([65, 69, 72]), explain: 'F major (F A C): bright.' }) },
 			],
 		},
 		{
@@ -201,7 +201,7 @@ export const EAR: TopicDef = {
 					sound: progression([60, 64, 67, 71], [60, 64, 67, 70], [60, 63, 67, 70], [60, 63, 66, 70], [60, 63, 66, 69]),
 					range: [60, 83],
 				},
-				{ text: [], task: choose('Which chord do you hear?', 'dominant 7th', ['major 7th', 'minor 7th', 'diminished 7th'], { sound: chordSound([55, 59, 62, 65]), explain: 'G7 (G B D F): a dominant 7th.' }) },
+				{ text: [], task: choose('Which chord?', 'dominant 7th', ['major 7th', 'minor 7th', 'diminished 7th'], { sound: chordSound([55, 59, 62, 65]), explain: 'G7 (G B D F): a dominant 7th.' }) },
 			],
 		},
 		{
@@ -214,7 +214,7 @@ export const EAR: TopicDef = {
 					sound: melody(scaleKeys(spellKey(62), 'dorian')!),
 					range: [60, 83],
 				},
-				{ text: [], task: choose('Which scale do you hear?', 'harmonic minor', ['natural minor', 'major', 'Dorian'], { sound: melody(scaleKeys(spellKey(57), 'harmonic-minor')!), explain: 'Minor, with the raised 7th: harmonic minor.' }) },
+				{ text: [], task: choose('Which scale?', 'harmonic minor', ['natural minor', 'major', 'Dorian'], { sound: melody(scaleKeys(spellKey(57), 'harmonic-minor')!), explain: 'Minor, with the raised 7th: harmonic minor.' }) },
 			],
 		},
 	],

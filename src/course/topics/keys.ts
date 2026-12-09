@@ -22,14 +22,14 @@ function signatureExplain(key: Key): string {
 function countQuestion(key: Key, random: Random): Question {
 	const right = signatureText(signatureOf(key));
 	const near = ALL_TEXTS.filter((t) => t !== right);
-	return choose(`What is the key signature of ${keyName(key)}?`, right, distractors(random, right, near, 3), { explain: signatureExplain(key), noPiano: true }, random);
+	return choose(`${keyName(key)}: key signature?`, right, distractors(random, right, near, 3), { explain: signatureExplain(key), noPiano: true }, random);
 }
 
 function nameQuestion(key: Key, random: Random): Question {
 	const right = keyName(key);
 	const others = allKeys(key.mode).map(keyName);
 	// (the relative key is a fair trap only when asking for a mode the question names)
-	return choose(`Which ${key.mode} key has this key signature?`, right, distractors(random, right, others, 3), {
+	return choose(`Which ${key.mode} key?`, right, distractors(random, right, others, 3), {
 		staff: { clef: random.pick(['treble', 'bass'] as const), key: signatureOf(key) },
 		explain: `${signatureText(signatureOf(key))}${signatureOf(key) ? ` (${letters(signatureOf(key))})` : ''}: ${right}.${tipFor(key)}`,
 		noPiano: true,
@@ -57,7 +57,7 @@ function relationQuestion(key: Key, random: Random): Question {
 	if (kind === 'parallel' && Math.abs(signatureOf(answer)) > 7) return countQuestion(key, random);
 	const right = keyName(answer);
 	const others = [...allKeys('major'), ...allKeys('minor')].map(keyName);
-	return choose(`What is the ${kind} ${kind === 'relative' || kind === 'parallel' ? (key.mode === 'major' ? 'minor' : 'major') : 'key'} of ${keyName(key)}?`, right, distractors(random, right, [...others.filter((o) => o.split(' ')[0] === right.split(' ')[0]), ...others], 3), {
+	return choose(`${keyName(key)}: ${kind} ${kind === 'relative' || kind === 'parallel' ? (key.mode === 'major' ? 'minor' : 'major') : 'key'}?`, right, distractors(random, right, [...others.filter((o) => o.split(' ')[0] === right.split(' ')[0]), ...others], 3), {
 		explain: `The ${kind} key ${why}: ${right}.`,
 		noPiano: true,
 	}, random);

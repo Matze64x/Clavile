@@ -13,7 +13,7 @@ function beatsQuestion(item: RhythmItem): Question {
 	const right = beatsText(beatsOf(item, QUARTER));
 	const options = BEAT_OPTIONS.includes(right) ? BEAT_OPTIONS : [...BEAT_OPTIONS, right];
 	const dot = item.dotted ? ` A dot adds half: ${beatsText(beatsOf({ value: item.value }, QUARTER))} + ${beatsText(beatsOf({ value: item.value }, QUARTER) / 2)}.` : '';
-	return chooseInOrder(`How many beats does this ${item.rest ? 'rest' : 'note'} last in 4/4?`, options, right, {
+	return chooseInOrder('Beats (in 4/4)?', options, right, {
 		rhythm: { items: [item] },
 		noPiano: true,
 		explain: `${withArticle(valueName(item)).replace(/^a/, 'A')} lasts ${right} ${beatsOf(item, QUARTER) > 1 ? 'beats' : 'beat'} when a quarter note is one beat.${dot}`,
@@ -58,7 +58,7 @@ function completeBar(random: Random): Question {
 	}
 	const right = valueName(missing).replace(' note', '');
 	const wrong = ITEMS.filter((i) => lengthOf(i) !== lengthOf(missing)).map((i) => valueName(i).replace(' note', ''));
-	return choose(`Which note completes this measure of ${time.top}/${time.bottom}?`, right, random.shuffle(wrong).slice(0, 3), {
+	return choose('Missing note?', right, random.shuffle(wrong).slice(0, 3), {
 		rhythm: { time: [time.top, time.bottom], items },
 		noPiano: true,
 		explain: `A measure of ${time.top}/${time.bottom} holds ${time.top} quarter-note beats; the notes shown add up to ${beatsText((measure - lengthOf(missing)) / 8)}, so ${beatsText(lengthOf(missing) / 8)} ${lengthOf(missing) <= 8 ? 'beat is' : 'beats are'} missing: ${withArticle(right)}.`,
@@ -69,7 +69,7 @@ function meterQuestion(time: TimeSignature, random: Random): Question {
 	const right = meterName(time);
 	const all = ['simple duple', 'simple triple', 'simple quadruple', 'compound duple', 'compound triple', 'compound quadruple'];
 	const unit = beatUnit(time);
-	return choose(`What kind of meter is ${time.top}/${time.bottom}?`, right, distractors(random, right, all, 3), {
+	return choose(`${time.top}/${time.bottom} is …`, right, distractors(random, right, all, 3), {
 		rhythm: { time: [time.top, time.bottom], items: [{ value: unit.value, dotted: unit.dotted }] },
 		noPiano: true,
 		explain: isCompound(time)
@@ -199,19 +199,19 @@ function completeBarFixed(): Question {
 }
 
 const TRIPLETS: readonly ((random: Random) => Question)[] = [
-	() => chooseInOrder('How many triplet eighths fill one quarter-note beat?', ['2', '3', '4'], '3', { noPiano: true, explain: 'Three triplet eighths take the time of two eighths: one quarter.' }),
-	() => chooseInOrder('How many triplet quarters fill a half note?', ['2', '3', '4'], '3', { noPiano: true, explain: 'A triplet fits three in the time of two: three triplet quarters = two quarters = one half note.' }),
+	() => chooseInOrder('Triplet eighths in one quarter?', ['2', '3', '4'], '3', { noPiano: true, explain: 'Three triplet eighths take the time of two eighths: one quarter.' }),
+	() => chooseInOrder('Triplet quarters in one half?', ['2', '3', '4'], '3', { noPiano: true, explain: 'A triplet fits three in the time of two: three triplet quarters = two quarters = one half note.' }),
 	(random) => {
 		const up = random.pick([1, 2]);
 		const time = random.pick([3, 4]);
 		const right = String(time - up);
-		return chooseInOrder(`A piece in ${time}/4 starts with a ${up}-beat pickup. How many beats does its last measure have?`, ['1', '2', '3', '4'].filter((o) => Number(o) <= time), right, {
+		return chooseInOrder(`${time}/4, ${up}-beat pickup: beats in the last measure?`, ['1', '2', '3', '4'].filter((o) => Number(o) <= time), right, {
 			noPiano: true,
 			explain: `The pickup takes its beats from the last measure: ${time} − ${up} = ${right}.`,
 		});
 	},
 	() =>
-		chooseInOrder('In 4/4, where does syncopation put the accent?', ['on beat 1', 'on beats 1 and 3', 'off the beat'], 'off the beat', {
+		chooseInOrder('Syncopation: the accent?', ['on beat 1', 'on beats 1 and 3', 'off the beat'], 'off the beat', {
 			noPiano: true,
 			explain: 'Syncopation accents notes between the beats (on the "&") or held across a beat.',
 		}),

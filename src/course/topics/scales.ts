@@ -22,7 +22,7 @@ export function scaleQuestion(tonic: string, type: ScaleType, prompt?: string): 
 	const notes = scaleNotes(n(tonic), type)!;
 	const name = `${spellingName(notes[0]!)} ${SCALES[type].name}`;
 	const pattern = PATTERNS[type];
-	return playKeys(prompt ?? `Play ${name}, going up from ${spellingName(notes[0]!)} to ${spellingName(notes[0]!)}.`, notes, {
+	return playKeys(prompt ?? `${name} ↑`, notes, {
 		anyOctave: true,
 		explain: `${name}: ${scaleText(notes)}${pattern ? ` (steps ${pattern})` : ''}.`,
 	});
@@ -48,7 +48,7 @@ function spellingQuestion(tonic: string, type: ScaleType, random: Random): Quest
 	const notes = scaleNotes(n(tonic), type)!;
 	const right = scaleText(notes.slice(0, 7));
 	const name = `${spellingName(notes[0]!)} ${SCALES[type].name}`;
-	return choose(`Which is ${name}, spelled right?`, right, distractors(random, right, misspelled(notes, random), 3), {
+	return choose(`${name}, spelled right?`, right, distractors(random, right, misspelled(notes, random), 3), {
 		explain: `Each letter appears once: ${right}.`,
 		marks: notes.slice(0, 7).map(midiOf),
 	}, random);
@@ -59,7 +59,7 @@ function degreeQuestion(tonic: string, degree: number, random: Random): Question
 	const target = notes[degree - 1]!;
 	const right = spellingName(target);
 	const wrong = [...notes.slice(0, 7).filter((_, i) => i !== degree - 1).map((x) => spellingName(x)), spellingName(spellKey(midiOf(target), target.acc > 0 ? 'flat' : 'sharp'))];
-	return choose(`What is the ${degree}${['st', 'nd', 'rd'][degree - 1] ?? 'th'} degree (the ${DEGREE_NAMES[degree - 1]}) of ${spellingName(notes[0]!)} major?`, right, distractors(random, right, wrong, 3), {
+	return choose(`${spellingName(notes[0]!)} major: degree ${degree} (${DEGREE_NAMES[degree - 1]})?`, right, distractors(random, right, wrong, 3), {
 		explain: `${spellingName(notes[0]!)} major: ${scaleText(notes.slice(0, 7))}. Degree ${degree} is ${right}.`,
 	}, random);
 }
@@ -226,6 +226,6 @@ const DRILLS: readonly ((random: Random) => Question[])[] = [
 	(random) => rounds(random, [...SHARP_MAJORS, ...FLAT_MAJORS], ROUND_LENGTH, (t) => scaleQuestion(t, 'major')),
 	(random) => rounds(random, ALL_MAJORS, ROUND_LENGTH, (t, i) => (i % 2 ? spellingQuestion(t, 'major', random) : scaleQuestion(t, 'major'))),
 	(random) => rounds(random, MINORS, ROUND_LENGTH, (t) => scaleQuestion(t, 'natural-minor')),
-	(random) => rounds(random, MINORS, ROUND_LENGTH, (t, i) => scaleQuestion(t, i % 2 ? 'melodic-minor' : 'harmonic-minor', i % 2 ? `Play ${spellingName(n(t))} melodic minor going up.` : undefined)),
+	(random) => rounds(random, MINORS, ROUND_LENGTH, (t, i) => scaleQuestion(t, i % 2 ? 'melodic-minor' : 'harmonic-minor', undefined)),
 	(random) => rounds(random, ALL_MAJORS, ROUND_LENGTH, (t) => degreeQuestion(t, 2 + random.int(6), random)),
 ];

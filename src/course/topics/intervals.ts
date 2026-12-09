@@ -12,7 +12,7 @@ const halfSteps = (i: Interval) => `${semitones(i)} half step${semitones(i) === 
 function playInterval(from: Note, i: Interval, direction: 'above' | 'below' = 'above'): Question | null {
 	const to = (direction === 'above' ? above : below)(from, i);
 	if (!to || Math.abs(to.acc) > 1) return null;
-	return playKey(`Play ${withArticle(intervalName(i))} ${direction} ${noteName(from)}.`, to, {
+	return playKey(`${noteName(from)} ${intervalName(i)} ${direction === 'above' ? '↑' : '↓'}`, to, {
 		explain: `${direction === 'above' ? 'Up' : 'Down'} ${halfSteps(i)} from ${noteName(from)}, counting ${i.number} letters: ${noteName(to)}.`,
 		marks: [midiOf(from)],
 		labels: 'c',
@@ -28,7 +28,7 @@ function nameInterval(from: Note, i: Interval, random: Random): Question | null 
 	const right = intervalName(i);
 	// the traps: same keys, other spelling (A2 / m3); same letters, other quality
 	const near = NAMES.filter((x) => x.number === i.number || semitones(x) === semitones(i) || Math.abs(x.number - i.number) === 1).map(intervalName);
-	return choose('What is this interval?', right, distractors(random, right, near, 3), {
+	return choose('Which interval?', right, distractors(random, right, near, 3), {
 		staff: { clef: midiOf(from) < 60 ? 'bass' : 'treble', notes: [[noteName(from, 'ascii'), noteName(to, 'ascii')]] },
 		explain: `${noteName(from)} up to ${noteName(to)}: ${i.number} letters and ${halfSteps(i)}: ${withArticle(right)}.`,
 		marks: [midiOf(from), midiOf(to)],
@@ -40,7 +40,7 @@ function inversionQuestion(i: Interval, random: Random): Question {
 	const inv = invert(i)!;
 	const right = intervalName(inv);
 	const wrong = NAMES.filter((x) => x.number === inv.number || x.number === i.number).map(intervalName);
-	return choose(`What is the inversion of ${withArticle(intervalName(i))}?`, right, distractors(random, right, wrong, 3), {
+	return choose(`Inversion of ${withArticle(intervalName(i))}?`, right, distractors(random, right, wrong, 3), {
 		explain: `The numbers add up to 9 (${i.number} + ${inv.number}), and ${i.quality === 'P' ? 'perfect stays perfect' : 'the quality flips (major ↔ minor, augmented ↔ diminished)'}: ${right}. Half steps add up to 12.`,
 		noPiano: true,
 	}, random);

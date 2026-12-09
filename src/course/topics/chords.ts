@@ -34,8 +34,7 @@ function buildChord(root: string, type: ChordType, inversion = 0): Question | nu
 	const notes = invertedNotes(chord, inversion);
 	if (!notes || notes.some((x) => Math.abs(x.acc) > 1)) return null;
 	const symbol = inversion ? slashSymbol(chord, inversion) : chordSymbol(chord.root, type);
-	const prompt = inversion ? `Play ${symbol} (${INVERSION_NAMES[inversion]}: ${spellingName(notes[0]!)} lowest).` : `Play ${symbol}.`;
-	return playChord(prompt, notes, {
+	return playChord(`Play ${symbol}`, notes, {
 		bass: inversion > 0,
 		explain: chordExplain(chord) + (inversion ? ` ${capitalized(INVERSION_NAMES[inversion]!)}: ${spellingName(notes[0]!)} in the bass, the others above.` : ' Any octave and order count.'),
 	});
@@ -51,7 +50,7 @@ function nameChord(root: string, type: ChordType, random: Random, types: readonl
 	// C+ = E+ = G♯+ and C°7 = E♭°7 … on the keys, only the spelling tells them apart)
 	const symmetric = type === 'aug' || type === 'dim7';
 	const wrong = [...types.map((t) => chordSymbol(chord.root, t)), ...(symmetric ? [] : [chordSymbol(notes[1]!, type), chordSymbol(notes[2]!, type)])];
-	return choose('Which chord is this?', right, distractors(random, right, wrong, 3), {
+	return choose('Which chord?', right, distractors(random, right, wrong, 3), {
 		staff: { clef: 'treble', notes: [notes.map((x) => noteName(x, 'ascii'))] },
 		marks: notes.map(midiOf),
 		sound: chordSound(notes.map(midiOf)),
