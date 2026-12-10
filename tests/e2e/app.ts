@@ -153,3 +153,29 @@ export async function backToMenu(page: Page) {
 	await page.getByRole('button', { name: 'Back to the menu' }).click();
 	await expect(card(page, 'The keyboard')).toBeVisible();
 }
+
+/** Writes values straight into the app's storage (IndexedDB), by key */
+export async function store(page: Page, values: Record<string, unknown>) {
+	await page.evaluate(async (values) => {
+		const db = await new Promise<IDBDatabase>((resolve, reject) => {
+			const request = indexedDB.open('keyval-store');
+			request.onsuccess = () => resolve(request.result);
+			request.onerror = () => reject(request.error);
+		});
+		const transaction = db.transaction('keyval', 'readwrite');
+		for (const [key, value] of Object.entries(values)) transaction.objectStore('keyval').put(value, key);
+		await new Promise((resolve) => (transaction.oncomplete = resolve));
+	}, values);
+}
+
+/** The workspace's keys in IndexedDB (not phone sync's), with their values */
+export async function stored(page: Page): Promise<Record<string, unknown>> {
+	return page.evaluate(async () => {
+		const db = await new Promise<IDBDatabase>((resolve) => (indexedDB.open('keyval-store').onsuccess = (e) => resolve((e.target as IDBOpenDBRequest).result)));
+		const s = db.transaction('keyval').objectStore('keyval');
+		const read = <T,>(r: IDBRequest<T>) => new Promise<T>((resolve) => (r.onsuccess = () => resolve(r.result)));
+		const [keys, values] = await Promise.all([read(s.getAllKeys()), read(s.getAll())]);
+		return Object.fromEntries(keys.map((k, i) => [String(k), values[i] as unknown] as const).filter(([k]) => k.startsWith('clavile-') && !k.startsWith('clavile-sync')));
+	});
+}
+

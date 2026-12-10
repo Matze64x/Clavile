@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { answerCurrent, backToMenu, card, continueButton, done, fileAction, openCard, openSettings, openTopicSettings, prompt, shownRound, type TopicName, undoImportButton, waitForApp } from './app';
+import { answerCurrent, backToMenu, card, continueButton, done, fileAction, openCard, openSettings, openTopicSettings, prompt, shownRound, store, stored, type TopicName, undoImportButton, waitForApp } from './app';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
@@ -180,20 +180,6 @@ test('another tab sees the import', async ({ page, context }) => {
 	await expectImported(other);
 });
 
-/** Writes values straight into the app's storage (IndexedDB), by key */
-async function store(page: Page, values: Record<string, unknown>) {
-	await page.evaluate(async (values) => {
-		const db = await new Promise<IDBDatabase>((resolve, reject) => {
-			const request = indexedDB.open('keyval-store');
-			request.onsuccess = () => resolve(request.result);
-			request.onerror = () => reject(request.error);
-		});
-		const transaction = db.transaction('keyval', 'readwrite');
-		for (const [key, value] of Object.entries(values)) transaction.objectStore('keyval').put(value, key);
-		await new Promise((resolve) => (transaction.oncomplete = resolve));
-	}, values);
-}
-
 /**
  * Stores a working copy directly, as if an earlier (or later) version of the app had saved it
  * (whole, with a stray round under its own key, which clearing must remove too)
@@ -278,17 +264,6 @@ test('stored data the app can no longer read (an old format) can be cleared to s
 	await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
 	await expectImported(page);
 });
-
-/** The workspace's keys in IndexedDB (not phone sync's), with their values */
-async function stored(page: Page): Promise<Record<string, unknown>> {
-	return page.evaluate(async () => {
-		const db = await new Promise<IDBDatabase>((resolve) => (indexedDB.open('keyval-store').onsuccess = (e) => resolve((e.target as IDBOpenDBRequest).result)));
-		const s = db.transaction('keyval').objectStore('keyval');
-		const read = <T,>(r: IDBRequest<T>) => new Promise<T>((resolve) => (r.onsuccess = () => resolve(r.result)));
-		const [keys, values] = await Promise.all([read(s.getAllKeys()), read(s.getAll())]);
-		return Object.fromEntries(keys.map((k, i) => [String(k), values[i] as unknown] as const).filter(([k]) => k.startsWith('clavile-') && !k.startsWith('clavile-sync')));
-	});
-}
 
 // The keys are on the users' devices: a typo in the workspace's options would read as lost data.
 test('data stored under the literal keys (head, rounds, before import, a base) loads, and saves go back to them', async ({ page }) => {

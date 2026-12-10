@@ -4,8 +4,13 @@
  * network. Uses the dev-only `__clavileTest` hook (see `App.svelte`).
  */
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { answerCurrent, backToMenu, continueButton, done, fileAction, openCard, openSettings, openTopicSettings, startRound, waitForApp } from './app';
+import { answerCurrent, backToMenu, continueButton, done, fileAction, openCard, openSettings, openTopicSettings, startRound, store, stored, waitForApp } from './app';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { runnerImport } from 'vite';
+
+// (keel/sync is TypeScript in node_modules: Node loads it only through Vite)
+const { hashText } = (await runnerImport<typeof import('keel/sync/core')>('keel/sync/core')).module;
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/example.json', import.meta.url));
 
@@ -99,6 +104,24 @@ const rounds = async (page: Page) =>
 		)
 	).sort();
 
+interface Dataset {
+	id: string;
+	name: string;
+	renamedAt: number;
+}
+
+/** The devices whose data set isn't related to this one's, as the device's (last) sync manager reports them */
+const unrelated = (page: Page, peer: string) =>
+	page.evaluate((peer) => (window as never as { __managers: { unrelated: Record<string, { theirs: Dataset; mine: Dataset }> }[] }).__managers.at(-1)!.unrelated[peer] ?? null, peer);
+
+/** The device's data set: in the workspace, and as stored with its head */
+async function dataset(page: Page): Promise<Dataset | null> {
+	const shown = await page.evaluate(() => (window as never as { __clavileTest: { workspace: { dataset: Dataset | null } } }).__clavileTest.workspace.dataset);
+	const head = (await stored(page))['clavile-workspace-v1'] as { dataset?: Dataset };
+	expect(head.dataset ?? null).toEqual(shown);
+	return shown;
+}
+
 test('two devices sync new rounds, answers, topic settings and replaced rounds both ways, and keep their base across restarts', async ({ browser }) => {
 	const pcContext = await browser.newContext();
 	const phoneContext = await browser.newContext();
@@ -109,11 +132,22 @@ test('two devices sync new rounds, answers, topic settings and replaced rounds b
 	await startRound(phone.page, 'The keyboard');
 	await connect(pc, phone);
 
-	// first sync: both sides combined
+	// both have data and never synced: their data sets aren't related, nothing is merged until the
+	// user chooses to combine them (on either device; here the phone)
+	const set = { id: expect.stringMatching(/^[0-9a-f]{32}$/), renamedAt: 0 };
+	await expect.poll(() => unrelated(pc.page, 'phone-1')).toEqual({ theirs: { ...set, name: 'phone-1' }, mine: { ...set, name: 'pc-1' } });
+	await expect.poll(() => unrelated(phone.page, 'pc-1')).toEqual({ theirs: { ...set, name: 'pc-1' }, mine: { ...set, name: 'phone-1' } });
+	expect(await rounds(pc.page)).toEqual(['keyboard/1/done', 'scales/2/open']);
+	expect(await rounds(phone.page)).toEqual(['keyboard/1/open']);
+	await phone.page.evaluate(() => (window as never as { __managers: { combine(id: string): void }[] }).__managers.at(-1)!.combine('pc-1'));
+
+	// combined: both sides have everything, and one data set
 	const combined = ['keyboard/1/done', 'scales/2/open', 'keyboard/1/open'].sort();
 	await expect.poll(() => rounds(pc.page)).toEqual(combined);
 	await expect.poll(() => rounds(phone.page)).toEqual(combined);
 	await expect(phone.page.getByRole('status')).toContainText('Synced with pc-1');
+	await expect.poll(() => dataset(phone.page)).toEqual(await dataset(pc.page));
+	expect(await unrelated(pc.page, 'phone-1')).toBe(null);
 
 	// an answer on the phone reaches the PC; then the PC watches while the phone practices
 	await answerCurrent(phone.page);
@@ -203,4 +237,41 @@ test('clearing the data on one device deletes nothing elsewhere: the next sync b
 
 	await pcContext.close();
 	await phoneContext.close();
+});
+
+// Devices that synced before data sets existed (2026-12): their stored data has none, and they
+// keep syncing without asking; after the first sync both have the same data set.
+test('two devices that synced on a version without data sets keep syncing without asking', async ({ browser }) => {
+	const text = readFileSync(FIXTURE, 'utf8');
+	const lines = text.split('\n').filter((l) => l.startsWith('\t\t{"id"')).map((l) => l.replace(/,$/, ''));
+	const withoutRounds = text.replace(/\n\t"rounds": \[\n[\s\S]*?\n\t\],\n/, '\n\t"rounds": [],\n');
+	const roundKeys = Object.fromEntries(lines.map((l) => [`clavile-round-v1:${JSON.parse(l).id}`, l]));
+	const base = { text, hash: hashText(text), previous: null };
+	const contexts = [await browser.newContext(), await browser.newContext()];
+	const pc = await openDevice(contexts[0]!, 'pc-1', 'pc');
+	const phone = await openDevice(contexts[1]!, 'phone-1', 'phone');
+	// as the older version stored it: the same data on both, each with a base for the other
+	for (const [device, peer] of [
+		[pc, phone],
+		[phone, pc],
+	] as const) {
+		await store(device.page, { 'clavile-workspace-v1': { withoutRounds, fileName: null, revision: 5 }, ...roundKeys, [`clavile-base-v1:${peer.id}`]: base });
+		await device.page.reload({ waitUntil: 'domcontentloaded' });
+		await waitForApp(device.page);
+		expect(await dataset(device.page)).toBe(null);
+	}
+	const before = await rounds(pc.page);
+	expect(before).toEqual(['keyboard/1/done', 'scales/2/open']);
+
+	// a new round on the phone reaches the PC, without a question
+	await startRound(phone.page, 'The keyboard');
+	await connect(pc, phone);
+	const after = [...before, 'keyboard/1/open'].sort();
+	await expect.poll(() => rounds(pc.page)).toEqual(after);
+	expect(await unrelated(pc.page, 'phone-1')).toBe(null);
+	expect(await unrelated(phone.page, 'pc-1')).toBe(null);
+	await expect.poll(() => dataset(phone.page)).not.toBe(null);
+	await expect.poll(() => dataset(pc.page)).toEqual(await dataset(phone.page));
+
+	for (const context of contexts) await context.close();
 });
