@@ -7,6 +7,8 @@
 import { createSync, type Sync, type SyncNames, type SyncReport } from 'keel/sync';
 import { notices } from 'keel/ui';
 import { syncFormat, type ChangeCounts, type ChangeSummary, type ClavileData } from '../core';
+import { keelSettings } from './keel-settings.svelte';
+import type { Updates } from 'keel/updates';
 import type { Workspace } from './workspace.svelte';
 
 export const SYNC_NAMES: SyncNames = {
@@ -33,7 +35,10 @@ export function reportSync(report: SyncReport<ChangeSummary>): void {
 	notices.info(`Synced with ${report.peer.name}. ${lines.join(' ')}`);
 }
 
-/** The sync for where the app runs (the desktop app's, or a phone's or browser's) */
-export function makeSync(workspace: Workspace): ClavileSync {
-	return createSync({ workspace, format: syncFormat, names: SYNC_NAMES, report: reportSync });
+/**
+ * The sync for where the app runs (the desktop app's, or a phone's or browser's); a phone's Updates
+ * choice changed by Keel goes through `updates` (the service worker's policy)
+ */
+export function makeSync(workspace: Workspace, updates: Updates): ClavileSync {
+	return createSync({ workspace, format: syncFormat, names: SYNC_NAMES, report: reportSync, settings: keelSettings.forSync(updates) });
 }

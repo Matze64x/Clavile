@@ -27,8 +27,8 @@
 	import { Workspace, type ImportCandidate } from './lib/workspace.svelte';
 	import { SyncManager, SyncSwitch } from 'keel/sync';
 	import { makeSync, SYNC_NAMES } from './lib/sync';
-	import { settings } from './lib/settings.svelte';
 	import { updates } from './lib/updates.svelte';
+	import { keelSettings } from './lib/keel-settings.svelte';
 
 	// ---------------------------------------------------------------- pages (see router.svelte.ts)
 
@@ -96,7 +96,7 @@
 		clock.dayStart = workspace.data.preferences.dayStart;
 	});
 
-	const sync = makeSync(workspace);
+	const sync = makeSync(workspace, updates);
 
 	// end-to-end tests reach the app and drive the sync through this (dev builds only; removed from
 	// production builds)
@@ -448,7 +448,7 @@
 	{#if workspace.backupError}
 		<NoticeMessage error ondismiss={() => (workspace.backupError = null)}>The backup file couldn't be written: {workspace.backupError} It's tried again with the next change.</NoticeMessage>
 	{/if}
-	{#if updates.available && !updates.manual && settings.updates === 'ask' && !updateDismissed}
+	{#if updates.available && !updates.manual && keelSettings.updates === 'ask' && !updateDismissed}
 		<NoticeMessage ondismiss={() => (updateDismissed = true)}>
 			New version available.
 			{#snippet actions()}

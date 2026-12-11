@@ -24,7 +24,7 @@ import {
 } from '../core';
 import { hashText } from 'keel/sync';
 import { files } from './desktop';
-import { settings } from './settings.svelte';
+import { keelSettings } from './keel-settings.svelte';
 
 export class Workspace extends KeelWorkspace<ClavileData, ImportPlan, UtcSeconds> {
 	constructor() {
@@ -58,7 +58,7 @@ export class Workspace extends KeelWorkspace<ClavileData, ImportPlan, UtcSeconds
 			now: nowUtcSeconds,
 			defaultFileName: 'clavile.json',
 			files,
-			backupPath: { get: () => settings.backupPath, set: (path) => (settings.backupPath = path) },
+			backupPath: keelSettings.backupPathSetting,
 		});
 	}
 }

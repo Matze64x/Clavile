@@ -3,7 +3,8 @@
  * fake Tauri backend: an in-memory "disk" (kept in sessionStorage, so it survives reloads like a
  * real disk), file dialogs that return a configured path, and a window whose closing the test
  * requests like the user would. Matches @tauri-apps/api 2.x's IPC (invoke, transformCallback,
- * plugin:event|listen, plugin:dialog|open/save/message, plugin:window|destroy).
+ * plugin:event|listen, plugin:dialog|open/save/message, plugin:window|destroy), and Keel's
+ * keel-settings.json (keel_settings_read/_write) and updater status.
  */
 import { expect, test, type Page } from '@playwright/test';
 import { answerCurrent, closeSettings, continueButton, fileAction, openCard, pianoKey, prompt, shownRound, startRound, undoImportButton, waitForApp } from './app';
@@ -28,6 +29,14 @@ interface Fake {
 	/** The answer to the next "replace?" question */
 	replace: boolean;
 	asked: string[];
+	/** keel-settings.json's text (null: not there yet, as before Keel's settings) */
+	keelFile: string | null;
+	/** What was written to keel-settings.json, in order */
+	keelWrites: string[];
+	/** Whether the Rust side has Keel's settings commands (false: they reject, as an older crate) */
+	keelSettings: boolean;
+	/** Whether the Rust side reports an installed copy that updates itself (the Updates choice shows) */
+	updater: boolean;
 	fire(event: string): void;
 	save(): void;
 }
@@ -49,6 +58,10 @@ async function installFakeTauri(page: Page) {
 				destroyed: false,
 				replace: true,
 				asked: [] as string[],
+				keelFile: null as string | null,
+				keelWrites: [] as string[],
+				keelSettings: true,
+				updater: false,
 				...(stored ? JSON.parse(stored) : {}),
 				fire: (event: string) => listeners.forEach((name, id) => name === event && callbacks[id]?.({ event, id, payload: null })),
 				save: () => sessionStorage.setItem('fake', JSON.stringify(fake)),
@@ -85,6 +98,21 @@ async function installFakeTauri(page: Page) {
 					fake.save();
 				},
 				data_location: () => ['/home/me/Clavile-data', true],
+				keel_settings_read: () => {
+					if (!fake.keelSettings) throw 'unknown command keel_settings_read';
+					return fake.keelFile;
+				},
+				keel_settings_write: ({ text }) => {
+					if (!fake.keelSettings) throw 'unknown command keel_settings_write';
+					fake.keelFile = text as string;
+					fake.keelWrites.push(text as string);
+					fake.save();
+				},
+				updater_status: () => {
+					if (!fake.updater) throw 'unknown command updater_status';
+					return { mode: 'installed', version: '2026.1210.1', problem: null };
+				},
+				updater_check: () => null,
 				'plugin:event|listen': ({ event, handler }) => (listeners.set(handler as number, event as string), handler),
 				'plugin:event|unlisten': ({ eventId }) => void listeners.delete(eventId as number),
 				'plugin:window|destroy': () => {
@@ -370,4 +398,63 @@ test('songs as MIDI files: exported where the user chooses (.mid added), importe
 	await expect(page.getByText('Imported “Ode to Joy (example)”.')).toBeVisible();
 	await page.getByRole('button', { name: 'Back to the songs' }).click();
 	await expect(page.getByRole('button', { name: /^Play along with Ode to Joy/ })).toHaveCount(2);
+});
+
+// Keel's settings (Keel 94ed49f): the Updates choice and the backup file live in keel-settings.json,
+// which Keel's desktop app changes while Clavile is closed. Clavile's own settings stay their mirror.
+
+const SETTINGS_KEY = 'clavile-settings-v1';
+
+/** A restart with these stored settings (as an older version left them) and this keel-settings.json */
+async function restartWith(page: Page, own: { updates: 'auto' | 'ask'; backupPath: string | null }, keelFile: string | null, keelSettings = true) {
+	await page.evaluate(([key, own]) => localStorage.setItem(key, JSON.stringify(own)), [SETTINGS_KEY, own] as const);
+	await onFake(page, 'Object.assign(fake, arg)', { keelFile, keelWrites: [], keelSettings, updater: true });
+	await page.reload();
+	await waitForApp(page);
+}
+
+/** The Updates choice shown in Settings → App */
+async function shownUpdates(page: Page) {
+	await page.getByRole('button', { name: 'Settings', exact: true }).click();
+	const settings = page.getByRole('dialog', { name: 'Settings' });
+	return { settings, choice: settings.getByRole('radiogroup', { name: 'Updates' }) };
+}
+
+const ownSettings = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!) as { updates: string; backupPath: string | null }, SETTINGS_KEY);
+
+test('the first start with Keel’s settings writes keel-settings.json from the stored settings', async ({ page }) => {
+	await restartWith(page, { updates: 'ask', backupPath: BACKUP }, null);
+	await expect.poll(async () => (await fakeState(page)).keelWrites).toEqual([JSON.stringify({ updates: 'ask', backupPath: BACKUP })]);
+	const { settings, choice } = await shownUpdates(page);
+	await expect(choice.getByLabel('Manual', { exact: true })).toBeChecked();
+	await expect(settings).toContainText(BACKUP);
+	// (and the next start reads it back, changing nothing)
+	await closeSettings(page);
+	await onFake(page, 'fake.keelWrites = []');
+	await page.reload();
+	await waitForApp(page);
+	await expect((await shownUpdates(page)).choice.getByLabel('Manual', { exact: true })).toBeChecked();
+	expect((await fakeState(page)).keelWrites).toEqual([]);
+});
+
+test('keel-settings.json changed while the app was closed wins over the stored settings', async ({ page }) => {
+	await restartWith(page, { updates: 'auto', backupPath: BACKUP }, JSON.stringify({ updates: 'ask', backupPath: null, backupSetAt: 1 }));
+	const { settings, choice } = await shownUpdates(page);
+	await expect(choice.getByLabel('Manual', { exact: true })).toBeChecked();
+	await expect(settings.getByRole('button', { name: 'Choose…' })).toBeVisible();
+	await expect(settings).not.toContainText(BACKUP);
+	// the stored settings follow (the mirror a start reads first)
+	expect(await ownSettings(page)).toMatchObject({ updates: 'ask', backupPath: null });
+	// a change here goes to the file, keeping what Keel wrote there
+	await choice.getByText('Automatic', { exact: true }).click();
+	await expect.poll(async () => (await fakeState(page)).keelFile).toBe(JSON.stringify({ updates: 'auto', backupPath: null, backupSetAt: 1 }));
+	expect(await ownSettings(page)).toMatchObject({ updates: 'auto' });
+});
+
+test('without Keel’s settings commands (an older Rust side) the stored settings still apply', async ({ page }) => {
+	await restartWith(page, { updates: 'ask', backupPath: BACKUP }, null, false);
+	const { settings, choice } = await shownUpdates(page);
+	await expect(choice.getByLabel('Manual', { exact: true })).toBeChecked();
+	await expect(settings).toContainText(BACKUP);
+	expect((await fakeState(page)).keelWrites).toEqual([]);
 });
