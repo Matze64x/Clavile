@@ -87,3 +87,16 @@ export const syncFormat = {
 	summarize: (before: ClavileData, after: ClavileData) => summarizeChanges(before, after),
 	total: totalChanges,
 } satisfies SyncFormat<ClavileData, ChangeSummary>;
+
+/** What a sync brought in, in words, e.g. "Practice rounds: 1 added, 2 changed." ('' for nothing) */
+export function describeChanges(changes: ChangeSummary): string {
+	const describe = (c: ChangeCounts, what: string) => {
+		const counts = [c.added && `${c.added} added`, c.changed && `${c.changed} changed`, c.deleted && `${c.deleted} removed`].filter(Boolean);
+		return counts.length ? [`${what}: ${counts.join(', ')}.`] : [];
+	};
+	const lines = [...describe(changes.rounds, 'Practice rounds'), ...describe(changes.songs, 'Songs')];
+	if (changes.settings) lines.push('Settings changed.');
+	if (changes.preferences) lines.push('Day and week start changed.');
+	if (changes.lessons) lines.push(`Lessons completed: ${changes.lessons}.`);
+	return lines.join(' ');
+}
