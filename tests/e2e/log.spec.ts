@@ -6,7 +6,7 @@ test('"Copy log" in Settings copies the log: a header and the lines logged', asy
 	await page.goto('/');
 	await waitForApp(page);
 	await page.evaluate(() => (window as unknown as { __clavileTest: { log: { info(area: string, message: string): void } } }).__clavileTest.log.info('test', 'On the clipboard'));
-	const settings = await openSettings(page);
+	const settings = await openSettings(page, 'App');
 	await settings.getByRole('button', { name: 'Copy log' }).click();
 	const notice = page.getByText('Log copied. Paste it into a message.');
 	await expect(notice).toBeVisible();

@@ -8,7 +8,7 @@
  * the desktop app).
  */
 import { expect, test } from '@playwright/test';
-import { backToMenu, continueButton, openCard, prompt, startRound, waitForApp } from './app';
+import { backToMenu, continueButton, openCard, openSettings, prompt, startRound, waitForApp } from './app';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -122,12 +122,12 @@ test('a phone pairs with a PC by its code, syncs both ways, and reconnects by it
 		const syncState = page.locator('header .sync');
 		const dialog = page.getByRole('dialog', { name: 'Settings' });
 		await expect(syncState).toHaveText('Sync off');
-		await page.getByRole('button', { name: 'Settings', exact: true }).click();
+		await openSettings(page, 'Sync');
 		await expect(dialog.getByRole('button', { name: 'Pair with a PC' })).toBeDisabled();
 		await dialog.getByRole('button', { name: 'Done' }).click();
 		await syncSwitch.check();
 		await expect(syncState).toHaveText('Not paired');
-		await page.getByRole('button', { name: 'Settings', exact: true }).click();
+		await openSettings(page, 'Sync');
 		await expect(dialog).toContainText('No PCs paired.');
 		await dialog.getByText('Enter the code instead').click();
 		await dialog.getByLabel('Pairing code').fill(code);

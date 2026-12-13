@@ -49,12 +49,12 @@ test('points from practice rounds show on the menu and in the statistics', async
 test('the day and week start are set in Settings and come with the data', async ({ page }) => {
 	await page.goto('/');
 	await importFixture(page);
-	const settings = await openSettings(page);
+	const settings = await openSettings(page, 'Days');
 	// the fixture's preferences: a day starts at 04:00, weeks on Monday
 	await expect(settings.getByLabel('New day starts at')).toHaveValue('240');
 	await settings.getByLabel('Week starts on').selectOption('7');
 	await settings.getByRole('button', { name: 'Done' }).click();
 	await page.reload();
-	const again = await openSettings(page);
+	const again = await openSettings(page, 'Days');
 	await expect(again.getByLabel('Week starts on')).toHaveValue('7');
 });

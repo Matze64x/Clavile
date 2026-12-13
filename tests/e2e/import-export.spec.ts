@@ -88,7 +88,7 @@ test('import, persist, export and undo', async ({ page }) => {
 	await page.reload();
 	await expectEmpty(page);
 	await expect(undoImportButton(page)).toBeHidden();
-	const settings = await openSettings(page);
+	const settings = await openSettings(page, 'Data');
 	await expect(settings).not.toContainText('example.json');
 });
 
@@ -195,7 +195,7 @@ test('clear data: asks first, deletes everything here, with no undo; not while s
 	await expectImported(page);
 
 	// canceled: nothing happens
-	let settings = await openSettings(page);
+	let settings = await openSettings(page, 'Data');
 	await settings.getByRole('button', { name: 'Clear data…' }).click();
 	const confirm = page.getByRole('dialog', { name: 'Clear data?' });
 	await confirm.getByRole('button', { name: 'Cancel' }).click();
@@ -225,7 +225,7 @@ test("data from a newer version: update the app, clearing isn't offered", async 
 	await page.reload();
 	await expect(page.getByRole('alert')).toContainText('newer version of Clavile');
 	await expect(page.getByRole('alert')).not.toContainText('clear it');
-	const settings = await openSettings(page);
+	const settings = await openSettings(page, 'Data');
 	await expect(settings.getByRole('button', { name: 'Clear data…' })).toBeDisabled();
 });
 
@@ -246,7 +246,7 @@ test('stored data the app can no longer read (an old format) can be cleared to s
 	await expect(page.getByRole('alert')).toContainText("Your data can't be loaded");
 	await expect(page.getByRole('alert')).toContainText('To start over, clear it in Settings.');
 
-	const settings = await openSettings(page);
+	const settings = await openSettings(page, 'Data');
 	await expect(settings.getByRole('button', { name: 'Import' })).toBeDisabled();
 	await settings.getByRole('button', { name: 'Clear data…' }).click();
 	// (clearing unreadable data reloads the page: wait for that, or the checks below also have to
@@ -318,13 +318,13 @@ test('the phone’s pairings and last syncs load from their literal keys', async
 	await page.evaluate((pcId) => localStorage.setItem('clavile-last-synced-v1', JSON.stringify({ [pcId]: Date.now() - 3 * 3_600_000 })), pcId);
 	await page.reload();
 	await waitForApp(page);
-	const settings = await openSettings(page);
+	const settings = await openSettings(page, 'Sync');
 	await expect(settings.getByText('Seeded PC')).toBeVisible();
 	await expect(settings).toContainText('synced 3 h ago');
 	await expect(settings.getByLabel('Name', { exact: true })).toHaveValue('Seeded phone');
 	// stored before Keel e1e70b7 (only ip and port): its address is the one known
 	await settings.getByRole('button', { name: 'Details' }).click();
-	await expect(settings.getByRole('group', { name: 'Details of Seeded PC' })).toContainText('192.168.1.20:47750');
+	await expect(settings.getByRole('group', { name: 'Details of Seeded PC' }).getByLabel('Address 1')).toHaveValue('192.168.1.20');
 });
 
 test('dismissing the import banner keeps the import, and the banner stays gone after a reload', async ({ page }) => {

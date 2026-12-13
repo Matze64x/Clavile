@@ -5,7 +5,7 @@
  * command and `sync-message` events.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { answerCurrent, continueButton, fileAction, openCard, waitForApp } from './app';
+import { answerCurrent, continueButton, fileAction, openCard, openSettings, waitForApp } from './app';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
@@ -118,11 +118,8 @@ async function turnOn(page: Page) {
 	await expect.poll(async () => (await fake(page)).calls).toContain('enabled true');
 }
 
-/** Opens Settings, which has the Devices section */
-async function openDevices(page: Page) {
-	await page.getByRole('button', { name: 'Settings', exact: true }).click();
-	return page.getByRole('dialog', { name: 'Settings' });
-}
+/** Opens Settings → Sync (the devices) */
+const openDevices = (page: Page) => openSettings(page, 'Sync');
 
 const fake = (page: Page) => page.evaluate(() => JSON.parse(JSON.stringify((window as never as { fake: Fake }).fake)) as Fake);
 

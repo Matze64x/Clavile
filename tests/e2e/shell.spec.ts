@@ -3,7 +3,7 @@
  * the keyboard shortcuts on a computer.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { openSettings, waitForApp } from './app';
+import { openSettings, showSection, waitForApp } from './app';
 
 /** The page's color (computed: the build minifies the tokens' hex) */
 const bg = (page: Page) => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
@@ -27,8 +27,9 @@ test('the theme setting overrides the system, on this device, after a reload too
 	await page.goto('/');
 	await waitForApp(page);
 	const dialog = await openSettings(page);
-	// Appearance is the first section
-	await expect(dialog.getByRole('heading', { level: 3 }).first()).toHaveText('Appearance');
+	// Appearance is the menu's first section; then Clavile's own, then Keel's
+	await expect(dialog.getByRole('button', { name: /^(Appearance|Days|Piano|Sync|Data|App)$/ })).toHaveText([/^Appearance/, /^Days/, /^Piano/, /^Sync/, /^Data/, /^App/]);
+	await showSection(dialog, 'Appearance');
 	const choice = dialog.getByRole('radiogroup', { name: 'Theme' });
 	await expect(choice.getByRole('radio', { name: 'Automatic' })).toBeChecked();
 	await choice.getByText('Light', { exact: true }).click();
@@ -38,7 +39,7 @@ test('the theme setting overrides the system, on this device, after a reload too
 	await waitForApp(page);
 	expect(await theme(page)).toBe('light');
 	await page.emulateMedia({ colorScheme: 'light' });
-	const again = await openSettings(page);
+	const again = await openSettings(page, 'Appearance');
 	await again.getByRole('radiogroup', { name: 'Theme' }).getByText('Dark', { exact: true }).click();
 	await expect.poll(() => theme(page)).toBe('dark');
 	await again.getByRole('radiogroup', { name: 'Theme' }).getByText('Automatic', { exact: true }).click();
@@ -95,7 +96,7 @@ test('the keyboard: ? help, Mod+, Settings, g <letter> tabs, Escape back, n new 
 test('Settings → "Open-source licenses" shows the third-party notices, with the icon clef', async ({ page }) => {
 	await page.goto('/');
 	await waitForApp(page);
-	const settings = await openSettings(page);
+	const settings = await openSettings(page, 'App');
 	await settings.getByRole('button', { name: 'Open-source licenses' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Open-source licenses' });
 	await expect(dialog).toContainText('Third-party software in Clavile');

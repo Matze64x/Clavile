@@ -224,7 +224,7 @@ test('clearing the data on one device deletes nothing elsewhere: the next sync b
 	await waitForApp(pc.page);
 	await openCard(phone.page, 'Scales');
 	await expect(continueButton(phone.page, 'Scales')).toBeVisible();
-	const settings = await openSettings(phone.page);
+	const settings = await openSettings(phone.page, 'Data');
 	await settings.getByRole('button', { name: 'Clear data…' }).click();
 	await phone.page.getByRole('dialog', { name: 'Clear data?' }).getByRole('button', { name: 'Clear data' }).click();
 	await openCard(phone.page, 'Scales');

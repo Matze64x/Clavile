@@ -7,7 +7,7 @@
  * keel-settings.json (keel_settings_read/_write) and updater status.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { answerCurrent, closeSettings, continueButton, fileAction, openCard, pianoKey, prompt, shownRound, startRound, undoImportButton, waitForApp } from './app';
+import { answerCurrent, closeSettings, continueButton, fileAction, openCard, openSettings, pianoKey, prompt, showSection, shownRound, startRound, undoImportButton, waitForApp } from './app';
 import { octaveOf, pianoKeyName } from '../../src/music/notes';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -176,8 +176,7 @@ async function importFile(page: Page) {
 
 async function chooseBackup(page: Page) {
 	await onFake(page, 'fake.dialogPath = arg', BACKUP);
-	await page.getByRole('button', { name: 'Settings', exact: true }).click();
-	await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Choose…' }).click();
+	await (await openSettings(page, 'Data')).getByRole('button', { name: 'Choose…' }).click();
 	await expect(page.getByRole('dialog', { name: 'Settings' })).toContainText(BACKUP);
 	await closeSettings(page);
 }
@@ -280,8 +279,7 @@ test('changes made before restarting are backed up after the restart', async ({ 
 test('the backup can be turned off', async ({ page }) => {
 	await importFile(page);
 	await chooseBackup(page);
-	await page.getByRole('button', { name: 'Settings', exact: true }).click();
-	const settings = page.getByRole('dialog', { name: 'Settings' });
+	const settings = await openSettings(page, 'Data');
 	await settings.getByRole('button', { name: 'Turn off' }).click();
 	await expect(settings.getByRole('button', { name: 'Choose…' })).toBeVisible();
 	await closeSettings(page);
@@ -293,7 +291,7 @@ test('the backup can be turned off', async ({ page }) => {
 });
 
 test('the settings say where the app keeps its data', async ({ page }) => {
-	await page.getByRole('button', { name: 'Settings', exact: true }).click();
+	await openSettings(page, 'Data');
 	await expect(page.getByRole('dialog')).toContainText('Data folder (portable)');
 	await expect(page.getByRole('dialog')).toContainText('/home/me/Clavile-data');
 });
@@ -358,8 +356,7 @@ test('clearing the data leaves the backup file as it was', async ({ page }) => {
 	await importFile(page);
 	await chooseBackup(page);
 	expect(await answersIn(page, BACKUP)).toBe(2);
-	await page.getByRole('button', { name: 'Settings', exact: true }).click();
-	await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Clear data…' }).click();
+	await (await openSettings(page, 'Data')).getByRole('button', { name: 'Clear data…' }).click();
 	const confirm = page.getByRole('dialog', { name: 'Clear data?' });
 	await expect(confirm).toContainText('and so does the backup file');
 	await confirm.getByRole('button', { name: 'Clear data' }).click();
@@ -415,8 +412,7 @@ async function restartWith(page: Page, own: { updates: 'auto' | 'ask'; backupPat
 
 /** The Updates choice shown in Settings → App */
 async function shownUpdates(page: Page) {
-	await page.getByRole('button', { name: 'Settings', exact: true }).click();
-	const settings = page.getByRole('dialog', { name: 'Settings' });
+	const settings = await openSettings(page, 'App');
 	return { settings, choice: settings.getByRole('radiogroup', { name: 'Updates' }) };
 }
 
@@ -427,6 +423,7 @@ test('the first start with Keel’s settings writes keel-settings.json from the 
 	await expect.poll(async () => (await fakeState(page)).keelWrites).toEqual([JSON.stringify({ updates: 'ask', backupPath: BACKUP })]);
 	const { settings, choice } = await shownUpdates(page);
 	await expect(choice.getByLabel('Manual', { exact: true })).toBeChecked();
+	await showSection(settings, 'Data');
 	await expect(settings).toContainText(BACKUP);
 	// (and the next start reads it back, changing nothing)
 	await closeSettings(page);
@@ -441,11 +438,13 @@ test('keel-settings.json changed while the app was closed wins over the stored s
 	await restartWith(page, { updates: 'auto', backupPath: BACKUP }, JSON.stringify({ updates: 'ask', backupPath: null, backupSetAt: 1 }));
 	const { settings, choice } = await shownUpdates(page);
 	await expect(choice.getByLabel('Manual', { exact: true })).toBeChecked();
+	await showSection(settings, 'Data');
 	await expect(settings.getByRole('button', { name: 'Choose…' })).toBeVisible();
 	await expect(settings).not.toContainText(BACKUP);
 	// the stored settings follow (the mirror a start reads first)
 	expect(await ownSettings(page)).toMatchObject({ updates: 'ask', backupPath: null });
 	// a change here goes to the file, keeping what Keel wrote there
+	await showSection(settings, 'App');
 	await choice.getByText('Automatic', { exact: true }).click();
 	await expect.poll(async () => (await fakeState(page)).keelFile).toBe(JSON.stringify({ updates: 'auto', backupPath: null, backupSetAt: 1 }));
 	expect(await ownSettings(page)).toMatchObject({ updates: 'auto' });
@@ -455,6 +454,7 @@ test('without Keel’s settings commands (an older Rust side) the stored setting
 	await restartWith(page, { updates: 'ask', backupPath: BACKUP }, null, false);
 	const { settings, choice } = await shownUpdates(page);
 	await expect(choice.getByLabel('Manual', { exact: true })).toBeChecked();
+	await showSection(settings, 'Data');
 	await expect(settings).toContainText(BACKUP);
 	expect((await fakeState(page)).keelWrites).toEqual([]);
 });

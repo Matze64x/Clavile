@@ -12,11 +12,23 @@ export async function waitForApp(page: Page) {
 }
 
 /** Opens the settings */
-export async function openSettings(page: Page) {
+export async function openSettings(page: Page, section?: SettingsSection) {
 	await page.getByRole('button', { name: 'Settings', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Settings' });
 	await expect(dialog).toBeVisible();
+	if (section) await showSection(dialog, section);
 	return dialog;
+}
+
+/** Settings' menu (Keel 97ccfd7): one button per section, each opens it as a pane */
+export type SettingsSection = 'Appearance' | 'Days' | 'Piano' | 'Sync' | 'Data' | 'App';
+
+/** Opens a section of the open Settings (from another section's pane too: back to the menu first) */
+export async function showSection(dialog: Locator, section: SettingsSection) {
+	const back = dialog.getByRole('button', { name: 'Settings', exact: true });
+	if (await back.isVisible()) await back.click();
+	await dialog.getByRole('button', { name: section, exact: true }).click();
+	await expect(dialog.getByRole('heading', { name: section, exact: true })).toBeVisible();
 }
 
 /** Closes the settings with Done */
@@ -31,7 +43,7 @@ export const undoImportButton = (page: Page) => page.getByRole('button', { name:
 
 /** Clicks one of the file actions, which are in the settings (the dialog closes) */
 export async function fileAction(page: Page, name: 'Import' | 'Export') {
-	const dialog = await openSettings(page);
+	const dialog = await openSettings(page, 'Data');
 	await dialog.getByRole('button', { name, exact: true }).click();
 }
 
