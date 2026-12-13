@@ -322,6 +322,9 @@ test('the phone’s pairings and last syncs load from their literal keys', async
 	await expect(settings.getByText('Seeded PC')).toBeVisible();
 	await expect(settings).toContainText('synced 3 h ago');
 	await expect(settings.getByLabel('Name', { exact: true })).toHaveValue('Seeded phone');
+	// stored before Keel e1e70b7 (only ip and port): its address is the one known
+	await settings.getByRole('button', { name: 'Details' }).click();
+	await expect(settings.getByRole('group', { name: 'Details of Seeded PC' })).toContainText('192.168.1.20:47750');
 });
 
 test('dismissing the import banner keeps the import, and the banner stays gone after a reload', async ({ page }) => {
