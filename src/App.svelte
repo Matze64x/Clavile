@@ -15,6 +15,7 @@
 	import Plan from './lib/screens/Plan.svelte';
 	import { AppHeader, errorMessage, NoticeMessage, Notices, notices, ShortcutHelp, shortcuts, UndoImportNotice, type Shortcut } from 'keel/ui';
 	import { log } from 'keel/log';
+	import { NoProfile } from 'keel/settings';
 	import Stats from './lib/stats/Stats.svelte';
 	import { router } from './lib/router.svelte';
 	import LessonView from './lib/screens/LessonView.svelte';
@@ -232,9 +233,9 @@
 			{ keys: ['Escape'], description: 'Back', group: general, when: () => !inEditor() && goBackable(), run: () => void goBack() },
 			{ keys: ['Mod+z'], description: 'Undo', group: general, when: () => !inEditor() && !busy, run: undo },
 			{ keys: ['Mod+Shift+z', 'Mod+y'], description: 'Redo', group: general, when: () => !inEditor() && !busy, run: redo },
-			{ keys: ['Mod+o'], description: 'Import a file', group: general, when: () => !busy, run: importFile },
-			{ keys: ['Mod+s'], description: 'Export to a file', group: general, when: () => !busy, run: exportFile },
-			{ keys: ['n'], description: 'New song', group: 'Songs', when: () => route.page === 'songs' && !busy, run: () => newSong(false) },
+			{ keys: ['Mod+o'], description: 'Import a file', group: general, when: () => !busy && !noProfile, run: importFile },
+			{ keys: ['Mod+s'], description: 'Export to a file', group: general, when: () => !busy && !noProfile, run: exportFile },
+			{ keys: ['n'], description: 'New song', group: 'Songs', when: () => route.page === 'songs' && !busy && !noProfile, run: () => newSong(false) },
 		];
 		return shortcuts.add(list);
 	});
@@ -372,6 +373,8 @@
 	});
 
 	const busy = $derived(!workspace.ready || loadError !== null);
+	/** No profile yet (a new install), or every profile was deleted: data is always in a profile (Keel 3141f9a) */
+	const noProfile = $derived(workspace.ready && !workspace.hasProfile);
 </script>
 
 <!-- iOS grays out files for a strict filter on some versions, so text files are allowed too -->
@@ -398,7 +401,9 @@
 	{#if loadError}
 		<p class="notice error" role="alert">Your data can't be loaded: {loadError}{workspace.unreadable ? ' To start over, clear it in Settings.' : ''}</p>
 	{:else if workspace.ready}
-		{#if route.page === 'round' && shownRound}
+		{#if noProfile}
+			<NoProfile {workspace} />
+		{:else if route.page === 'round' && shownRound}
 			{#key shownRound.id}
 				{@const after = nextCourseStep(workspace.data)}
 				<RoundView

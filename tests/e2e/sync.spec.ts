@@ -4,7 +4,8 @@
  * network. Uses the dev-only `__clavileTest` hook (see `App.svelte`).
  */
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { answerCurrent, backToMenu, continueButton, done, fileAction, openCard, openSettings, openTopicSettings, startRound, store, stored, waitForApp } from './app';
+import { makeProfile } from 'keel/test/playwright';
+import { answerCurrent, backToMenu, closeSettings, continueButton, done, fileAction, noProfile, openCard, openSettings, openTopicSettings, startRound, store, stored, waitForApp } from './app';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
@@ -23,9 +24,9 @@ interface Device {
 async function openDevice(context: BrowserContext, id: string, kind: 'pc' | 'phone'): Promise<Device> {
 	const page = await context.newPage();
 	await page.goto('/');
-	await waitForApp(page);
-	await openCard(page, 'The keyboard');
-	await expect(continueButton(page, 'The keyboard')).toHaveCount(0);
+	// (a new install has no profile: a test makes one, named after the device, where it enters data)
+	await waitForApp(page, { profile: false });
+	await expect(noProfile(page)).toBeVisible();
 	return { page, id, kind };
 }
 
@@ -110,14 +111,21 @@ interface Dataset {
 	renamedAt: number;
 }
 
-/** The devices whose data set isn't related to this one's, as the device's (last) sync manager reports them */
-const unrelated = (page: Page, peer: string) =>
-	page.evaluate((peer) => (window as never as { __managers: { unrelated: Record<string, { theirs: Dataset; mine: Dataset }> }[] }).__managers.at(-1)!.unrelated[peer] ?? null, peer);
+/** The device's profiles by name, the shown one marked */
+const profileNames = (page: Page) =>
+	page.evaluate(() =>
+		(window as never as { __clavileTest: { workspace: { profiles: { dataset: Dataset | null; current: boolean }[] } } }).__clavileTest.workspace.profiles.map(
+			(p) => `${p.dataset?.name ?? '?'}${p.current ? ' (shown)' : ''}`,
+		),
+	);
 
-/** The device's data set: in the workspace, and as stored with its head */
+/** The device's data set: in the workspace, and as stored with the shown profile's head (the first profile's key has no `@<pid>`) */
 async function dataset(page: Page): Promise<Dataset | null> {
-	const shown = await page.evaluate(() => (window as never as { __clavileTest: { workspace: { dataset: Dataset | null } } }).__clavileTest.workspace.dataset);
-	const head = (await stored(page))['clavile-workspace-v1'] as { dataset?: Dataset };
+	const { shown, pid } = await page.evaluate(() => {
+		const { workspace } = (window as never as { __clavileTest: { workspace: { dataset: Dataset | null; profiles: { pid: string; current: boolean }[] } } }).__clavileTest;
+		return { shown: workspace.dataset, pid: workspace.profiles.find((p) => p.current)!.pid };
+	});
+	const head = (await stored(page))[pid ? `clavile-workspace-v1@${pid}` : 'clavile-workspace-v1'] as { dataset?: Dataset };
 	expect(head.dataset ?? null).toEqual(shown);
 	return shown;
 }
@@ -128,26 +136,35 @@ test('two devices sync new rounds, answers, topic settings and replaced rounds b
 	const pc = await openDevice(pcContext, 'pc-1', 'pc');
 	const phone = await openDevice(phoneContext, 'phone-1', 'phone');
 
+	await makeProfile(pc.page, 'pc-1');
+	await makeProfile(phone.page, 'phone-1');
 	await importFixture(pc.page);
 	await startRound(phone.page, 'The keyboard');
 	await connect(pc, phone);
 
-	// both have data and never synced: their data sets aren't related, nothing is merged until the
-	// user chooses to combine them (on either device; here the phone)
-	const set = { id: expect.stringMatching(/^[0-9a-f]{32}$/), renamedAt: 0 };
-	await expect.poll(() => unrelated(pc.page, 'phone-1')).toEqual({ theirs: { ...set, name: 'phone-1' }, mine: { ...set, name: 'pc-1' } });
-	await expect.poll(() => unrelated(phone.page, 'pc-1')).toEqual({ theirs: { ...set, name: 'pc-1' }, mine: { ...set, name: 'phone-1' } });
+	// both have data and never synced: their data sets aren't related, so each gets the other's as a
+	// profile of its own (Keel 2bdd3e9), the shown data stays as it was
+	await expect.poll(() => profileNames(pc.page)).toEqual(['pc-1 (shown)', 'phone-1']);
+	await expect.poll(() => profileNames(phone.page)).toEqual(['phone-1 (shown)', 'pc-1']);
 	expect(await rounds(pc.page)).toEqual(['keyboard/1/done', 'scales/2/open']);
 	expect(await rounds(phone.page)).toEqual(['keyboard/1/open']);
-	await phone.page.evaluate(() => (window as never as { __managers: { combine(id: string): void }[] }).__managers.at(-1)!.combine('pc-1'));
 
-	// combined: both sides have everything, and one data set
+	// the user merges the phone's profile into the PC's (Settings → Data, on either device; here the
+	// phone): it's deleted on both, its data added to the other
+	const settings = await openSettings(phone.page, 'Data');
+	await settings.getByRole('button', { name: 'Merge phone-1 into…' }).click();
+	await phone.page.getByRole('dialog', { name: 'Merge “phone-1” into…' }).getByRole('button', { name: 'pc-1', exact: true }).click();
+	await closeSettings(phone.page);
+
+	// merged: both sides show everything, in one data set
 	const combined = ['keyboard/1/done', 'scales/2/open', 'keyboard/1/open'].sort();
 	await expect.poll(() => rounds(pc.page)).toEqual(combined);
 	await expect.poll(() => rounds(phone.page)).toEqual(combined);
-	await expect(phone.page.getByRole('status')).toContainText('Synced with pc-1');
+	// (no "Synced with" check here: the phone merged locally, so the sync may change nothing on it,
+	// and Keel reports only a sync that did; desktop-sync.spec checks the report)
 	await expect.poll(() => dataset(phone.page)).toEqual(await dataset(pc.page));
-	expect(await unrelated(pc.page, 'phone-1')).toBe(null);
+	await expect.poll(() => profileNames(pc.page)).toEqual(['pc-1 (shown)']);
+	await expect.poll(() => profileNames(phone.page)).toEqual(['pc-1 (shown)']);
 
 	// an answer on the phone reaches the PC; then the PC watches while the phone practices
 	await answerCurrent(phone.page);
@@ -206,34 +223,38 @@ test('two devices sync new rounds, answers, topic settings and replaced rounds b
 	await phoneContext.close();
 });
 
-test('clearing the data on one device deletes nothing elsewhere: the next sync brings it back', async ({ browser }) => {
+test('deleting the only profile on one device deletes it on the other at the next sync; then both ask for a new one', async ({ browser }) => {
 	const pcContext = await browser.newContext();
 	const phoneContext = await browser.newContext();
 	const pc = await openDevice(pcContext, 'pc-1', 'pc');
 	const phone = await openDevice(phoneContext, 'phone-1', 'phone');
+	await makeProfile(pc.page, 'pc-1');
 	await importFixture(pc.page);
+	// (the phone has none: it gets the PC's, and shows it)
 	await connect(pc, phone);
+	await expect.poll(() => profileNames(phone.page)).toEqual(['pc-1 (shown)']);
 	await openCard(phone.page, 'Scales');
 	await expect(continueButton(phone.page, 'Scales')).toBeVisible();
 	const all = await rounds(pc.page);
 
-	// apart (restarted), the phone clears its data; its base for the PC goes with it
+	// apart (restarted), the phone deletes its profile
 	await phone.page.reload({ waitUntil: 'domcontentloaded' });
 	await pc.page.reload({ waitUntil: 'domcontentloaded' });
-	await waitForApp(phone.page);
-	await waitForApp(pc.page);
+	await waitForApp(phone.page, { profile: false });
+	await waitForApp(pc.page, { profile: false });
 	await openCard(phone.page, 'Scales');
 	await expect(continueButton(phone.page, 'Scales')).toBeVisible();
 	const settings = await openSettings(phone.page, 'Data');
-	await settings.getByRole('button', { name: 'Clear data…' }).click();
-	await phone.page.getByRole('dialog', { name: 'Clear data?' }).getByRole('button', { name: 'Clear data' }).click();
-	await openCard(phone.page, 'Scales');
-	await expect(continueButton(phone.page, 'Scales')).toHaveCount(0);
-	expect(await rounds(phone.page)).toEqual([]);
+	await settings.getByRole('button', { name: 'Delete…' }).click();
+	await phone.page.getByRole('dialog', { name: /^Delete (this profile|“.+”)\?$/ }).getByRole('button', { name: 'Delete', exact: true }).click();
+	await closeSettings(phone.page);
+	await expect(noProfile(phone.page)).toBeVisible();
+	expect(all.length).toBeGreaterThan(0);
 
 	await connect(pc, phone);
-	await expect.poll(() => rounds(phone.page)).toEqual(all);
-	expect(await rounds(pc.page)).toEqual(all);
+	await expect(noProfile(pc.page)).toBeVisible();
+	expect(await profileNames(pc.page)).toEqual([]);
+	expect(await profileNames(phone.page)).toEqual([]);
 
 	await pcContext.close();
 	await phoneContext.close();
@@ -268,8 +289,8 @@ test('two devices that synced on a version without data sets keep syncing withou
 	await connect(pc, phone);
 	const after = [...before, 'keyboard/1/open'].sort();
 	await expect.poll(() => rounds(pc.page)).toEqual(after);
-	expect(await unrelated(pc.page, 'phone-1')).toBe(null);
-	expect(await unrelated(phone.page, 'pc-1')).toBe(null);
+	expect(await profileNames(pc.page)).toHaveLength(1);
+	expect(await profileNames(phone.page)).toHaveLength(1);
 	await expect.poll(() => dataset(phone.page)).not.toBe(null);
 	await expect.poll(() => dataset(pc.page)).toEqual(await dataset(phone.page));
 

@@ -1,15 +1,22 @@
 /** Helpers shared by the end-to-end tests. */
 import { expect, type Locator, type Page } from '@playwright/test';
+import { makeProfile } from 'keel/test/playwright';
 import { octaveOf, pianoKeyName } from '../../src/music/notes';
 import type { Question } from '../../src/course/quiz';
 
 /**
  * Waits until the data is loaded: only then do the file actions work. The pages (menu, round,
- * lessons) are only shown once it is; each has a button.
+ * lessons) are only shown once it is; each has a button. A new install has no profile (Keel 3141f9a:
+ * data is always in one) and asks for one: this makes it ("Mine"), unless `profile` is false (a
+ * device that only receives, whose profile comes from the other device).
  */
-export async function waitForApp(page: Page) {
+export async function waitForApp(page: Page, { profile = true }: { profile?: boolean } = {}) {
 	await expect(page.locator('main').getByRole('button').first()).toBeVisible();
+	if (profile && (await noProfile(page).isVisible())) await makeProfile(page);
 }
+
+/** The prompt for a profile, shown instead of the app's pages while there's none */
+export const noProfile = (page: Page) => page.getByRole('region', { name: 'New profile' });
 
 /** Opens the settings */
 export async function openSettings(page: Page, section?: SettingsSection) {

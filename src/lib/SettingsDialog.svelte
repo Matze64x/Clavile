@@ -57,7 +57,7 @@
 		dayStart={workspace.data.preferences.dayStart}
 		weekStart={workspace.data.preferences.weekStart}
 		dayStarts={DAY_STARTS}
-		disabled={busy}
+		disabled={busy || !workspace.hasProfile}
 		note="For the statistics: a round finished before the new day starts counts for the day before."
 		onchange={changeDays}
 	/>

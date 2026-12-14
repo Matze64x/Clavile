@@ -7,7 +7,7 @@
  * keel-settings.json (keel_settings_read/_write) and updater status.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { answerCurrent, closeSettings, continueButton, fileAction, openCard, openSettings, pianoKey, prompt, showSection, shownRound, startRound, undoImportButton, waitForApp } from './app';
+import { answerCurrent, closeSettings, continueButton, fileAction, noProfile, openCard, openSettings, pianoKey, prompt, showSection, shownRound, startRound, undoImportButton, waitForApp } from './app';
 import { octaveOf, pianoKeyName } from '../../src/music/notes';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -350,26 +350,27 @@ test('a name typed without .json still asks before replacing that file', async (
 	await expect.poll(() => answersIn(page, '/home/user/Sync/phone.json')).toBe(2);
 });
 
-test('clearing the data leaves the backup file as it was', async ({ page }) => {
+test('deleting the profile leaves the backup file as it was', async ({ page }) => {
 	// (waits on purpose: the backup is written seconds after a change)
 	test.slow();
 	await importFile(page);
 	await chooseBackup(page);
 	expect(await answersIn(page, BACKUP)).toBe(2);
-	await (await openSettings(page, 'Data')).getByRole('button', { name: 'Clear data…' }).click();
-	const confirm = page.getByRole('dialog', { name: 'Clear data?' });
-	await expect(confirm).toContainText('and so does the backup file');
-	await confirm.getByRole('button', { name: 'Clear data' }).click();
-	await openCard(page, 'Scales');
-	await expect(continueButton(page, 'Scales')).toHaveCount(0);
+	await (await openSettings(page, 'Data')).getByRole('button', { name: 'Delete…' }).click();
+	const confirm = page.getByRole('dialog', { name: /^Delete (this profile|“.+”)\?$/ });
+	await expect(confirm).toContainText('Its backup file stays');
+	await confirm.getByRole('button', { name: 'Delete', exact: true }).click();
+	await closeSettings(page);
+	await expect(noProfile(page)).toBeVisible();
 	// not even after a while, or after a restart
 	await page.waitForTimeout(3500);
 	await page.reload();
-	await openCard(page, 'Scales');
-	await expect(continueButton(page, 'Scales')).toHaveCount(0);
+	await waitForApp(page, { profile: false });
+	await expect(noProfile(page)).toBeVisible();
 	await page.waitForTimeout(3500);
 	expect(await answersIn(page, BACKUP)).toBe(2);
-	// the next change is backed up as usual: a new round, the only one there
+	// a new profile's next change is backed up as usual: a new round, the only one there
+	await waitForApp(page);
 	await startRound(page, 'The keyboard');
 	const rounds = async () => (JSON.parse((await fakeState(page)).disk[BACKUP]!) as { rounds: unknown[] }).rounds.length;
 	await expect.poll(rounds, { timeout: 8000 }).toBe(1);

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { answerCurrent, backToMenu, card, continueButton, done, fileAction, openCard, openSettings, openTopicSettings, prompt, shownRound, store, stored, type TopicName, undoImportButton, waitForApp } from './app';
+import { answerCurrent, backToMenu, card, closeSettings, continueButton, done, fileAction, noProfile, openCard, openSettings, openTopicSettings, prompt, shownRound, store, stored, type TopicName, undoImportButton, waitForApp } from './app';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
@@ -29,6 +29,7 @@ async function expectMistakes(page: Page, topic: TopicName, label: 'Try again' |
 
 /** The menu without any rounds */
 async function expectEmpty(page: Page) {
+	await waitForApp(page);
 	for (const topic of ['The keyboard', 'Scales'] as TopicName[]) {
 		await expect(card(page, topic)).toBeVisible();
 		await expect(continueButton(page, topic)).toHaveCount(0);
@@ -145,12 +146,14 @@ test('on touch screens, export hands the file to the share sheet', async ({ page
 });
 
 test('if saving fails, nothing changes and the error is shown', async ({ page }) => {
-	await page.addInitScript(() => {
+	await page.goto('/');
+	await waitForApp(page);
+	// (once the profile is made: making it saves too)
+	await page.evaluate(() => {
 		IDBObjectStore.prototype.put = () => {
 			throw new DOMException('The disk is full', 'QuotaExceededError');
 		};
 	});
-	await page.goto('/');
 	await importFile(page, FIXTURE);
 	await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
 	await expect(page.getByRole('alert').filter({ hasText: 'Something went wrong' })).toContainText('The disk is full');
@@ -172,6 +175,7 @@ test('a broken file is refused with the reason', async ({ page }, testInfo) => {
 
 test('another tab sees the import', async ({ page, context }) => {
 	await page.goto('/');
+	await waitForApp(page);
 	const other = await context.newPage();
 	await other.goto('/');
 	await expectEmpty(other);
@@ -188,33 +192,31 @@ async function storeWorking(page: Page, working: string) {
 	await store(page, { 'clavile-workspace-v1': { withoutRounds: working, fileName: null, revision: 5 }, 'clavile-round-v1:999': '{"id": "999"}' });
 }
 
-test('clear data: asks first, deletes everything here, with no undo; not while syncing', async ({ page }) => {
+test('deleting the only profile asks first, deletes everything, with no undo; then the app asks for a new one', async ({ page }) => {
 	await page.goto('/');
 	await importFile(page, FIXTURE);
 	await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
 	await expectImported(page);
 
-	// canceled: nothing happens
-	let settings = await openSettings(page, 'Data');
-	await settings.getByRole('button', { name: 'Clear data…' }).click();
-	const confirm = page.getByRole('dialog', { name: 'Clear data?' });
+	// canceled: nothing happens (Clear data… is only for data that can't be read: Keel 2bdd3e9)
+	const settings = await openSettings(page, 'Data');
+	await expect(settings.getByRole('button', { name: 'Clear data…' })).toHaveCount(0);
+	await settings.getByRole('button', { name: 'Delete…' }).click();
+	const confirm = page.getByRole('dialog', { name: /^Delete (this profile|“.+”)\?$/ });
+	await expect(confirm).toContainText('Deletes it on this device and on every device it syncs with.');
 	await confirm.getByRole('button', { name: 'Cancel' }).click();
 	await expect(confirm).toBeHidden();
 	await expect(settings).toBeVisible();
 
-	// not while sync is on
-	await page.getByRole('switch', { name: 'Sync' }).evaluate((s: HTMLInputElement) => s.click());
-	await expect(settings.getByRole('button', { name: 'Clear data…' })).toBeDisabled();
-	await expect(settings).toContainText('To clear the data, turn off sync first.');
-	await page.getByRole('switch', { name: 'Sync' }).evaluate((s: HTMLInputElement) => s.click());
-
-	await settings.getByRole('button', { name: 'Clear data…' }).click();
-	await confirm.getByRole('button', { name: 'Clear data' }).click();
-	await expect(settings).toBeHidden();
-	await expect(page.getByRole('status')).toContainText('Cleared the data on this device.');
-	await expectEmpty(page);
-	// it stays cleared after a restart
+	await settings.getByRole('button', { name: 'Delete…' }).click();
+	await confirm.getByRole('button', { name: 'Delete', exact: true }).click();
+	await expect(confirm).toBeHidden();
+	await closeSettings(page);
+	// no profile left: the app asks for one, also after a restart; a new one starts empty
+	await expect(noProfile(page)).toBeVisible();
 	await page.reload();
+	await waitForApp(page, { profile: false });
+	await expect(noProfile(page)).toBeVisible();
 	await expectEmpty(page);
 });
 
@@ -226,7 +228,8 @@ test("data from a newer version: update the app, clearing isn't offered", async 
 	await expect(page.getByRole('alert')).toContainText('newer version of Clavile');
 	await expect(page.getByRole('alert')).not.toContainText('clear it');
 	const settings = await openSettings(page, 'Data');
-	await expect(settings.getByRole('button', { name: 'Clear data…' })).toBeDisabled();
+	await expect(settings.getByRole('button', { name: 'Clear data…' })).toHaveCount(0);
+	await expect(settings.getByRole('button', { name: 'Delete…' })).toBeDisabled();
 });
 
 test('data stored before songs (format 1) still loads', async ({ page }) => {
@@ -268,7 +271,7 @@ test('stored data the app can no longer read (an old format) can be cleared to s
 // The keys are on the users' devices: a typo in the workspace's options would read as lost data.
 test('data stored under the literal keys (head, rounds, before import, a base) loads, and saves go back to them', async ({ page }) => {
 	await page.goto('/');
-	await waitForApp(page);
+	await waitForApp(page, { profile: false });
 	const text = fixtureText();
 	const lines = text.split('\n').filter((l) => l.startsWith('\t\t{"id"')).map((l) => l.replace(/,$/, ''));
 	const withoutRounds = text.replace(/\n\t"rounds": \[\n[\s\S]*?\n\t\],\n/, '\n\t"rounds": [],\n');
