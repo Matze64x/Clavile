@@ -61,7 +61,7 @@
 		note="For the statistics: a round finished before the new day starts counts for the day before."
 		onchange={changeDays}
 	/>
-	<SettingsSection title="Piano">
+	<SettingsSection title="Piano" value={settings.sound ? 'Sound on' : 'Sound off'}>
 		<label class="switch-row">
 			<input type="checkbox" role="switch" bind:checked={() => settings.sound, (v) => (settings.sound = v)} />
 			<span>Sound</span>

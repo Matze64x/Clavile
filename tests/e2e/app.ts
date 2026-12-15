@@ -38,10 +38,10 @@ export async function showSection(dialog: Locator, section: SettingsSection) {
 	await expect(dialog.getByRole('heading', { name: section, exact: true })).toBeVisible();
 }
 
-/** Closes the settings with Done */
+/** Closes the settings with its × */
 export async function closeSettings(page: Page) {
 	const dialog = page.getByRole('dialog', { name: 'Settings' });
-	await dialog.getByRole('button', { name: 'Done', exact: true }).click();
+	await dialog.getByRole('button', { name: 'Close', exact: true }).click();
 	await expect(dialog).toBeHidden();
 }
 

@@ -28,7 +28,7 @@ test('the theme setting overrides the system, on this device, after a reload too
 	await waitForApp(page);
 	const dialog = await openSettings(page);
 	// Appearance is the menu's first section; then Clavile's own, then Keel's
-	await expect(dialog.getByRole('button', { name: /^(Appearance|Days|Piano|Sync|Data|App)$/ })).toHaveText([/^Appearance/, /^Days/, /^Piano/, /^Sync/, /^Data/, /^App/]);
+	await expect(dialog.locator('.settings-entry .title')).toHaveText(['Appearance', 'Days', 'Piano', 'Sync', 'Data', 'App']);
 	await showSection(dialog, 'Appearance');
 	const choice = dialog.getByRole('radiogroup', { name: 'Theme' });
 	await expect(choice.getByRole('radio', { name: 'Automatic' })).toBeChecked();
@@ -101,4 +101,19 @@ test('Settings → "Open-source licenses" shows the third-party notices, with th
 	const dialog = page.getByRole('dialog', { name: 'Open-source licenses' });
 	await expect(dialog).toContainText('Third-party software in Clavile');
 	await expect(dialog).toContainText('G clef (Wikimedia Commons, File:GClef.svg)');
+});
+
+test('Settings’ Piano row shows whether the sound is on; the switch turns it off, on this device after a reload too', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	const dialog = await openSettings(page);
+	const row = dialog.getByRole('button', { name: 'Piano', exact: true });
+	await expect(row).toHaveAccessibleDescription('Sound on');
+	await showSection(dialog, 'Piano');
+	await dialog.getByRole('switch', { name: 'Sound' }).uncheck();
+	await dialog.getByRole('button', { name: 'Settings', exact: true }).click();
+	await expect(row).toHaveAccessibleDescription('Sound off');
+	await page.reload();
+	await waitForApp(page);
+	await expect((await openSettings(page)).getByRole('button', { name: 'Piano', exact: true })).toHaveAccessibleDescription('Sound off');
 });

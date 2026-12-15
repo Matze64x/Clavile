@@ -53,7 +53,7 @@ test('the day and week start are set in Settings and come with the data', async 
 	// the fixture's preferences: a day starts at 04:00, weeks on Monday
 	await expect(settings.getByLabel('New day starts at')).toHaveValue('240');
 	await settings.getByLabel('Week starts on').selectOption('7');
-	await settings.getByRole('button', { name: 'Done' }).click();
+	await settings.getByRole('button', { name: 'Close', exact: true }).click();
 	await page.reload();
 	const again = await openSettings(page, 'Days');
 	await expect(again.getByLabel('Week starts on')).toHaveValue('7');
