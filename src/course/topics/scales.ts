@@ -211,12 +211,30 @@ export const SCALES_TOPIC: TopicDef = {
 		},
 	],
 	levels: [
-		{ points: 1, text: 'C, G and F major', after: 'major' },
-		{ points: 2, text: 'Majors up to 4 sharps or flats', after: 'flats' },
-		{ points: 3, text: 'All 15 major keys, spelled', after: 'spelling' },
-		{ points: 4, text: 'Natural minor', after: 'natural-minor' },
-		{ points: 5, text: 'Harmonic and melodic minor', after: 'harmonic-melodic' },
-		{ points: 6, text: 'Degrees in any key', after: 'spelling' },
+		{
+			points: 1, text: 'C, G and F major', after: 'major',
+			how: '**C major ↑**: play the scale named upward, from its tonic to the tonic an octave higher (8 keys), in any octave. Major: whole, whole, half, whole, whole, whole, half.',
+		},
+		{
+			points: 2, text: 'Majors up to 4 sharps or flats', after: 'flats',
+			how: '**D major ↑**: play the major scale named upward, tonic to tonic (8 keys), in any octave. Mind the sharps or flats of its key.',
+		},
+		{
+			points: 3, text: 'All 15 major keys, spelled', after: 'spelling',
+			how: 'Play the major scale named upward, tonic to tonic, in any octave; or choose the spelling where each letter appears once, with the key’s sharps or flats.',
+		},
+		{
+			points: 4, text: 'Natural minor', after: 'natural-minor',
+			how: '**A natural minor ↑**: play the natural minor scale upward, tonic to tonic (8 keys), in any octave. Steps: whole, half, whole, whole, half, whole, whole.',
+		},
+		{
+			points: 5, text: 'Harmonic and melodic minor', after: 'harmonic-melodic',
+			how: 'Play the minor scale named upward, tonic to tonic, in any octave. Harmonic minor raises the 7th; melodic minor (going up) raises the 6th and the 7th.',
+		},
+		{
+			points: 6, text: 'Degrees in any key', after: 'spelling',
+			how: '**G major: degree 5 (dominant)?**: count up the major scale from its tonic (degree 1) and choose the note at that degree.',
+		},
 	],
 	drill: (rank, random) => DRILLS[rank - 1]!(random),
 };

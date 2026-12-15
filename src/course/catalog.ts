@@ -33,6 +33,8 @@ export interface TopicInfo {
 	readonly levels: readonly Level[];
 	/** What each level asks, by rank */
 	readonly levelTexts: readonly string[];
+	/** How each level's questions are answered, in full, by rank (`DrillLevel.how`; the review's are empty) */
+	readonly levelHows: readonly string[];
 	/** The lesson after which each level is practiced in the course, by rank (`DrillLevel.after`) */
 	readonly levelAfter: readonly string[];
 	/** What the player can set for this topic */
@@ -100,6 +102,7 @@ function topic(kind: TopicKind, def: TopicDef): TopicInfo {
 		tagline: def.tagline,
 		levels,
 		levelTexts: def.levels.map((l) => l.text),
+		levelHows: def.levels.map((l) => l.how),
 		levelAfter: def.levels.map((l) => l.after),
 		settings: [labelsSetting(def.labels), MISTAKES],
 		lessons: def.lessons.map((l) => l.id),
@@ -145,6 +148,7 @@ export const REVIEW: TopicInfo = {
 	tagline: 'What you have learned, mixed: the levels most due first.',
 	levels: [1, 2, 3, 4, 5, 6],
 	levelTexts: Array(6).fill('Mixed review'),
+	levelHows: Array(6).fill(''),
 	levelAfter: Array(6).fill(''),
 	settings: [labelsSetting('none'), MISTAKES],
 	lessons: [],

@@ -186,12 +186,30 @@ export const CHORDS_TOPIC: TopicDef = {
 		},
 	],
 	levels: [
-		{ points: 1, text: 'Major and minor triads', after: 'minor-triads' },
-		{ points: 2, text: 'Diminished and augmented too', after: 'dim-aug' },
-		{ points: 3, text: 'Name the chord', after: 'dim-aug' },
-		{ points: 4, text: 'Inversions', after: 'inversions' },
-		{ points: 5, text: 'Seventh chords', after: 'sevenths' },
-		{ points: 6, text: 'Inverted sevenths, sus and add9', after: 'sus-add' },
+		{
+			points: 1, text: 'Major and minor triads', after: 'minor-triads',
+			how: '**Play Bm**: tap the chord’s keys, then Check. A letter alone is major, **m** minor. Any octave and order count.',
+		},
+		{
+			points: 2, text: 'Diminished and augmented too', after: 'dim-aug',
+			how: 'Tap the chord’s keys, then Check. Letter alone: major, **m** minor, **°** diminished, **+** augmented. Any octave and order count.',
+		},
+		{
+			points: 3, text: 'Name the chord', after: 'dim-aug',
+			how: 'A chord is shown on the staff (Hear it plays it): choose its name.',
+		},
+		{
+			points: 4, text: 'Inversions', after: 'inversions',
+			how: '**Play A/E**: the chord before the slash, with the note after it lowest (in the bass); the other notes above, in any order.',
+		},
+		{
+			points: 5, text: 'Seventh chords', after: 'sevenths',
+			how: 'Play the seventh chord, or name one shown. **7** dominant 7th, **maj7** major 7th, **m7** minor 7th, **ø7** half-diminished, **°7** diminished 7th.',
+		},
+		{
+			points: 6, text: 'Inverted sevenths, sus and add9', after: 'sus-add',
+			how: 'Play the chord named: a slash puts that note in the bass; **sus2**/**sus4** replace the 3rd with a 2nd or 4th; **add9** adds the 9th (the 2nd an octave up), without a 7th.',
+		},
 	],
 	drill: (rank, random) => DRILLS[rank - 1]!(random),
 };

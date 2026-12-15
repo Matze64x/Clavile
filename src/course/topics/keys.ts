@@ -160,10 +160,22 @@ export const KEYS: TopicDef = {
 		},
 	],
 	levels: [
-		{ points: 1, text: 'Signatures of major keys', after: 'signatures' },
-		{ points: 2, text: 'Name the major key', after: 'order' },
-		{ points: 3, text: 'Minor keys too', after: 'relative-parallel' },
-		{ points: 4, text: 'Relative, parallel, neighbors', after: 'relative-parallel' },
+		{
+			points: 1, text: 'Signatures of major keys', after: 'signatures',
+			how: '**G♭ major: key signature?**: choose how many sharps or flats the key has.',
+		},
+		{
+			points: 2, text: 'Name the major key', after: 'order',
+			how: 'A key signature is shown on the staff: choose the major key it belongs to.',
+		},
+		{
+			points: 3, text: 'Minor keys too', after: 'relative-parallel',
+			how: 'Choose a key’s signature, or the key a shown signature belongs to: major or minor (a minor key shares its signature with the major key three half steps above).',
+		},
+		{
+			points: 4, text: 'Relative, parallel, neighbors', after: 'relative-parallel',
+			how: 'Choose a related key. **Relative**: same signature, other mode (C major ↔ A minor). **Parallel**: same tonic, other mode (C major ↔ C minor). **Dominant**: a 5th up; **subdominant**: a 5th down.',
+		},
 	],
 	drill: (rank, random) => DRILLS[rank - 1]!(random),
 };

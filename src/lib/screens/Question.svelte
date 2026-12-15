@@ -2,7 +2,7 @@
 	One question, answered on the piano or by choosing: checks each answer as it comes, marks right
 	and wrong keys, offers a hint (the answer shown on the keys, with why), and reports once it's
 	answered: right at the first try, or not (a mistake or a hint). Then it explains and waits for
-	the parent's Next.
+	the parent's Next; in a round (`onright`), an answer right at the first try goes on by itself.
 
 	The piano is shown for every question that needs it (and for choice questions as an instrument
 	to try things on, unless the question has `noPiano`).
@@ -15,6 +15,7 @@
 	import { piano } from '../audio';
 	import { formatText } from './text';
 	import Illustration from './Illustration.svelte';
+	import InfoIcon from '../ui/InfoIcon.svelte';
 	import Piano, { type KeyMark } from '../piano/Piano.svelte';
 
 	let {
@@ -23,6 +24,8 @@
 		mistakes = 'retry',
 		answered: initiallyAnswered = false,
 		onanswered,
+		onright,
+		how,
 		onhint,
 		next,
 		aside,
@@ -37,6 +40,13 @@
 		answered?: boolean;
 		/** Called once, when the question is answered: right at the first try? */
 		onanswered: (firstTry: boolean) => void;
+		/**
+		 * Called a moment after an answer right at the first try (a round goes on by itself). With it,
+		 * such an answer shows only "Right!": no explanation, no `next`.
+		 */
+		onright?: () => void;
+		/** What the question asks, in full: shown by the ⓘ beside a short prompt */
+		how?: string;
 		/** Called when a hint is shown */
 		onhint?: () => void;
 		/** Shown once answered: the parent's way on */
@@ -65,9 +75,18 @@
 	let message = $state<string | null>(null);
 	/** A mistake was made or a hint shown: no longer right at the first try */
 	let failedOnce = $state(false);
+	/** Right at the first try, going on by itself (`onright`) */
+	let quick = $state(false);
+	let rightTimer: ReturnType<typeof setTimeout> | null = null;
+	/** The ⓘ text is shown */
+	let showHow = $state(false);
+
+	/** How long "Right!" shows before a round goes on (long enough to see the key turn green) */
+	const RIGHT_PAUSE = 700;
 
 	$effect(() => () => {
 		if (flashTimer) clearTimeout(flashTimer);
+		if (rightTimer) clearTimeout(rightTimer);
 	});
 
 	const range = $derived(pianoRange(question));
@@ -94,7 +113,16 @@
 		done = true;
 		failed = !right;
 		message = null;
-		onanswered(right && !failedOnce && !hinted);
+		const firstTry = right && !failedOnce && !hinted;
+		onanswered(firstTry);
+		if (firstTry && onright) {
+			quick = true;
+			const go = onright;
+			rightTimer = setTimeout(() => {
+				rightTimer = null;
+				go();
+			}, RIGHT_PAUSE);
+		}
 	}
 
 	function wrong(key: Midi | null, text: string) {
@@ -186,14 +214,22 @@
 <div class="question" class:has-piano={needsPiano} class:has-intro={!!intro}>
 	{#if intro}<div class="intro">{@render intro()}</div>{/if}
 	<div class="ask">
-		<p class="prompt" class:brief={question.prompt.length <= 24}>{@html formatText(question.prompt)}</p>
+		<p class="prompt" class:brief={question.prompt.length <= 24}>
+			{@html formatText(question.prompt)}
+			{#if how}<button class="info" class:open={showHow} aria-label="How to answer" aria-expanded={showHow} onclick={() => (showHow = !showHow)}><InfoIcon /></button>{/if}
+		</p>
+		{#if how && showHow}<p class="how">{@html formatText(how)}</p>{/if}
 		<Illustration display={question} />
 	</div>
 
 	<div class="side">
 		<div class="feedback" aria-live="polite">
 			{#if done}
-				<p class:right={!failed} class="result">{failed ? 'The answer:' : revisited ? 'Answered.' : failedOnce || hinted ? 'That’s it.' : 'Right!'} <span class="why">{@html formatText(question.explain)}</span></p>
+				{#if quick}
+					<p class="result right">Right!</p>
+				{:else}
+					<p class:right={!failed} class="result">{failed ? 'The answer:' : revisited ? 'Answered.' : failedOnce || hinted ? 'That’s it.' : 'Right!'} <span class="why">{@html formatText(question.explain)}</span></p>
+				{/if}
 			{:else if hinted}
 				<p class="hinted">{@html formatText(question.explain)}</p>
 			{:else if message}
@@ -225,7 +261,7 @@
 				{:else if answer.type === 'keys' && played.length}
 					<button onclick={() => (played = [])}>Start over</button>
 				{/if}
-			{:else}
+			{:else if !quick}
 				{@render next?.()}
 			{/if}
 		</div>
@@ -275,6 +311,35 @@
 	/* (a drill's prompt in symbols: "E ½ ↑", "C major: V7") */
 	.prompt.brief {
 		font-size: 1.6rem;
+	}
+	/* (the ⓘ: as tall as the prompt's line, its tap area larger) */
+	.info {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		vertical-align: middle;
+		min-width: var(--tap);
+		min-height: var(--tap);
+		margin-block: calc((1lh - var(--tap)) / 2);
+		padding: 0;
+		border: none;
+		background: none;
+		color: var(--muted);
+	}
+	.info :global(svg) {
+		width: 1.15rem;
+		height: 1.15rem;
+	}
+	.info.open {
+		color: var(--accent);
+	}
+	.how {
+		margin: 0;
+		padding: 0.6rem 0.8rem;
+		border: 1px solid var(--border);
+		border-radius: 0.6rem;
+		background: var(--surface);
+		font-size: 0.95rem;
 	}
 	.feedback {
 		min-height: 1.5rem;

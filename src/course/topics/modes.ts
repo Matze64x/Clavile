@@ -197,11 +197,26 @@ export const MODES_TOPIC: TopicDef = {
 		},
 	],
 	levels: [
-		{ points: 1, text: 'Name the white-key modes', after: 'modes' },
-		{ points: 2, text: 'Parent scales and colors', after: 'colours' },
-		{ points: 3, text: 'Play a mode on any note', after: 'any-note' },
-		{ points: 4, text: 'Modes by their color note', after: 'any-note' },
-		{ points: 5, text: 'Pentatonic, blues, whole-tone', after: 'symmetric' },
+		{
+			points: 1, text: 'Name the white-key modes', after: 'modes',
+			how: 'Hear a scale on the white keys, from the marked note: choose its mode (C Ionian, D Dorian, E Phrygian, F Lydian, G Mixolydian, A Aeolian, B Locrian).',
+		},
+		{
+			points: 2, text: 'Parent scales and colors', after: 'colours',
+			how: 'Choose the major scale whose notes a mode uses (its parent), or the mode from its color: how it differs from major or natural minor.',
+		},
+		{
+			points: 3, text: 'Play a mode on any note', after: 'any-note',
+			how: '**G Mixolydian ↑**: play the mode upward from its note to the octave (8 keys), in any octave.',
+		},
+		{
+			points: 4, text: 'Modes by their color note', after: 'any-note',
+			how: 'A scale is shown (Hear it plays it), or described by its color note: choose its mode.',
+		},
+		{
+			points: 5, text: 'Pentatonic, blues, whole-tone', after: 'symmetric',
+			how: 'Play the scale named upward, from its note to the octave, in any octave: pentatonic (5 notes), blues (minor pentatonic plus ♭5) or whole-tone (whole steps only).',
+		},
 	],
 	drill: (rank, random) => DRILLS[rank - 1]!(random),
 };

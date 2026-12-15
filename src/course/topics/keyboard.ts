@@ -170,11 +170,26 @@ export const KEYBOARD: TopicDef = {
 		},
 	],
 	levels: [
-		{ points: 1, text: 'White keys by name', after: 'white-names' },
-		{ points: 2, text: 'Sharps and flats too', after: 'accidentals' },
-		{ points: 3, text: 'Name the marked key', after: 'accidentals' },
-		{ points: 4, text: 'Exact octaves (E♭3, B♯3 …)', after: 'accidentals' },
-		{ points: 5, text: 'Half and whole steps', after: 'steps' },
+		{
+			points: 1, text: 'White keys by name', after: 'white-names',
+			how: 'Play the white key named, in any octave. C is just left of a group of two black keys; the letters run up to G, then start again at A.',
+		},
+		{
+			points: 2, text: 'Sharps and flats too', after: 'accidentals',
+			how: 'Play the key named, in any octave. A sharp (♯) is the key just right of its letter, a flat (♭) the key just left: a black key has two names (C♯ = D♭).',
+		},
+		{
+			points: 3, text: 'Name the marked key', after: 'accidentals',
+			how: 'A key is marked on the piano: choose its name. A black key has two names (C♯ = D♭): one of them is offered.',
+		},
+		{
+			points: 4, text: 'Exact octaves (E♭3, B♯3 …)', after: 'accidentals',
+			how: 'Play exactly the key named, in its octave: the number is the octave, and each octave starts at C (C4 is middle C; the Cs show their numbers). B♯3 is the same key as C4.',
+		},
+		{
+			points: 5, text: 'Half and whole steps', after: 'steps',
+			how: 'Start from the marked key: **½** means a half step (the very next key, black or white), **1** a whole step (two keys: skip one). **↑** up, **↓** down. Play where you land.',
+		},
 	],
 	drill: (rank, random) => DRILLS[rank - 1]!(random),
 };

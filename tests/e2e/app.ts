@@ -141,15 +141,20 @@ export function wrongKey(question: Question): number {
 	return a.key % 12 === 0 ? a.key + 2 : a.key - 1;
 }
 
-/** Answers the round's current question rightly and goes on (Next, or Finish on the last) */
+/**
+ * Answers the round's current question rightly and goes on: right at the first try, the round goes
+ * on by itself (waited for); after a mistake, with Next (Finish on the last)
+ */
 export async function answerCurrent(page: Page, via: Via = 'click') {
 	const before = await shownRound(page);
 	const question = before.questions[before.progress.length]!;
 	await expect(prompt(page)).toHaveText(question.prompt);
 	await answer(page, question, via);
-	// (saved before going on: Next then shows the next question)
 	await expect.poll(async () => (await shownRound(page)).progress.length).toBe(before.progress.length + 1);
-	await press(page.getByRole('button', { name: /^(Next|Finish)$/ }), via);
+	if ((await shownRound(page)).progress.endsWith('-')) await press(page.getByRole('button', { name: /^(Next|Finish)$/ }), via);
+	const next = before.progress.length + 2;
+	if (next <= before.questions.length) await expect(page.getByText(`${next} / ${before.questions.length}`, { exact: true })).toBeVisible();
+	else await expect(page.getByText(/right at the first try/)).toBeVisible();
 }
 
 /** Opens a topic's own settings with its gear button (on its menu card) */

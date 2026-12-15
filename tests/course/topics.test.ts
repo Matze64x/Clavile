@@ -44,6 +44,16 @@ describe('drills', () => {
 		});
 	}
 
+	it('every level explains its questions in full (the ⓘ beside a round’s prompt)', () => {
+		for (const info of TOPICS) {
+			expect(info.levelHows.length, info.kind).toBe(info.levels.length);
+			for (const how of info.levelHows) {
+				expect(how.length, `${info.kind}: ${how}`).toBeGreaterThan(40);
+				expect(how.split('**').length % 2, `${info.kind}: balanced ** in ${how}`).toBe(1);
+			}
+		}
+	});
+
 	it('rounds are deterministic by seed', () => {
 		for (const info of TOPICS) expect(info.generate(info.levels[0]!, 7).questions).toBe(info.generate(info.levels[0]!, 7).questions);
 	});

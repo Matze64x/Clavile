@@ -219,12 +219,30 @@ export const EAR: TopicDef = {
 		},
 	],
 	levels: [
-		{ points: 1, text: 'Higher or lower, find the note', after: 'high-low' },
-		{ points: 2, text: 'Steps, leaps, small intervals', after: 'steps-leaps' },
-		{ points: 3, text: 'All intervals', after: 'intervals' },
-		{ points: 4, text: 'Triad qualities', after: 'triads' },
-		{ points: 5, text: 'Seventh-chord qualities', after: 'sevenths' },
-		{ points: 6, text: 'Scales and modes', after: 'scales' },
+		{
+			points: 1, text: 'Higher or lower, find the note', after: 'high-low',
+			how: 'Listen (Hear it plays it again): is the 2nd note higher or lower? Or find the note: C is played first, then the note; tap keys until one matches.',
+		},
+		{
+			points: 2, text: 'Steps, leaps, small intervals', after: 'steps-leaps',
+			how: 'Listen to two notes: choose whether they are a half step, a whole step or a leap, or name the small interval.',
+		},
+		{
+			points: 3, text: 'All intervals', after: 'intervals',
+			how: 'Listen to two notes, one after the other: choose the interval between them.',
+		},
+		{
+			points: 4, text: 'Triad qualities', after: 'triads',
+			how: 'Listen to a triad: choose its quality. Major sounds bright, minor dark, diminished tense, augmented unsettled.',
+		},
+		{
+			points: 5, text: 'Seventh-chord qualities', after: 'sevenths',
+			how: 'Listen to a seventh chord: choose its quality (major 7th, dominant 7th, minor 7th, half-diminished or diminished 7th).',
+		},
+		{
+			points: 6, text: 'Scales and modes', after: 'scales',
+			how: 'Listen to a scale: choose which one it is.',
+		},
 	],
 	drill: (rank, random) => DRILLS[rank - 1]!(random),
 };

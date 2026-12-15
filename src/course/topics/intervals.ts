@@ -164,11 +164,26 @@ export const INTERVALS: TopicDef = {
 		},
 	],
 	levels: [
-		{ points: 1, text: '2nds, 3rds and perfect intervals above', after: 'minor' },
-		{ points: 2, text: 'Every interval within an octave', after: 'minor' },
-		{ points: 3, text: 'Name intervals on the staff', after: 'augmented-diminished' },
-		{ points: 4, text: 'Augmented, diminished, below', after: 'inversions' },
-		{ points: 5, text: 'Inversions and compound intervals', after: 'compound' },
+		{
+			points: 1, text: '2nds, 3rds and perfect intervals above', after: 'minor',
+			how: '**G4 minor 2nd ↑**: start from the marked key and play the note that interval above it (↑ up, ↓ down). Count the letters for the number (G to A is a 2nd), the half steps for the quality.',
+		},
+		{
+			points: 2, text: 'Every interval within an octave', after: 'minor',
+			how: '**E♭4 major 7th ↑**: from the marked key, play the note that interval above. The number counts letters, the quality comes from the half steps.',
+		},
+		{
+			points: 3, text: 'Name intervals on the staff', after: 'augmented-diminished',
+			how: 'Two notes are shown on the staff (Hear it plays them): choose the interval, the lower note up to the higher.',
+		},
+		{
+			points: 4, text: 'Augmented, diminished, below', after: 'inversions',
+			how: 'Name the interval shown, or play one from the marked key: **↑** above it, **↓** below it. Augmented is a half step wider than major or perfect, diminished a half step narrower than minor or perfect.',
+		},
+		{
+			points: 5, text: 'Inversions and compound intervals', after: 'compound',
+			how: 'Choose an interval’s inversion (the numbers add up to 9, the quality flips), or play a compound interval (wider than an octave: a 10th is an octave plus a 3rd) from the marked key.',
+		},
 	],
 	drill: (rank, random) => DRILLS[rank - 1]!(random),
 };

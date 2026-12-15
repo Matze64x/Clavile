@@ -1,6 +1,6 @@
 /** The course: lessons from the menu, the learning plan, practice rounds and topic settings. */
 import { expect, test, type Page } from '@playwright/test';
-import { answerCurrent, backToMenu, card, continueButton, done, openCard, openTopicSettings, pianoKey, prompt, shownRound, startRound, waitForApp, wrongKey } from './app';
+import { answer, answerCurrent, backToMenu, card, continueButton, done, openCard, openTopicSettings, pianoKey, prompt, shownRound, startRound, waitForApp, wrongKey } from './app';
 
 test('the course starts with the first lesson; a finished lesson is ticked on the plan', async ({ page }) => {
 	await page.goto('/');
@@ -86,6 +86,32 @@ test('a round that doesn’t pass its level says how many would', async ({ page 
 	await expect(page.locator('strong', { hasText: 'White-key names' })).toBeVisible();
 	await page.getByRole('button', { name: 'Back to The keyboard' }).click();
 	await expect(page.getByRole('region', { name: 'Course' })).toContainText(/0 \/ \d+ steps/);
+});
+
+test('right at the first try, a round goes on by itself; after a mistake it explains and waits; the ⓘ explains the level', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	await startRound(page, 'The keyboard', 1);
+	// the ⓘ beside the short prompt explains it in full
+	const info = page.getByRole('button', { name: 'How to answer', exact: true });
+	await info.click();
+	await expect(info).toHaveAttribute('aria-expanded', 'true');
+	await expect(page.getByText(/^Play the white key named, in any octave\./)).toBeVisible();
+	// right: "Right!", no explanation or Next, then the next question
+	let { questions, progress } = await shownRound(page);
+	await answer(page, questions[progress.length]!);
+	await expect(page.getByText('Right!', { exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Next', exact: true })).toHaveCount(0);
+	await expect(page.getByText('2 / 10', { exact: true })).toBeVisible();
+	// a mistake first: the explanation stays until Next
+	({ questions, progress } = await shownRound(page));
+	await pianoKey(page, wrongKey(questions[progress.length]!)).click();
+	await answer(page, questions[progress.length]!);
+	await expect(page.getByText(questions[progress.length]!.explain)).toBeVisible();
+	await page.waitForTimeout(1500);
+	await expect(page.getByText('2 / 10', { exact: true })).toBeVisible();
+	await page.getByRole('button', { name: 'Next', exact: true }).click();
+	await expect(page.getByText('3 / 10', { exact: true })).toBeVisible();
 });
 
 test('a practice round answered to the end shows its points and first-try count', async ({ page }) => {

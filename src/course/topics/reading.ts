@@ -168,11 +168,26 @@ export const READING: TopicDef = {
 		},
 	],
 	levels: [
-		{ points: 1, text: 'Treble clef', after: 'treble' },
-		{ points: 2, text: 'Bass clef', after: 'bass' },
-		{ points: 3, text: 'Both clefs', after: 'grand' },
-		{ points: 4, text: 'Ledger lines', after: 'ledger' },
-		{ points: 5, text: 'With sharps and flats', after: 'accidentals-staff' },
+		{
+			points: 1, text: 'Treble clef', after: 'treble',
+			how: 'A note is shown on the treble staff: play that exact key. Lines E G B D F, spaces F A C E, from the bottom.',
+		},
+		{
+			points: 2, text: 'Bass clef', after: 'bass',
+			how: 'A note is shown on the bass staff: play that exact key. Lines G B D F A, spaces A C E G, from the bottom.',
+		},
+		{
+			points: 3, text: 'Both clefs', after: 'grand',
+			how: 'A note is shown on the treble or the bass staff (look at the clef): play that exact key.',
+		},
+		{
+			points: 4, text: 'Ledger lines', after: 'ledger',
+			how: 'A note is shown, some on ledger lines above or below the staff: count the lines and spaces on from the staff, then play that exact key.',
+		},
+		{
+			points: 5, text: 'With sharps and flats', after: 'accidentals-staff',
+			how: 'A note is shown, some with a sharp or a flat in front: play that exact key (♯ the next key up, ♭ the next key down).',
+		},
 	],
 	drill: (rank, random) => DRILLS[rank - 1]!(random),
 };

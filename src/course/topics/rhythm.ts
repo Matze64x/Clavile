@@ -181,11 +181,26 @@ export const RHYTHM: TopicDef = {
 		},
 	],
 	levels: [
-		{ points: 1, text: 'Note values in beats', after: 'values' },
-		{ points: 2, text: 'Dots and rests', after: 'dots-rests' },
-		{ points: 3, text: 'Complete the measure', after: 'time-signatures' },
-		{ points: 4, text: 'Simple and compound meters', after: 'compound' },
-		{ points: 5, text: 'Mixed, with triplets and pickups', after: 'triplets' },
+		{
+			points: 1, text: 'Note values in beats', after: 'values',
+			how: 'A note is shown: choose how many beats it lasts in the meter given, where a quarter note is one beat.',
+		},
+		{
+			points: 2, text: 'Dots and rests', after: 'dots-rests',
+			how: 'A note or a rest is shown, some dotted (a dot adds half the value): choose how many beats it lasts.',
+		},
+		{
+			points: 3, text: 'Complete the measure', after: 'time-signatures',
+			how: 'A measure is shown with one note missing: choose the note that fills it up to the time signature.',
+		},
+		{
+			points: 4, text: 'Simple and compound meters', after: 'compound',
+			how: 'A time signature is shown: choose its kind. **Simple** beats split in two, **compound** beats in three (6/8, 9/8, 12/8); duple, triple and quadruple count the beats.',
+		},
+		{
+			points: 5, text: 'Mixed, with triplets and pickups', after: 'triplets',
+			how: 'Mixed questions: note values, missing notes, meters, triplets (three in the time of two), syncopation and pickups (a pickup measure takes its beats from the last one).',
+		},
 	],
 	drill: (rank, random) => DRILLS[rank - 1]!(random),
 };

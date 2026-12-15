@@ -428,16 +428,43 @@ export const HARMONY: TopicDef = {
 		},
 	],
 	levels: [
-		{ points: 1, text: 'Triads by numeral in major keys', after: 'major-chords' },
-		{ points: 2, text: 'Every triad, major and minor keys', after: 'minor-chords' },
-		{ points: 3, text: 'Name a chord’s numeral', after: 'minor-chords' },
-		{ points: 4, text: 'Seventh chords and cadences', after: 'cadences' },
-		{ points: 5, text: 'Secondary dominants, borrowed chords', after: 'borrowed-modulation' },
+		{
+			points: 1, text: 'Triads by numeral in major keys', after: 'major-chords',
+			how: '**D major: V**: play the chord the Roman numeral names in that key: built on that degree of the scale, with the key’s notes. Then Check.',
+		},
+		{
+			points: 2, text: 'Every triad, major and minor keys', after: 'minor-chords',
+			how: 'Play the chord the numeral names in the key: upper case is major, lower case minor, **°** diminished. Minor keys raise the 7th for V and vii°.',
+		},
+		{
+			points: 3, text: 'Name a chord’s numeral', after: 'minor-chords',
+			how: 'A chord is shown in a key (Hear it plays it): choose its Roman numeral (the degree of its root).',
+		},
+		{
+			points: 4, text: 'Seventh chords and cadences', after: 'cadences',
+			how: 'Play the seventh chord the numeral names in the key, or hear a cadence (the last two chords) and choose its kind: authentic V–I, plagal IV–I, half (ends on V), deceptive V–vi.',
+		},
+		{
+			points: 5, text: 'Secondary dominants, borrowed chords', after: 'borrowed-modulation',
+			how: '**V7/vi**: the dominant (7th) of the chord after the slash: a 5th above its root. **(from F minor)**: a chord borrowed from the parallel minor. Play it, then Check.',
+		},
 		// (added later, so after the others on the wheel: a level's points identify its stored rounds)
-		{ points: 6, text: 'Tonic, predominant, dominant', after: 'function' },
-		{ points: 7, text: 'Inversion figures', after: 'figures' },
-		{ points: 8, text: 'Non-chord tones', after: 'non-chord-tones' },
-		{ points: 9, text: 'Neapolitan and Italian sixth', after: 'chromatic-chords' },
+		{
+			points: 6, text: 'Tonic, predominant, dominant', after: 'function',
+			how: 'Choose a chord’s function in the key: **tonic** (home: I, i), **predominant** (ii, IV, vi) or **dominant** (V, vii°); or pick the chord with the function asked.',
+		},
+		{
+			points: 7, text: 'Inversion figures', after: 'figures',
+			how: 'Play the chord in the inversion its figure names (**6** 3rd in the bass, **6/4** 5th; for sevenths **6/5**, **4/3**, **4/2**), or choose the figure.',
+		},
+		{
+			points: 8, text: 'Non-chord tones', after: 'non-chord-tones',
+			how: 'A short passage is shown (Hear it plays it): choose what the note asked about is: a passing note, a neighbor note, a suspension or an appoggiatura.',
+		},
+		{
+			points: 9, text: 'Neapolitan and Italian sixth', after: 'chromatic-chords',
+			how: 'Play the chromatic chord in the key: **♭II6** (Neapolitan): a major chord on the lowered 2nd degree, its 3rd in the bass; **It+6** (Italian sixth): ♭6 in the bass, the tonic and ♯4.',
+		},
 	],
 	drill: (rank, random) => DRILLS[rank - 1]!(random),
 };

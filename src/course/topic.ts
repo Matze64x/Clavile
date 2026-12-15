@@ -29,6 +29,8 @@ export interface DrillLevel {
 	readonly text: string;
 	/** The topic's lesson that teaches the last of what it asks: the course practices it after that one */
 	readonly after: string;
+	/** What its questions ask and how to answer them, in full (the drill's prompts are short symbols); `**bold**` is shown bold */
+	readonly how: string;
 }
 
 /** The labels a topic's piano shows by default */

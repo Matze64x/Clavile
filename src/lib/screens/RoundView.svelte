@@ -1,7 +1,8 @@
 <!--
 	A practice round: its questions one after another. Each answer is saved at once (a sign per
 	question in the progress), so leaving and coming back continues where it stopped; the
-	explanation stays until Next. A finished round shows its points and how many were right at the
+	explanation stays until Next, after a mistake or a hint (right at the first try, the next question
+	follows by itself). Each prompt's ⓘ explains its level's questions in full. A finished round shows its points and how many were right at the
 	first try.
 -->
 <script lang="ts">
@@ -104,6 +105,14 @@
 		save({ hints });
 	}
 
+	/** How the shown question's level is answered, in full (its ⓘ): the round's level, in a review the question's own */
+	const how = $derived.by(() => {
+		const source = review ? questions[shown]?.source : { kind: initial.kind, level: initial.level };
+		if (!source || !isTeachingTopic(source.kind)) return undefined;
+		const topic = topicInfo(source.kind);
+		return topic.levelHows[topic.levels.indexOf(source.level)] || undefined;
+	});
+
 	/** In a review: the topic the shown question comes from */
 	const sourceName = $derived(review && settingsKind !== 'review' ? topicInfo(settingsKind).name : null);
 
@@ -162,7 +171,7 @@
 		</div>
 	{:else}
 		{#key shown}
-			<Question question={questions[shown]!} {labels} {mistakes} onanswered={answered} onhint={hint}>
+			<Question question={questions[shown]!} {labels} {mistakes} {how} onanswered={answered} onright={nextQuestion} onhint={hint}>
 				{#snippet next()}
 					<button class="primary" onclick={nextQuestion}>{shown + 1 < questions.length ? 'Next' : 'Finish'}</button>
 				{/snippet}
