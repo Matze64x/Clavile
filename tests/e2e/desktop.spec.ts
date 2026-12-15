@@ -15,6 +15,8 @@ import { fileURLToPath } from 'node:url';
 const FIXTURE = readFileSync(fileURLToPath(new URL('../fixtures/example.json', import.meta.url)), 'utf8');
 const FILE = '/home/user/Sync/clavile.json';
 const BACKUP = '/home/user/Backups/clavile-backup.json';
+/** The backup path as Settings shows it: a profile with a data set backs up to "<path> (<its id's first 12 hex>).json" (Keel 51ff5f3) */
+const SHOWN_BACKUP = /\/home\/user\/Backups\/clavile-backup( \([0-9a-f]{12}\))?\.json/;
 
 interface Fake {
 	disk: Record<string, string>;
@@ -165,6 +167,15 @@ const answersIn = async (page: Page, path: string) => {
 	return round.progress.length;
 };
 
+/** The backup file written last (the shown profile's: its path has the profile's id), or null */
+const backupFile = async (page: Page) => [...(await fakeState(page)).writes].reverse().find((p) => SHOWN_BACKUP.test(p)) ?? null;
+
+/** `answersIn` the shown profile's backup file */
+const answersInBackup = async (page: Page) => {
+	const path = await backupFile(page);
+	return path === null ? null : answersIn(page, path);
+};
+
 async function importFile(page: Page) {
 	await fileAction(page, 'Import');
 	const dialog = page.getByRole('dialog', { name: 'Import “clavile.json”' });
@@ -177,7 +188,7 @@ async function importFile(page: Page) {
 async function chooseBackup(page: Page) {
 	await onFake(page, 'fake.dialogPath = arg', BACKUP);
 	await (await openSettings(page, 'Data')).getByRole('button', { name: 'Choose…' }).click();
-	await expect(page.getByRole('dialog', { name: 'Settings' })).toContainText(BACKUP);
+	await expect(page.getByRole('dialog', { name: 'Settings' })).toContainText(SHOWN_BACKUP);
 	await closeSettings(page);
 }
 
@@ -227,18 +238,18 @@ test('the backup file: written when chosen, after changes, and when the window c
 	await importFile(page);
 	await chooseBackup(page);
 	// written right away
-	expect(await answersIn(page, BACKUP)).toBe(2);
+	expect(await answersInBackup(page)).toBe(2);
 
 	// a few seconds after a change
 	await move(page);
-	expect(await answersIn(page, BACKUP)).toBe(2);
-	await expect.poll(() => answersIn(page, BACKUP), { timeout: 8000 }).toBe(3);
+	expect(await answersInBackup(page)).toBe(2);
+	await expect.poll(() => answersInBackup(page), { timeout: 8000 }).toBe(3);
 
 	// closing writes a pending backup at once, then closes the window
 	await move(page);
 	await page.evaluate(() => (window as unknown as { fake: Fake }).fake.fire('tauri://close-requested'));
 	await expect.poll(async () => (await fakeState(page)).destroyed).toBe(true);
-	expect(await answersIn(page, BACKUP)).toBe(4);
+	expect(await answersInBackup(page)).toBe(4);
 	// the original file was only read
 	expect((await fakeState(page)).writes.filter((p) => p === FILE)).toEqual([]);
 });
@@ -263,7 +274,7 @@ test('a failing backup shows, and the next change tries again', async ({ page })
 	await onFake(page, 'fake.failWrites = false');
 	await move(page);
 	await expect(page.getByRole('alert')).toBeHidden({ timeout: 8000 });
-	expect(await answersIn(page, BACKUP)).toBe(5);
+	expect(await answersInBackup(page)).toBe(5);
 });
 
 test('changes made before restarting are backed up after the restart', async ({ page }) => {
@@ -273,7 +284,7 @@ test('changes made before restarting are backed up after the restart', async ({ 
 	await move(page);
 	await onFake(page, 'fake.failWrites = false');
 	await page.reload();
-	await expect.poll(() => answersIn(page, BACKUP), { timeout: 8000 }).toBe(3);
+	await expect.poll(() => answersInBackup(page), { timeout: 8000 }).toBe(3);
 });
 
 test('the backup can be turned off', async ({ page }) => {
@@ -306,7 +317,7 @@ test('a backup is no export: importing the exported file later keeps the changes
 
 	await move(page);
 	await move(page);
-	await expect.poll(() => answersIn(page, BACKUP), { timeout: 8000 }).toBe(5);
+	await expect.poll(() => answersInBackup(page), { timeout: 8000 }).toBe(5);
 	// the phone's file comes back unchanged: the answers given since stay
 	await fileAction(page, 'Import');
 	const dialog = page.getByRole('dialog', { name: 'Import “phone.json”' });
@@ -335,7 +346,7 @@ test('closing while a change is still being saved backs it up', async ({ page })
 		(window as unknown as { fake: Fake }).fake.fire('tauri://close-requested');
 	}, `${pianoKeyName(last)}${octaveOf(last)}`);
 	await expect.poll(async () => (await fakeState(page)).destroyed).toBe(true);
-	expect(await answersIn(page, BACKUP)).toBe(3);
+	expect(await answersInBackup(page)).toBe(3);
 });
 
 test('a name typed without .json still asks before replacing that file', async ({ page }) => {
@@ -355,7 +366,8 @@ test('deleting the profile leaves the backup file as it was', async ({ page }) =
 	test.slow();
 	await importFile(page);
 	await chooseBackup(page);
-	expect(await answersIn(page, BACKUP)).toBe(2);
+	expect(await answersInBackup(page)).toBe(2);
+	const deleted = (await backupFile(page))!;
 	await (await openSettings(page, 'Data')).getByRole('button', { name: 'Delete…' }).click();
 	const confirm = page.getByRole('dialog', { name: /^Delete (this profile|“.+”)\?$/ });
 	await expect(confirm).toContainText('Its backup file stays');
@@ -368,12 +380,16 @@ test('deleting the profile leaves the backup file as it was', async ({ page }) =
 	await waitForApp(page, { profile: false });
 	await expect(noProfile(page)).toBeVisible();
 	await page.waitForTimeout(3500);
-	expect(await answersIn(page, BACKUP)).toBe(2);
-	// a new profile's next change is backed up as usual: a new round, the only one there
+	expect(await answersIn(page, deleted)).toBe(2);
+	// a new profile's next change is backed up as usual, to its own file: a new round, the only one there
 	await waitForApp(page);
 	await startRound(page, 'The keyboard');
-	const rounds = async () => (JSON.parse((await fakeState(page)).disk[BACKUP]!) as { rounds: unknown[] }).rounds.length;
+	const rounds = async () => {
+		const path = await backupFile(page);
+		return path === null || path === deleted ? null : (JSON.parse((await fakeState(page)).disk[path]!) as { rounds: unknown[] }).rounds.length;
+	};
 	await expect.poll(rounds, { timeout: 8000 }).toBe(1);
+	expect(await answersIn(page, deleted)).toBe(2);
 });
 
 test('songs as MIDI files: exported where the user chooses (.mid added), imported from a chosen file', async ({ page }) => {
@@ -425,7 +441,7 @@ test('the first start with Keel’s settings writes keel-settings.json from the 
 	const { settings, choice } = await shownUpdates(page);
 	await expect(choice.getByLabel('Manual', { exact: true })).toBeChecked();
 	await showSection(settings, 'Data');
-	await expect(settings).toContainText(BACKUP);
+	await expect(settings).toContainText(SHOWN_BACKUP);
 	// (and the next start reads it back, changing nothing)
 	await closeSettings(page);
 	await onFake(page, 'fake.keelWrites = []');
@@ -441,7 +457,7 @@ test('keel-settings.json changed while the app was closed wins over the stored s
 	await expect(choice.getByLabel('Manual', { exact: true })).toBeChecked();
 	await showSection(settings, 'Data');
 	await expect(settings.getByRole('button', { name: 'Choose…' })).toBeVisible();
-	await expect(settings).not.toContainText(BACKUP);
+	await expect(settings).not.toContainText(SHOWN_BACKUP);
 	// the stored settings follow (the mirror a start reads first)
 	expect(await ownSettings(page)).toMatchObject({ updates: 'ask', backupPath: null });
 	// a change here goes to the file, keeping what Keel wrote there
@@ -456,6 +472,6 @@ test('without Keel’s settings commands (an older Rust side) the stored setting
 	const { settings, choice } = await shownUpdates(page);
 	await expect(choice.getByLabel('Manual', { exact: true })).toBeChecked();
 	await showSection(settings, 'Data');
-	await expect(settings).toContainText(BACKUP);
+	await expect(settings).toContainText(SHOWN_BACKUP);
 	expect((await fakeState(page)).keelWrites).toEqual([]);
 });

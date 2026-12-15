@@ -93,6 +93,23 @@ test('import, persist, export and undo', async ({ page }) => {
 	await expect(settings).not.toContainText('example.json');
 });
 
+test('a profile’s backup file whose profile is gone goes into a new profile, and says so', async ({ page }, testInfo) => {
+	await page.goto('/');
+	await expectEmpty(page);
+	// (a backup is named by its data set's id: "<backup path> (<first 12 hex>).json")
+	const path = testInfo.outputPath('clavile-backup (0123456789ab).json');
+	writeFileSync(path, fixtureText());
+	await importFile(page, path);
+	const dialog = page.getByRole('dialog', { name: 'Import “clavile-backup (0123456789ab).json”' });
+	await expect(dialog).toContainText('Into a new profile “Imported”');
+	await dialog.getByRole('button', { name: 'Import' }).click();
+	await expectImported(page);
+	const settings = await openSettings(page, 'Data');
+	await expect(settings).toContainText('Imported');
+	await expect(settings).toContainText('Mine');
+	await closeSettings(page);
+});
+
 test('a move made after importing is in the export, and another device gets it from that file', async ({ page, browser }, testInfo) => {
 	test.skip(testInfo.project.use.hasTouch === true, 'touch screens share the file instead (below)');
 	await page.goto('/');
