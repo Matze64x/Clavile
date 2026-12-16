@@ -1,4 +1,4 @@
-<!-- A topic's own settings, as the catalog declares them (`TopicInfo.settings`); changes apply at once. -->
+<!-- A topic's own settings, as the catalog declares them (`TopicInfo.settings`); changes apply at once, so only the × closes it (no Done: user 2026-12-16, as Settings). -->
 <script lang="ts">
 	import { setSetting, settingsOf } from '../core';
 	import { topicInfo, type TopicKind } from '../course/catalog';
@@ -30,7 +30,6 @@
 		{/each}
 		<p class="note">For {info.name} on all synced devices.</p>
 		{#if failure}<p class="error" role="alert">{failure}</p>{/if}
-		<div class="buttons"><button class="primary" onclick={onclose}>Done</button></div>
 	</div>
 </Modal>
 
@@ -55,9 +54,5 @@
 	.error {
 		margin: 0;
 		color: var(--negative);
-	}
-	.buttons {
-		display: flex;
-		justify-content: flex-end;
 	}
 </style>

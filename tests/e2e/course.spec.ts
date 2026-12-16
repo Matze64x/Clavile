@@ -1,6 +1,6 @@
 /** The course: lessons from the menu, the learning plan, practice rounds and topic settings. */
 import { expect, test, type Page } from '@playwright/test';
-import { answer, answerCurrent, backToMenu, card, continueButton, done, openCard, openTopicSettings, pianoKey, prompt, shownRound, startRound, waitForApp, wrongKey } from './app';
+import { answer, answerCurrent, backToMenu, card, continueButton, closeDialog, openCard, openTopicSettings, pianoKey, prompt, shownRound, startRound, waitForApp, wrongKey } from './app';
 
 test('the course starts with the first lesson; a finished lesson is ticked on the plan', async ({ page }) => {
 	await page.goto('/');
@@ -156,7 +156,9 @@ test('a topic’s settings change the key names on the piano', async ({ page }) 
 	await backToMenu(page);
 	const dialog = await openTopicSettings(page, 'The keyboard');
 	await dialog.getByRole('radiogroup', { name: 'Key names on the piano' }).getByText('All', { exact: true }).click();
-	await done(dialog);
+	// (changes apply at once: only the × closes it, no Done)
+	await expect(dialog.getByRole('button', { name: 'Done' })).toHaveCount(0);
+	await closeDialog(dialog);
 	await continueButton(page, 'The keyboard').click();
 	await expect(pianoKey(page, 60)).toHaveText('C4');
 	await expect(pianoKey(page, 62)).toHaveText('D');

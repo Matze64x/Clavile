@@ -5,7 +5,7 @@
  */
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { makeProfile } from 'keel/test/playwright';
-import { answerCurrent, backToMenu, closeSettings, continueButton, done, fileAction, noProfile, openCard, openSettings, openTopicSettings, startRound, store, stored, waitForApp } from './app';
+import { answerCurrent, backToMenu, closeSettings, continueButton, closeDialog, fileAction, noProfile, openCard, openSettings, openTopicSettings, startRound, store, stored, waitForApp } from './app';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
@@ -179,15 +179,15 @@ test('two devices sync new rounds, answers, topic settings and replaced rounds b
 	// a topic's settings are shared: changed on the phone, the PC has them too
 	const phoneSettings = await openTopicSettings(phone.page, 'Scales');
 	await phoneSettings.getByRole('radiogroup', { name: 'After a wrong answer' }).getByText('Show the answer', { exact: true }).click();
-	await done(phoneSettings);
+	await closeDialog(phoneSettings);
 	const pcSettings = await openTopicSettings(pc.page, 'Scales');
 	await expect(pcSettings.getByRole('radiogroup', { name: 'After a wrong answer' }).getByLabel('Show the answer', { exact: true })).toBeChecked();
 	await expect(pcSettings.getByRole('radiogroup', { name: 'Key names on the piano' }).getByLabel('C only', { exact: true })).toBeChecked();
-	await done(pcSettings);
+	await closeDialog(pcSettings);
 	// (the other topic's stay as they were)
 	const keyboardSettings = await openTopicSettings(pc.page, 'The keyboard');
 	await expect(keyboardSettings.getByRole('radiogroup', { name: 'Key names on the piano' }).getByLabel('All', { exact: true })).toBeChecked();
-	await done(keyboardSettings);
+	await closeDialog(keyboardSettings);
 
 	// a new round on the PC replaces its unfinished one of that topic, on the phone too
 	await startRound(pc.page, 'Scales', 1);

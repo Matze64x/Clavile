@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { answerCurrent, backToMenu, card, closeSettings, continueButton, done, fileAction, noProfile, openCard, openSettings, openTopicSettings, prompt, shownRound, store, stored, type TopicName, undoImportButton, waitForApp } from './app';
+import { answerCurrent, backToMenu, card, closeSettings, continueButton, closeDialog, fileAction, noProfile, openCard, openSettings, openTopicSettings, prompt, shownRound, store, stored, type TopicName, undoImportButton, waitForApp } from './app';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
@@ -32,7 +32,7 @@ async function expectImported(page: Page, lessons = 1) {
 async function expectMistakes(page: Page, topic: TopicName, label: 'Try again' | 'Show the answer') {
 	const dialog = await openTopicSettings(page, topic);
 	await expect(dialog.getByRole('radiogroup', { name: 'After a wrong answer' }).getByLabel(label, { exact: true })).toBeChecked();
-	await done(dialog);
+	await closeDialog(dialog);
 }
 
 /** The menu without any rounds */
