@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { answerCurrent, backToMenu, card, closeSettings, continueButton, closeDialog, fileAction, noProfile, openCard, openSettings, openTopicSettings, prompt, shownRound, store, stored, type TopicName, undoImportButton, waitForApp } from './app';
+import { answerCurrent, backToMenu, card, chooseFile, closeSettings, continueButton, closeDialog, fileAction, noProfile, openCard, openSettings, openTopicSettings, prompt, shownRound, store, stored, type TopicName, undoImportButton, waitForApp } from './app';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
@@ -49,9 +49,7 @@ async function expectEmpty(page: Page) {
 async function importFile(page: Page, path: string) {
 	// shortcuts and buttons work only once the data is loaded
 	await waitForApp(page);
-	const chooser = page.waitForEvent('filechooser');
-	await fileAction(page, 'Import');
-	await (await chooser).setFiles(path);
+	await chooseFile(page, () => fileAction(page, 'Import'), path);
 }
 
 test('import, persist, export and undo', async ({ page }) => {
@@ -136,9 +134,7 @@ async function expectShownProfile(page: Page, name: string) {
 test('a file without a profile (an older export) on a new install goes into a new profile “Imported”', async ({ page }) => {
 	await page.goto('/');
 	await waitForApp(page, { profile: false });
-	const chooser = page.waitForEvent('filechooser');
-	await noProfile(page).getByRole('button', { name: 'import a backup' }).click();
-	await (await chooser).setFiles(FIXTURE);
+	await chooseFile(page, () => noProfile(page).getByRole('button', { name: 'import a backup' }).click(), FIXTURE);
 	const dialog = page.getByRole('dialog', { name: 'Import “example.json”' });
 	await expect(dialog).toContainText('Into a new profile “Imported”');
 	await dialog.getByRole('button', { name: 'Import' }).click();
@@ -175,9 +171,7 @@ test('an export brings its profile back by name after it was deleted; with the p
 	await data.getByRole('button', { name: 'Delete…' }).click();
 	await page.getByRole('dialog', { name: /^Delete (this profile|“.+”)\?$/ }).getByRole('button', { name: 'Delete', exact: true }).click();
 	await closeSettings(page);
-	const chooser = page.waitForEvent('filechooser');
-	await noProfile(page).getByRole('button', { name: 'import a backup' }).click();
-	await (await chooser).setFiles(exported);
+	await chooseFile(page, () => noProfile(page).getByRole('button', { name: 'import a backup' }).click(), exported);
 	dialog = page.getByRole('dialog', { name: 'Import “mine.json”' });
 	await expect(dialog).toContainText('Into a new profile “Mine”');
 	await dialog.getByRole('button', { name: 'Import' }).click();

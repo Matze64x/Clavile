@@ -1,8 +1,31 @@
 /** Helpers shared by the end-to-end tests. */
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { makeProfile } from 'keel/test/playwright';
 import { octaveOf, pianoKeyName } from '../../src/music/notes';
 import type { Question } from '../../src/course/quiz';
+
+/**
+ * Picks `path` in the file chooser that `open` brings up (the app's hidden data file input, not the
+ * MIDI one). Automated Firefox now and then never finishes a file picker and then ignores the page's
+ * next `input.click()` (seen with a third import in one page; CashGuard's workaround, via Keel
+ * 2026-12-16): there, once the app did click the input, the file is set on it directly. Anywhere
+ * else a missing chooser fails.
+ */
+export async function chooseFile(page: Page, open: () => Promise<void>, path: string) {
+	const input = page.locator('input[type=file][accept*=".json"]');
+	await input.evaluate((el) => {
+		el.dataset['clicked'] = '';
+		el.addEventListener('click', () => (el.dataset['clicked'] = 'yes'), { once: true });
+	});
+	const firefox = test.info().project.name === 'firefox';
+	const chooser = page.waitForEvent('filechooser', firefox ? { timeout: 10_000 } : {}).catch(() => null);
+	await open();
+	const opened = await chooser;
+	if (opened) return opened.setFiles(path);
+	expect(firefox, 'no file chooser opened').toBe(true);
+	await expect(input, 'the app opened no file chooser').toHaveAttribute('data-clicked', 'yes');
+	await input.setInputFiles(path);
+}
 
 /**
  * Waits until the data is loaded: only then do the file actions work. The pages (menu, round,
