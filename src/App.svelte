@@ -233,7 +233,7 @@
 			{ keys: ['Escape'], description: 'Back', group: general, when: () => !inEditor() && goBackable(), run: () => void goBack() },
 			{ keys: ['Mod+z'], description: 'Undo', group: general, when: () => !inEditor() && !busy, run: undo },
 			{ keys: ['Mod+Shift+z', 'Mod+y'], description: 'Redo', group: general, when: () => !inEditor() && !busy, run: redo },
-			{ keys: ['Mod+o'], description: 'Import a file', group: general, when: () => !busy && !noProfile, run: importFile },
+			{ keys: ['Mod+o'], description: 'Import a file', group: general, when: () => !busy, run: importFile },
 			{ keys: ['Mod+s'], description: 'Export to a file', group: general, when: () => !busy && !noProfile, run: exportFile },
 			{ keys: ['n'], description: 'New song', group: 'Songs', when: () => route.page === 'songs' && !busy && !noProfile, run: () => newSong(false) },
 		];
@@ -349,12 +349,12 @@
 		});
 	}
 
-	function applyImport() {
+	function applyImport(name: 'here' | 'file') {
 		const chosen = candidate;
 		closeDialog();
 		if (chosen?.ok) {
 			void run(async () => {
-				await workspace.applyImport(chosen);
+				await workspace.applyImport(chosen, { name });
 				// (the banner says so and offers Undo import: UndoImportNotice)
 				return null;
 			});
@@ -402,7 +402,7 @@
 		<p class="notice error" role="alert">Your data can't be loaded: {loadError}{workspace.unreadable ? ' To start over, clear it in Settings.' : ''}</p>
 	{:else if workspace.ready}
 		{#if noProfile}
-			<NoProfile {workspace} />
+			<NoProfile {workspace} onimport={importFile} />
 		{:else if route.page === 'round' && shownRound}
 			{#key shownRound.id}
 				{@const after = nextCourseStep(workspace.data)}

@@ -2,10 +2,13 @@
 	import type { ChangeCounts, ConflictReason, MergeResult } from '../core';
 	import { topicInfo } from '../course/catalog';
 	import { formatDay, levelText, plural } from './display';
-	import { Modal } from 'keel/ui';
+	import { Modal, Segmented } from 'keel/ui';
 	import type { ImportCandidate } from './workspace.svelte';
 
-	let { candidate, onapply, onclose }: { candidate: ImportCandidate; onapply: () => void; onclose: () => void } = $props();
+	let { candidate, onapply, onclose }: { candidate: ImportCandidate; onapply: (name: 'here' | 'file') => void; onclose: () => void } = $props();
+
+	/** The profile's name after the import, when the file names it differently: the one here, or the file's */
+	let keepName = $state<'here' | 'file'>('here');
 
 	const REASONS: Record<ConflictReason, string> = {
 		'changed-on-both-sides': 'was played on both sides; the later one is kept',
@@ -48,7 +51,17 @@
 	{:else}
 		{#if candidate.profile}
 			{@const into = candidate.profile}
-			<p class="into">{into.pid === null ? 'Into a new profile' : 'Into'}{into.name ? ` “${into.name}”` : into.pid === null ? '' : ' another profile'}</p>
+			<p class="into">{into.pid === null ? `Into a new profile “${into.name}”` : `Merge into “${into.name}”`}</p>
+			{#if into.nameInFile}
+				<Segmented
+					label="Name"
+					options={[
+						{ value: 'here', label: into.name },
+						{ value: 'file', label: into.nameInFile },
+					]}
+					bind:value={keepName}
+				/>
+			{/if}
 		{/if}
 		{#if changes.length === 0}
 			<p>Nothing new in this file.</p>
@@ -76,7 +89,7 @@
 		<div class="buttons">
 			<button onclick={onclose}>Cancel</button>
 			<!-- svelte-ignore a11y_autofocus -->
-			<button class="primary" onclick={onapply} autofocus>Import</button>
+			<button class="primary" onclick={() => onapply(keepName)} autofocus>Import</button>
 		</div>
 	{/if}
 </Modal>

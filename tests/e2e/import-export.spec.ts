@@ -11,6 +11,14 @@ const { hashText } = (await runnerImport<typeof import('keel/sync/core')>('keel/
 const FIXTURE = fileURLToPath(new URL('../fixtures/example.json', import.meta.url));
 const fixtureText = () => readFileSync(FIXTURE, 'utf8');
 
+/** An exported file's data without the profile block Keel puts first (Keel 5f3215f), which names the profile */
+function withoutProfile(text: string, profile: string) {
+	const { profile: block, ...data } = JSON.parse(text) as { profile: { name: string } };
+	expect(block.name).toBe(profile);
+	return JSON.stringify(data);
+}
+const fixtureData = () => JSON.stringify(JSON.parse(fixtureText()));
+
 /** The menu as after importing the fixture: a Scales round to continue, a finished keyboard round (with a hint), a lesson done */
 async function expectImported(page: Page, lessons = 1) {
 	await openCard(page, 'Scales');
@@ -73,13 +81,13 @@ test('import, persist, export and undo', async ({ page }) => {
 	await dialog.getByRole('button', { name: 'Cancel' }).click();
 	await expect(dialog).toBeHidden();
 
-	// export gives back exactly the imported file, under its name (kept across the reload)
+	// export gives back exactly the imported data (with its profile), under its name (kept across the reload)
 	if (!test.info().project.use.hasTouch) {
 		const download = page.waitForEvent('download');
 		await fileAction(page, 'Export');
 		const file = await download;
 		expect(file.suggestedFilename()).toBe('example.json');
-		expect(readFileSync(await file.path(), 'utf8')).toBe(fixtureText());
+		expect(withoutProfile(readFileSync(await file.path(), 'utf8'), 'Mine')).toBe(fixtureData());
 	}
 
 	// the banner's undo restores the empty state, also after a reload
@@ -108,6 +116,73 @@ test('a profile’s backup file whose profile is gone goes into a new profile, a
 	await expect(settings).toContainText('Imported');
 	await expect(settings).toContainText('Mine');
 	await closeSettings(page);
+});
+
+/** Exports the shown profile to a file (downloaded: not on touch screens) and returns its path */
+async function exportTo(page: Page, path: string) {
+	const download = page.waitForEvent('download');
+	await fileAction(page, 'Export');
+	await (await download).saveAs(path);
+	return path;
+}
+
+/** The shown profile's name, as Settings' Data row shows it */
+async function expectShownProfile(page: Page, name: string) {
+	const settings = await openSettings(page);
+	await expect(settings.getByRole('button', { name: 'Data', exact: true })).toHaveAccessibleDescription(name);
+	await closeSettings(page);
+}
+
+test('a file without a profile (an older export) on a new install goes into a new profile “Imported”', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page, { profile: false });
+	const chooser = page.waitForEvent('filechooser');
+	await noProfile(page).getByRole('button', { name: 'import a backup' }).click();
+	await (await chooser).setFiles(FIXTURE);
+	const dialog = page.getByRole('dialog', { name: 'Import “example.json”' });
+	await expect(dialog).toContainText('Into a new profile “Imported”');
+	await dialog.getByRole('button', { name: 'Import' }).click();
+	await expectImported(page);
+	await expectShownProfile(page, 'Imported');
+});
+
+test('an export brings its profile back by name after it was deleted; with the profile renamed, the import asks which name to keep', async ({ page }, testInfo) => {
+	test.skip(testInfo.project.use.hasTouch === true, 'touch screens share the file instead of downloading it');
+	await page.goto('/');
+	await importFile(page, FIXTURE);
+	await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
+	await expectImported(page);
+	const exported = await exportTo(page, testInfo.outputPath('mine.json'));
+	expect(JSON.parse(readFileSync(exported, 'utf8'))).toMatchObject({ profile: { name: 'Mine' } });
+
+	// renamed here: the import merges into it and offers both names
+	const settings = await openSettings(page, 'Data');
+	await settings.getByLabel('Profile', { exact: true }).fill('Practice');
+	await settings.getByRole('button', { name: 'Rename' }).click();
+	await expect(settings.getByRole('button', { name: 'Rename' })).toBeDisabled();
+	await closeSettings(page);
+	await importFile(page, exported);
+	let dialog = page.getByRole('dialog', { name: 'Import “mine.json”' });
+	await expect(dialog).toContainText('Merge into “Practice”');
+	await expect(dialog).toContainText('Nothing new in this file.');
+	await dialog.getByRole('radiogroup', { name: 'Name' }).getByText('Mine', { exact: true }).click();
+	await dialog.getByRole('button', { name: 'Import' }).click();
+	await expect(dialog).toBeHidden();
+	await expectShownProfile(page, 'Mine');
+
+	// deleted: importing the export brings the profile back, by name
+	const data = await openSettings(page, 'Data');
+	await data.getByRole('button', { name: 'Delete…' }).click();
+	await page.getByRole('dialog', { name: /^Delete (this profile|“.+”)\?$/ }).getByRole('button', { name: 'Delete', exact: true }).click();
+	await closeSettings(page);
+	const chooser = page.waitForEvent('filechooser');
+	await noProfile(page).getByRole('button', { name: 'import a backup' }).click();
+	await (await chooser).setFiles(exported);
+	dialog = page.getByRole('dialog', { name: 'Import “mine.json”' });
+	await expect(dialog).toContainText('Into a new profile “Mine”');
+	await dialog.getByRole('button', { name: 'Import' }).click();
+	await expectImported(page);
+	await expectShownProfile(page, 'Mine');
 });
 
 test('a move made after importing is in the export, and another device gets it from that file', async ({ page, browser }, testInfo) => {
@@ -159,7 +234,8 @@ test('on touch screens, export hands the file to the share sheet', async ({ page
 	await fileAction(page, 'Export');
 	await expect(page.getByRole('status').filter({ hasText: 'Exported' })).toBeVisible();
 	const shared = await page.evaluate(() => (window as unknown as { shared: { name: string; text: string } }).shared);
-	expect(shared).toEqual({ name: 'example.json', text: fixtureText() });
+	expect(shared.name).toBe('example.json');
+	expect(withoutProfile(shared.text, 'Mine')).toBe(fixtureData());
 });
 
 test('if saving fails, nothing changes and the error is shown', async ({ page }) => {
