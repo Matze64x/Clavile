@@ -13,7 +13,7 @@
 	import { topicInfo, type TopicKind, type Level } from './course/catalog';
 	import type { CourseStep } from './course/plan';
 	import Plan from './lib/screens/Plan.svelte';
-	import { AppHeader, errorMessage, NoticeMessage, Notices, notices, ShortcutHelp, shortcuts, UndoImportNotice, type Shortcut } from 'keel/ui';
+	import { AppHeader, errorMessage, NoticeMessage, Notices, notices, ShortcutHelp, shortcuts, UndoImportNotice, UpdateNotice, type Shortcut } from 'keel/ui';
 	import { log } from 'keel/log';
 	import { NoProfile } from 'keel/settings';
 	import Stats from './lib/stats/Stats.svelte';
@@ -29,7 +29,6 @@
 	import { SyncManager, SyncSwitch } from 'keel/sync';
 	import { makeSync, SYNC_NAMES } from './lib/sync';
 	import { updates } from './lib/updates.svelte';
-	import { keelSettings } from './lib/keel-settings.svelte';
 
 	// ---------------------------------------------------------------- pages (see router.svelte.ts)
 
@@ -130,8 +129,6 @@
 		const stop = updates.start(() => workspace.settled().then(() => workspace.flushBackup()));
 		return () => void stop.then((f) => f());
 	});
-	/** "New version available" was closed (until the next start) */
-	let updateDismissed = $state(false);
 
 	// ---------------------------------------------------------------- rounds
 
@@ -453,14 +450,7 @@
 	{#if workspace.backupError}
 		<NoticeMessage error ondismiss={() => (workspace.backupError = null)}>The backup file couldn't be written: {workspace.backupError} It's tried again with the next change.</NoticeMessage>
 	{/if}
-	{#if updates.available && !updates.manual && keelSettings.updates === 'ask' && !updateDismissed}
-		<NoticeMessage error={!!updates.failure} ondismiss={() => (updateDismissed = true)}>
-			New version available.{#if updates.failure}{' '}{updates.failure}{/if}
-			{#snippet actions()}
-				<button class="link" disabled={updates.busy} onclick={() => void updates.apply()}>{updates.updating ? 'Updating…' : 'Update'}</button>
-			{/snippet}
-		</NoticeMessage>
-	{/if}
+	<UpdateNotice {updates} />
 </Notices>
 
 
