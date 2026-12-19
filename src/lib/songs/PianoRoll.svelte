@@ -23,6 +23,7 @@
 
 	let {
 		notes,
+		hidden,
 		selected,
 		meter,
 		grid,
@@ -37,6 +38,8 @@
 		onpreview,
 	}: {
 		notes: readonly RollNote[];
+		/** Colors not shown: their notes can't be clicked or selected either */
+		hidden: ReadonlySet<number>;
 		selected: ReadonlySet<number>;
 		meter: TimeSignature;
 		/** Snap to multiples of this many ticks */
@@ -67,6 +70,7 @@
 	const beat = $derived(beatTicks(meter));
 	const width = $derived(measures * measure * pxPerTick);
 	const limit = $derived(maxTick(meter));
+	const shown = $derived(hidden.size ? notes.filter((n) => !hidden.has(n.color)) : notes);
 	const keys = Array.from({ length: ROWS }, (_, i) => HIGHEST_KEY - i);
 
 	const yOf = (key: number) => (HIGHEST_KEY - key) * ROW;
@@ -86,7 +90,7 @@
 	/** The note under the pointer (selected ones first, then the latest drawn) and whether it's at its right end */
 	function hit(e: PointerEvent | MouseEvent): { note: RollNote; edge: boolean } | null {
 		const p = at(e);
-		const under = notes.filter((n) => n.key === p.key && p.tick >= n.start && p.tick < n.start + n.length);
+		const under = shown.filter((n) => n.key === p.key && p.tick >= n.start && p.tick < n.start + n.length);
 		const note = under.findLast((n) => selected.has(n.id)) ?? under.at(-1);
 		if (!note) return null;
 		const right = (note.start + note.length) * pxPerTick;
@@ -164,7 +168,7 @@
 		const d = drag;
 		if (d.mode === 'frame') {
 			drag = { ...d, to: { tick: p.tick, key: p.key } };
-			const inside = notesIn(notes, Math.min(d.from.tick, p.tick), Math.max(d.from.tick, p.tick), Math.min(d.from.key, p.key), Math.max(d.from.key, p.key));
+			const inside = notesIn(shown, Math.min(d.from.tick, p.tick), Math.max(d.from.tick, p.tick), Math.min(d.from.key, p.key), Math.max(d.from.key, p.key));
 			onselect(new Set([...d.base, ...inside.map((n) => n.id)]));
 			return;
 		}
@@ -311,7 +315,7 @@
 			</defs>
 			<rect width="100%" height="100%" fill={`url(#${uid}-rows)`} />
 			<rect width="100%" height="100%" fill={`url(#${uid}-cols)`} />
-			{#each notes as n (n.id)}
+			{#each shown as n (n.id)}
 				{@const w = Math.max(3, n.length * pxPerTick - 1)}
 				<rect class="note" class:selected={selected.has(n.id)} x={n.start * pxPerTick} y={yOf(n.key) + 1} width={w} height={ROW - 2} rx="3" fill={noteColor(n.color)} />
 				{#if w > 26}<text class="name" x={n.start * pxPerTick + 4} y={yOf(n.key) + ROW - 4}>{pianoKeyName(n.key)}{octaveOf(n.key)}</text>{/if}

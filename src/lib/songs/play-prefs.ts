@@ -1,7 +1,8 @@
 /**
  * How each song is practiced on this device (speed, loop, count-in, metronome, colors not played
  * or not shown), remembered so practice goes on where it stopped: a convenience in localStorage,
- * not part of the data (another device has its own). Unavailable storage: the defaults.
+ * not part of the data (another device has its own). The editor shares the colors' settings.
+ * Unavailable storage: the defaults.
  */
 import { MAX_SPEED, MIN_SPEED, type Loop } from './player.svelte';
 
@@ -46,9 +47,10 @@ export function loadPrefs(songId: string): PlayPrefs {
 	};
 }
 
-export function savePrefs(songId: string, prefs: PlayPrefs): void {
+/** Saves the song's settings given; the others stay (the editor saves only the colors) */
+export function savePrefs(songId: string, prefs: Partial<PlayPrefs>): void {
 	try {
-		localStorage.setItem(KEY, JSON.stringify({ ...all(), [songId]: prefs }));
+		localStorage.setItem(KEY, JSON.stringify({ ...all(), [songId]: { ...loadPrefs(songId), ...prefs } }));
 	} catch {
 		// (not remembered then)
 	}

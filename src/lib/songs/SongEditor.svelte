@@ -2,14 +2,16 @@
 	The note editor (made for a computer; works on a tablet too): the song's title, tempo and time
 	signature, the piano roll (`PianoRoll.svelte`), and below it a piano to enter notes at the cursor,
 	one after another (or as a chord). The tools: the grid, the length and color of new notes (applied
-	to the selected ones too), undo and redo, playing from the cursor, zoom.
+	to the selected ones too), undo and redo, playing from the cursor, zoom, and which colors are shown
+	and played (the play screen's settings: hidden notes can't be selected, and a color comes back
+	when chosen or when notes are added in it).
 
 	Every change is saved by itself (half a second after the last), so there's nothing to save; undo
 	and redo are the editor's own, for as long as it's open.
 -->
 <script lang="ts">
 	import { onDestroy, onMount, untrack } from 'svelte';
-	import { attempt, errorMessage, notices, PageBar, shortcuts, touchFirst } from 'keel/ui';
+	import { attempt, errorMessage, Modal, notices, PageBar, shortcuts, touchFirst } from 'keel/ui';
 	import { deleteSong, updateSong, type Song } from '../../core';
 	import NoteIcon from './NoteIcon.svelte';
 	import { GRIDS, keyRange, LENGTHS, maxTick, measureCount, measureTicks, MAX_TEMPO, MAX_TITLE, MIN_TEMPO, PPQ } from '../../songs/song';
@@ -20,8 +22,10 @@
 	import Piano from '../piano/Piano.svelte';
 	import PlayIcon from '../ui/PlayIcon.svelte';
 	import PianoRoll from './PianoRoll.svelte';
+	import ColorChoices from './ColorChoices.svelte';
 	import { NOTE_COLORS } from './colors';
 	import { SongPlayer } from './player.svelte';
+	import { loadPrefs, savePrefs } from './play-prefs';
 	import { songTitle } from './display';
 	import { exportMidi } from './midi-files';
 	import type { Workspace } from '../workspace.svelte';
@@ -47,6 +51,9 @@
 	let pxPerTick = $state(64 / PPQ);
 	/** The ⋯ menu is open */
 	let menuOpen = $state(false);
+	let colorsOpen = $state(false);
+	/** Colors not shown (shared with the play screen, like the colors the app doesn't play) */
+	let hidden = $state.raw<ReadonlySet<number>>(new Set(loadPrefs(id).hidden));
 
 	/** The menu closes on a click outside it or Escape */
 	function closeOutside(menu: HTMLElement) {
@@ -183,7 +190,25 @@
 
 	// ------------------------------------------------------------------ editing
 
-	const setNotes = (notes: readonly RollNote[], done: boolean) => (done ? commit : preview)({ ...draft, notes });
+	function setNotes(notes: readonly RollNote[], done: boolean) {
+		(done ? commit : preview)({ ...draft, notes });
+		// (a note drawn in a hidden color: that color is shown again)
+		if (done) showColors(notes.filter((n) => selected.has(n.id)).map((n) => n.color));
+	}
+
+	/** Hides colors: their notes are no longer selected, and Backspace no longer takes back hidden notes */
+	function setHidden(next: ReadonlySet<number>) {
+		hidden = next;
+		selected = new Set(draft.notes.filter((n) => selected.has(n.id) && !next.has(n.color)).map((n) => n.id));
+		if (lastEntered && draft.notes.some((n) => lastEntered!.ids.has(n.id) && next.has(n.color))) lastEntered = null;
+	}
+
+	/** Shows these colors again if they're hidden (notes are added or colored in them) */
+	function showColors(colors: Iterable<number>) {
+		const next = new Set(hidden);
+		for (const c of colors) next.delete(c);
+		if (next.size !== hidden.size) hidden = next;
+	}
 
 	function chosenNotes(): RollNote[] {
 		return draft.notes.filter((n) => selected.has(n.id));
@@ -215,6 +240,7 @@
 
 	function chooseColor(index: number) {
 		color = index;
+		showColors([index]);
 		if (selected.size) commit({ ...draft, notes: setColor(draft.notes, selected, index) });
 	}
 
@@ -250,6 +276,7 @@
 		if (!copies.length) return;
 		commit({ ...draft, notes: [...draft.notes, ...copies] });
 		selected = new Set(copies.map((n) => n.id));
+		showColors(copies.map((n) => n.color));
 	}
 	/** A copy of the selection right after it (from its first note's start to its last note's end, on the grid) */
 	function duplicate() {
@@ -272,6 +299,7 @@
 	function enter(key: number) {
 		const note: RollNote = { key, start: cursor, length: Math.min(newLength, limit - cursor), color, id: noteId() };
 		commit({ ...draft, notes: [...draft.notes, note] });
+		showColors([color]);
 		// (not selected: the length and color chosen next are for the next note)
 		selected = new Set();
 		if (chord) {
@@ -324,6 +352,9 @@
 
 	const player = new SongPlayer(untrack(() => ({ tempo: draft.tempo, meter: draft.meter, notes: withoutIds(draft.notes) })));
 	player.countIn = false;
+	player.muted = new Set(loadPrefs(id).muted);
+	$effect(() => savePrefs(id, { muted: [...player.muted], hidden: [...hidden] }));
+	const usedColors = $derived([...new Set(draft.notes.map((n) => n.color))].sort((a, b) => a - b));
 	$effect(() => {
 		const notes = withoutIds(draft.notes);
 		untrack(() => player.setSong({ tempo: draft.tempo, meter: draft.meter, notes }));
@@ -346,7 +377,7 @@
 			{ keys: ['Mod+z'], description: 'Undo', group: 'Note editor', run: undo },
 			{ keys: ['Mod+Shift+z', 'Mod+y'], description: 'Redo', group: 'Note editor', run: redo },
 			{ keys: ['Delete', 'Backspace'], description: 'Delete the selected notes', group: 'Note editor', run: deleteSelected },
-			{ keys: ['Mod+a'], description: 'Select all notes', group: 'Note editor', run: () => (selected = new Set(draft.notes.map((n) => n.id))) },
+			{ keys: ['Mod+a'], description: 'Select all notes', group: 'Note editor', run: () => (selected = new Set(draft.notes.filter((n) => !hidden.has(n.color)).map((n) => n.id))) },
 			{ keys: ['Escape'], description: 'Select nothing', group: 'Note editor', run: () => (selected = new Set()) },
 			{ keys: ['Mod+c'], description: 'Copy', group: 'Note editor', run: copy },
 			{ keys: ['Mod+x'], description: 'Cut', group: 'Note editor', run: cut },
@@ -421,8 +452,11 @@
 		</div>
 		<div class="group colors" role="group" aria-label="Note color">
 			{#each NOTE_COLORS as c, i (i)}
-				<button class="swatch" aria-pressed={color === i} aria-label={c.name} title={`${c.name} (${i + 1})`} style:--swatch={c.value} onclick={() => chooseColor(i)}></button>
+				<button class="swatch" class:hidden-color={hidden.has(i)} aria-pressed={color === i} aria-label={hidden.has(i) ? `${c.name} (hidden)` : c.name} title={`${c.name} (${i + 1})${hidden.has(i) ? ': hidden' : ''}`} style:--swatch={c.value} onclick={() => chooseColor(i)}></button>
 			{/each}
+			<button class="square" aria-label="Colors shown and played" title="Colors shown and played" onclick={() => (colorsOpen = true)}>
+				<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+			</button>
 		</div>
 		<div class="group end">
 			<button class="square" aria-label="Zoom out" title="Zoom out (Ctrl+−, Ctrl+wheel)" onclick={() => roll.zoom(0.8)}>−</button>
@@ -445,6 +479,7 @@
 		bind:this={roll}
 		bind:pxPerTick
 		notes={draft.notes}
+		{hidden}
 		{selected}
 		meter={draft.meter}
 		{grid}
@@ -469,6 +504,16 @@
 		<Piano low={entryLow} high={entryLow + 24} labels="c" sound={true} onpress={enter} />
 	</div>
 </div>
+
+{#if colorsOpen}
+	<Modal title="Colors" compact onclose={() => (colorsOpen = false)}>
+		{#if usedColors.length}
+			<ColorChoices colors={usedColors} muted={player.muted} {hidden} onmuted={(m) => (player.muted = m)} onhidden={setHidden} />
+		{:else}
+			<p class="muted">This song has no notes yet.</p>
+		{/if}
+	</Modal>
+{/if}
 
 <style>
 	.editor {
@@ -555,6 +600,11 @@
 	.swatch[aria-pressed='true'] {
 		border-color: var(--text);
 		box-shadow: 0 0 0 2px var(--surface) inset;
+	}
+	/* a hidden color: faded and struck through */
+	.swatch.hidden-color {
+		background: linear-gradient(to top right, transparent calc(50% - 1.5px), var(--surface) calc(50% - 1.5px), var(--surface) calc(50% + 1.5px), transparent calc(50% + 1.5px)), var(--swatch) !important;
+		opacity: 0.45;
 	}
 	.entry {
 		display: grid;

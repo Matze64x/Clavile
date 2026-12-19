@@ -1,7 +1,7 @@
 /** Songs: the example, playing along (speed, loop, options kept per song), the note editor. */
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { waitForApp } from './app';
+import { closeDialog, waitForApp } from './app';
 
 type SavedNote = [key: number, start: number, length: number, color: number];
 
@@ -162,6 +162,47 @@ test('drawing, moving, stretching and deleting notes with the mouse', async ({ p
 	]);
 	await page.keyboard.press('Delete');
 	await expect.poll(async () => (await songs(page))[0]?.notes).toEqual([]);
+});
+
+test('the editor hides a color (as the play screen, same settings): its notes can’t be selected; choosing it shows it again', async ({ page, isMobile }) => {
+	test.skip(isMobile, 'the editor is made for a mouse');
+	await openSongs(page);
+	await page.getByRole('button', { name: 'New song' }).click();
+	const piano = page.getByRole('group', { name: 'Piano' });
+	const notes = page.locator('svg.grid rect.note');
+	// a gold and a blue D4 at the same place: one covers the other
+	await page.getByRole('button', { name: 'Chord' }).click();
+	await piano.getByRole('button', { name: 'D4', exact: true }).click();
+	await page.getByRole('button', { name: 'Blue', exact: true }).click();
+	await piano.getByRole('button', { name: 'D4', exact: true }).click();
+	await expect(notes).toHaveCount(2);
+
+	await page.getByRole('button', { name: 'Colors shown and played' }).click();
+	const colors = page.getByRole('dialog', { name: 'Colors' });
+	await colors.getByRole('switch', { name: 'Blue shown' }).click();
+	await colors.getByRole('switch', { name: 'The app plays Gold' }).click();
+	await closeDialog(colors);
+	await expect(notes).toHaveCount(1);
+	await expect(page.getByRole('button', { name: 'Blue (hidden)' })).toBeVisible();
+	// select all takes only what's shown
+	await page.keyboard.press('Control+a');
+	await page.keyboard.press('Delete');
+	await expect.poll(async () => (await songs(page))[0]?.notes).toEqual([[62, 0, 24, 1]]);
+	await expect(notes).toHaveCount(0);
+
+	// the play screen has the same settings
+	await page.getByRole('button', { name: 'Play along' }).click();
+	await page.getByRole('button', { name: 'Options' }).click();
+	const options = page.getByRole('dialog', { name: 'Playing along' });
+	await expect(options.getByRole('switch', { name: 'Blue shown' })).not.toBeChecked();
+	await options.getByRole('button', { name: 'Done' }).click();
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await expect(notes).toHaveCount(0);
+	// choosing the color for new notes shows it again
+	await page.getByRole('button', { name: 'Blue (hidden)' }).click();
+	await expect(notes).toHaveCount(1);
+	await page.getByRole('button', { name: 'Colors shown and played' }).click();
+	await expect(colors.getByRole('switch', { name: 'Blue shown' })).toBeChecked();
 });
 
 test('a song exported as a MIDI file comes back from it as it was; a file that isn’t one is refused', async ({ page }, testInfo) => {

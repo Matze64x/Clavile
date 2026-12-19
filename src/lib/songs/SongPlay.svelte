@@ -14,7 +14,8 @@
 	import GearIcon from '../ui/GearIcon.svelte';
 	import FallingNotes from './FallingNotes.svelte';
 	import Timeline from './Timeline.svelte';
-	import { NOTE_COLORS, noteColor } from './colors';
+	import ColorChoices from './ColorChoices.svelte';
+	import { noteColor } from './colors';
 	import { songTitle } from './display';
 	import { keyLayout, shownRange } from './keys';
 	import { loadPrefs, savePrefs } from './play-prefs';
@@ -72,12 +73,6 @@
 	function step(measuresBy: number) {
 		const current = Math.floor(Math.max(0, player.tick) / measure);
 		player.seek(Math.max(0, Math.min(measures - 1, current + measuresBy)) * measure);
-	}
-
-	function toggleColor(set: ReadonlySet<number>, color: number): Set<number> {
-		const next = new Set(set);
-		if (!next.delete(color)) next.add(color);
-		return next;
 	}
 
 	$effect(() =>
@@ -156,19 +151,7 @@
 			{/if}
 			{#if usedColors.length}
 				<h3>Colors</h3>
-				<p class="muted note">Leave a color to yourself: the app shows it but doesn't play it. Or hide it altogether.</p>
-				<table class="colors">
-					<thead><tr><th></th><th>App plays it</th><th>Shown</th></tr></thead>
-					<tbody>
-						{#each usedColors as color (color)}
-							<tr>
-								<th scope="row"><span class="swatch" style:background={noteColor(color)}></span>{NOTE_COLORS[color]?.name}</th>
-								<td><input type="checkbox" role="switch" aria-label={`The app plays ${NOTE_COLORS[color]?.name}`} checked={!player.muted.has(color)} onchange={() => (player.muted = toggleColor(player.muted, color))} /></td>
-								<td><input type="checkbox" role="switch" aria-label={`${NOTE_COLORS[color]?.name} shown`} checked={!hidden.has(color)} onchange={() => (hidden = toggleColor(hidden, color))} /></td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
+				<ColorChoices colors={usedColors} muted={player.muted} {hidden} onmuted={(m) => (player.muted = m)} onhidden={(h) => (hidden = h)} />
 			{/if}
 		</div>
 		<div class="buttons"><button class="primary" onclick={() => (optionsOpen = false)}>Done</button></div>
@@ -316,31 +299,6 @@
 	h3 {
 		margin: 0.5rem 0 0;
 		font-size: 1rem;
-	}
-	.note {
-		margin: -0.4rem 0 0;
-		font-size: 0.85rem;
-	}
-	.colors {
-		border-collapse: collapse;
-	}
-	.colors th,
-	.colors td {
-		padding: 0.3rem 0.5rem 0.3rem 0;
-		text-align: left;
-		font-weight: normal;
-	}
-	.colors thead th {
-		font-size: 0.8rem;
-		color: var(--muted);
-	}
-	.swatch {
-		display: inline-block;
-		width: 0.9rem;
-		height: 0.9rem;
-		border-radius: 0.2rem;
-		margin-right: 0.5rem;
-		vertical-align: -0.1rem;
 	}
 	.buttons {
 		display: flex;
