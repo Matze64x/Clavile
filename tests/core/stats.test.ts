@@ -1,4 +1,4 @@
-/** Points and statistics: per day (following the day start), week, total and streaks. */
+/** Points and statistics: per day (following the day start), week and total. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { addDays, addRound, civilDate, dayOf, EMPTY_DATA, setPreferences, startOfWeek, statistics, today, updateRound, weekday, type CivilDate, type ClavileData, type UtcSeconds } from '../../src/core';
 import type { Level } from '../../src/course/catalog';
@@ -35,7 +35,7 @@ describe('days', () => {
 });
 
 describe('statistics', () => {
-	it('adds up points by level, per day, week and in total, and counts streaks', () => {
+	it('adds up points by level, per day, week and in total', () => {
 		let data = EMPTY_DATA;
 		data = solved(data, 4, local(2026, 11, 20)); // Fri, before a gap
 		data = solved(data, 10, local(2026, 11, 24)); // Tue
@@ -49,9 +49,6 @@ describe('statistics', () => {
 		expect(s.week).toBe(10 + 20 + 12); // the week starts on Monday the 23rd
 		expect(s.total).toBe(4 + 10 + 20 + 12);
 		expect(s.rounds).toBe(5);
-		// nothing yet today: the streak still counts up to yesterday
-		expect(s.streak).toBe(3);
-		expect(s.bestStreak).toBe(3);
 		expect(s.recent).toHaveLength(28);
 		expect(s.recent.at(-1)).toEqual({ day: '2026-11-27', points: 0, rounds: 0 });
 		expect(s.recent.at(-2)).toEqual({ day: '2026-11-26', points: 12, rounds: 2 });
@@ -61,9 +58,8 @@ describe('statistics', () => {
 			[10, 1, 10],
 			[20, 1, 20],
 		]);
-		// a week starting on Sunday the 22nd counts the same days here; the streak breaks after a day without
+		// a week starting on Sunday the 22nd counts the same days here
 		expect(statistics(setPreferences(data, { weekStart: 7 }, local(2026, 11, 27)), '2026-11-27' as CivilDate).week).toBe(42);
-		expect(statistics(data, '2026-11-29' as CivilDate).streak).toBe(0);
 	});
 
 	it('moves a late-night questions to the day before when the day starts later', () => {
@@ -79,6 +75,6 @@ describe('statistics with a clock running ahead', () => {
 	it('counts a questions finished "tomorrow" (another device’s clock) in the total only', () => {
 		const data = solved(EMPTY_DATA, 20, local(2026, 11, 28));
 		const s = statistics(data, '2026-11-27' as CivilDate);
-		expect([s.today, s.week, s.streak, s.total]).toEqual([0, 0, 0, 20]);
+		expect([s.today, s.week, s.total]).toEqual([0, 0, 20]);
 	});
 });

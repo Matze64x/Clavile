@@ -93,15 +93,6 @@ export function addDays(date: CivilDate, days: number): CivilDate {
 	return civilDate(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
 }
 
-/** Days from `a` to `b` (negative if `b` is earlier) */
-export function daysBetween(a: CivilDate, b: CivilDate): number {
-	const utc = (d: CivilDate) => {
-		const { year, month, day } = dateParts(d);
-		return Date.UTC(year, month - 1, day);
-	};
-	return Math.round((utc(b) - utc(a)) / 86_400_000);
-}
-
 export function weekday(date: CivilDate): Weekday {
 	const { year, month, day } = dateParts(date);
 	return (((new Date(Date.UTC(year, month - 1, day)).getUTCDay() + 6) % 7) + 1) as Weekday;

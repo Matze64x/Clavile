@@ -181,7 +181,7 @@
 	</section>
 	<button class="summary" onclick={onstats}>
 		<span><b>{stats.today}</b> {stats.today === 1 ? 'point' : 'points'} today</span>
-		<span class="muted">{stats.streak > 1 ? `${stats.streak} days in a row · ` : ''}{stats.week} this week</span>
+		<span><b>{stats.week}</b> this week</span>
 		<span class="go">Statistics ›</span>
 	</button>
 	<section class="card" class:open={open === 'random'} aria-label="Mixed practice">

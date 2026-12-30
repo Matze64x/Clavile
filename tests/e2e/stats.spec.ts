@@ -18,6 +18,7 @@ test('points from practice rounds show on the menu and in the statistics', async
 	await waitForApp(page);
 	const summary = page.getByRole('button', { name: /Statistics/ });
 	await expect(summary).toContainText('0 points today');
+	await expect(summary).toContainText('0 this week');
 	await importFixture(page);
 	// the fixture's finished 1-point keyboard round is from an earlier day: 1 point in total, none today
 	await summary.click();
